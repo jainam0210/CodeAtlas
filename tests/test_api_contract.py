@@ -320,3 +320,12 @@ def test_create_app_requires_token() -> None:
 
 def test_app_fixture_isolated(app: FastAPI) -> None:
     assert app.state.session_token == "test-session-token"
+
+
+def test_committed_openapi_is_current() -> None:
+    """frontend/src/api/openapi.json must match the app; run `make api` after API changes."""
+    import json
+    from pathlib import Path
+
+    committed = Path(__file__).resolve().parent.parent / "frontend" / "src" / "api" / "openapi.json"
+    assert json.loads(committed.read_text("utf-8")) == SCHEMA, "run `make api` and commit"
