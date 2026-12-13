@@ -19,7 +19,7 @@ from codeatlas.server.models.graph import GraphResponse
 from codeatlas.server.models.learning import InterviewResponse, LearningResponse
 from codeatlas.server.models.overview import ArchitectureResponse, OverviewResponse
 
-ExportKind = Literal[
+type ExportKind = Literal[
     "overview",
     "architecture",
     "dependencies",
@@ -28,7 +28,7 @@ ExportKind = Literal[
     "saved_answers",
     "normalized",
 ]
-ExportFormat = Literal["md", "json"]
+type ExportFormat = Literal["md", "json"]
 EXPORT_SCHEMA_VERSION = 1
 
 

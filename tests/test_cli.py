@@ -65,4 +65,4 @@ def test_invalid_choice_rejected() -> None:
 
 
 def test_export_kinds_match_api() -> None:
-    assert {k.value for k in ExportKindOpt} == set(get_args(ExportKind))
+    assert {k.value for k in ExportKindOpt} == set(get_args(ExportKind.__value__))

@@ -16,7 +16,7 @@ from codeatlas.server.models.common import (
     Tier,
 )
 
-EntryPointKind = Literal[
+type EntryPointKind = Literal[
     "python_main",
     "project_script",
     "package_bin",
@@ -29,8 +29,10 @@ EntryPointKind = Literal[
     "dockerfile",
     "other",
 ]
-LayerName = Literal["interface", "domain", "persistence", "integration", "shared", "tests", "other"]
-ConfidenceWord = Literal["likely", "possible"]
+type LayerName = Literal[
+    "interface", "domain", "persistence", "integration", "shared", "tests", "other"
+]
+type ConfidenceWord = Literal["likely", "possible"]
 
 
 class LanguageBreakdown(ApiModel):

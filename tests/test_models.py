@@ -55,7 +55,7 @@ PARITY: list[tuple[str, str, str, Any]] = [
 
 @pytest.mark.parametrize(("db", "table", "column", "literal"), PARITY)
 def test_enum_matches_sql_check(db: str, table: str, column: str, literal: Any) -> None:
-    assert _checks(db)[(table, column)] == set(get_args(literal))
+    assert _checks(db)[(table, column)] == set(get_args(literal.__value__))
 
 
 def test_every_sql_enum_has_a_literal() -> None:

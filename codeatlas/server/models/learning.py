@@ -20,7 +20,7 @@ from codeatlas.server.models.common import (
 )
 from codeatlas.server.models.graph import CallPath
 
-StageKey = Literal[
+type StageKey = Literal[
     "purpose",
     "stack",
     "entry_points",
@@ -32,9 +32,9 @@ StageKey = Literal[
     "algorithms",
     "tradeoffs",
 ]
-ExerciseKind = Literal["trace", "locate", "predict_impact"]
-Origin = Literal["graph", "ai"]
-InterviewCategory = Literal[
+type ExerciseKind = Literal["trace", "locate", "predict_impact"]
+type Origin = Literal["graph", "ai"]
+type InterviewCategory = Literal[
     "motivation",
     "architecture",
     "technology_choices",

@@ -14,8 +14,8 @@ from codeatlas.server.models.common import (
     NodeId,
 )
 
-GraphView = Literal["file", "symbol", "package", "architecture"]
-GraphNodeKind = Literal["file", "symbol", "external", "package", "subsystem", "layer"]
+type GraphView = Literal["file", "symbol", "package", "architecture"]
+type GraphNodeKind = Literal["file", "symbol", "external", "package", "subsystem", "layer"]
 
 
 class NodeMetrics(ApiModel):

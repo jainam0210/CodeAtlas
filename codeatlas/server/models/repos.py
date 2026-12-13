@@ -11,6 +11,7 @@ from codeatlas.server.models.common import (
     ApiModel,
     JobPhase,
     JobStatus,
+    Problem,
     RepoId,
     RepoStatus,
     RunKind,
@@ -161,3 +162,11 @@ class CodespaceRoute(ApiModel):
     title: str
     description: str
     example: str | None = None
+
+
+class ImportProblem(Problem):
+    """Problem returned when an import is rejected (422). Codespace URLs carry ``routes``
+    describing the supported alternatives; a duplicate import (409) carries ``repo_id``."""
+
+    routes: list[CodespaceRoute] | None = None
+    repo_id: str | None = Field(default=None, description="Existing repository (409)")

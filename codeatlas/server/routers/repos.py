@@ -10,6 +10,7 @@ from codeatlas.server.models.events import JobEvent
 from codeatlas.server.models.repos import (
     CreateRepoRequest,
     CreateRepoResponse,
+    ImportProblem,
     Job,
     RefreshResponse,
     RepoDetail,
@@ -26,7 +27,10 @@ router = api_router("repos")
 @router.post(
     "/repos",
     status_code=status.HTTP_202_ACCEPTED,
-    responses=problem_responses(409),
+    responses={
+        409: {"model": ImportProblem, "description": "Already imported; carries repo_id"},
+        422: {"model": ImportProblem, "description": "Invalid or rejected source"},
+    },
     summary="Import a repository from an https URL or a local path and start a full index",
     description=(
         "422 problems for Codespace URLs carry a `routes` member listing the supported "

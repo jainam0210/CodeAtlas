@@ -15,14 +15,14 @@ from codeatlas.config import REPO_ID_PATTERN
 # ---------------------------------------------------------------------------------------
 # Enumerations (mirrors of SQL CHECK constraints, SPEC §4)
 # ---------------------------------------------------------------------------------------
-SourceKind = Literal["url", "local"]
-RepoStatus = Literal["new", "indexing", "ready", "error"]
-RunKind = Literal["full", "incremental"]
-JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
-JobPhase = Literal["clone", "discover", "parse", "resolve", "analyze", "chunk", "embed", "git"]
-Tier = Literal["deep", "standard", "basic"]
-ParseStatus = Literal["ok", "partial", "error", "skipped"]
-SymbolKind = Literal[
+type SourceKind = Literal["url", "local"]
+type RepoStatus = Literal["new", "indexing", "ready", "error"]
+type RunKind = Literal["full", "incremental"]
+type JobStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
+type JobPhase = Literal["clone", "discover", "parse", "resolve", "analyze", "chunk", "embed", "git"]
+type Tier = Literal["deep", "standard", "basic"]
+type ParseStatus = Literal["ok", "partial", "error", "skipped"]
+type SymbolKind = Literal[
     "module",
     "class",
     "interface",
@@ -36,7 +36,7 @@ SymbolKind = Literal[
     "type",
     "endpoint",
 ]
-EdgeType = Literal[
+type EdgeType = Literal[
     "imports",
     "calls",
     "inherits",
@@ -47,22 +47,26 @@ EdgeType = Literal[
     "tests",
     "routes_to",
 ]
-NodeKind = Literal["file", "symbol", "external"]
-Confidence = Literal["confirmed", "inferred", "unresolved"]
-ChangeType = Literal["A", "M", "D", "R", "C", "T"]
-ProgressKind = Literal["stage", "quiz", "exercise", "interview"]
-ProgressStatus = Literal["not_started", "in_progress", "completed", "correct", "incorrect", "rated"]
-AiUsageStatus = Literal["ok", "error", "rate_limited", "timeout", "invalid_output"]
+type NodeKind = Literal["file", "symbol", "external"]
+type Confidence = Literal["confirmed", "inferred", "unresolved"]
+type ChangeType = Literal["A", "M", "D", "R", "C", "T"]
+type ProgressKind = Literal["stage", "quiz", "exercise", "interview"]
+type ProgressStatus = Literal[
+    "not_started", "in_progress", "completed", "correct", "incorrect", "rated"
+]
+type AiUsageStatus = Literal["ok", "error", "rate_limited", "timeout", "invalid_output"]
 
 # API-only enumerations
-ProviderName = Literal["gemini", "groq", "mock"]
-EmbeddingProviderName = Literal["local", "gemini"]
-SearchMode = Literal["keyword", "symbol", "semantic", "hybrid", "hybrid_graph"]
-Level = Literal["beginner", "technical"]
-Direction = Literal["in", "out", "both"]
-ClaimKind = Literal["repository", "general"]
-ClaimValidation = Literal["supported", "weakly_supported", "unsupported", "unverified", "general"]
-AiStatus = Literal[
+type ProviderName = Literal["gemini", "groq", "mock"]
+type EmbeddingProviderName = Literal["local", "gemini"]
+type SearchMode = Literal["keyword", "symbol", "semantic", "hybrid", "hybrid_graph"]
+type Level = Literal["beginner", "technical"]
+type Direction = Literal["in", "out", "both"]
+type ClaimKind = Literal["repository", "general"]
+type ClaimValidation = Literal[
+    "supported", "weakly_supported", "unsupported", "unverified", "general"
+]
+type AiStatus = Literal[
     "not_requested",  # caller did not ask for AI content
     "ready",  # AI content present (fresh or cached)
     "no_consent",  # repos.ai_consent is false
@@ -71,7 +75,7 @@ AiStatus = Literal[
     "quota_exhausted",  # provider free-tier quota hit
     "error",  # provider/validation failure; see ai_error
 ]
-FeatureSupport = Literal["full", "partial", "none"]
+type FeatureSupport = Literal["full", "partial", "none"]
 
 RepoId = Annotated[str, StringConstraints(pattern=REPO_ID_PATTERN)]
 #: Graph node id: ``file:<id>``, ``symbol:<id>``, ``external:<id>``, ``package:<dir>``,
