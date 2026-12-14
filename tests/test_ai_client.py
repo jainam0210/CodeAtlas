@@ -22,6 +22,7 @@ from codeatlas.ai.errors import (
     NoConsentError,
     NoProviderError,
     ProviderAuthError,
+    ProviderModelError,
     ProviderTimeoutError,
     RateLimitedError,
     UpstreamError,
@@ -322,6 +323,7 @@ def test_gemini_adapter_structured_output_and_errors() -> None:
         ),
         (api_error(429, "Quota exceeded for metric: requests per day"), RateLimitedError),
         (api_error(403, "API key not valid"), ProviderAuthError),
+        (api_error(404, "model is not available"), ProviderModelError),
         (api_error(503, "overloaded"), UpstreamError),
         (TimeoutError("read timeout"), ProviderTimeoutError),
     ]
@@ -334,6 +336,56 @@ def test_gemini_adapter_structured_output_and_errors() -> None:
         elif isinstance(info.value, RateLimitedError):
             assert info.value.retry_after == 17.0
             assert not info.value.quota_exhausted
+
+
+def test_gemini_keeps_its_sdk_client_open_for_the_whole_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from google import genai
+
+    from codeatlas.ai.providers.gemini import GeminiProvider
+
+    closed: list[bool] = []
+
+    class FakeClient:
+        def __init__(self, **_: Any) -> None:
+            state = [False]
+            self.state = state
+
+            def response(**_: Any) -> Iterator[Any]:
+                for text in ("first", "second"):
+                    if state[0]:
+                        raise RuntimeError("Cannot send a request, as the client has been closed.")
+                    yield SimpleNamespace(text=text)
+
+            self.models = SimpleNamespace(generate_content_stream=response)
+
+        def __enter__(self) -> FakeClient:
+            return self
+
+        def __exit__(self, *_: Any) -> None:
+            self.close()
+
+        def __del__(self) -> None:
+            self.close()
+
+        def close(self) -> None:
+            if not self.state[0]:
+                self.state[0] = True
+                closed.append(True)
+
+    monkeypatch.setattr(genai, "Client", FakeClient)
+    provider = GeminiProvider("key")
+    stream = provider.stream(MESSAGES, model="m", json_schema=None, timeout=5, usage=Usage())
+    assert next(stream) == "first"
+    assert closed == []
+    assert list(stream) == ["second"]
+    assert closed == [True]
+
+    stream = provider.stream(MESSAGES, model="m", json_schema=None, timeout=5, usage=Usage())
+    assert next(stream) == "first"
+    stream.close()
+    assert closed == [True, True]
 
 
 def test_groq_adapter_json_mode_and_errors() -> None:
@@ -394,6 +446,12 @@ def test_groq_adapter_json_mode_and_errors() -> None:
         (
             openai.AuthenticationError("bad key", response=response(401), body=None),
             ProviderAuthError,
+        ),
+        (
+            openai.NotFoundError(
+                "Unavailable model", response=response(404), body={"code": "model_not_found"}
+            ),
+            ProviderModelError,
         ),
         (openai.InternalServerError("boom", response=response(500), body=None), UpstreamError),
         (openai.APITimeoutError(request=request), ProviderTimeoutError),

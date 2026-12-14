@@ -15,7 +15,7 @@ async function enableMocks() {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (attempt, error) => attempt === 0 && (!(error instanceof ApiError) || error.problem.status >= 500 && error.problem.status !== 501),
+      retry: (attempt, error) => attempt === 0 && (!(error instanceof ApiError) || error.problem.status >= 500),
       refetchOnWindowFocus: false,
     },
   },

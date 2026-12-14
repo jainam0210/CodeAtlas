@@ -273,8 +273,23 @@ This section supersedes the earlier notes that describe 501 responses for semant
 - **Citations:** written `path:start-end@commit`.
 - **Dependencies Markdown:** a Mermaid diagram of the top 30 files by PageRank.
 
-### Known gap
-- **AI cannot be switched off through settings.** `SettingsUpdate` treats `null` as "keep the current value", and the backend and MSW agree on that frozen semantic, so no request can set `ai.provider` back to `null`. Revoking consent per repository still stops any repository text from leaving the machine. Fixing this needs an additive contract field, which is listed as a request in the task report.
+## Integration round 2
+
+### Provider off switch
+
+- **Decision:** `SettingsUpdate.ai.disable_provider: true` clears the active provider. The switch takes precedence if a request also supplies `provider`. The nullable provider setting and the partial-update behavior of omitted or null fields are preserved.
+- **UI:** Settings sends the switch when saved with **None** selected. Configured models and repository consent stay available when the same provider is re-enabled.
+
+### Live frontend and architecture
+
+- **MSW:** Vitest, `make dev-mock`, and Playwright's `mock` project use fixture handlers. The obsolete Phase 2 stub detection is removed.
+- **Architecture:** both summary and graph use the selected grouping depth. The Layers view opens the graph at a layer or subsystem focus, and changing depth clears the focus.
+- **Playwright:** the real FastAPI project runs with embeddings disabled and the backend's deterministic mock AI provider. It imports and indexes the Python fixture and checks Ask citations, Learn progress, Interview ratings, and Markdown and JSON exports.
+
+### Provider models and streaming
+
+- **Defaults:** Gemini uses `gemini-3.5-flash-lite` for answers and `gemini-3.1-flash-lite` for fast requests. Groq uses `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. Saved model selections are respected. The adapters ask the user to choose a supported model in Settings when a selected model is unavailable. [Gemini deprecations](https://aistudio.google.com/docs/deprecations), [Groq deprecations](https://console.groq.com/docs/deprecations)
+- **Gemini client lifetime:** the synchronous SDK client stays open through stream consumption and is closed on completion or cancellation.
 
 ## Tooling
 

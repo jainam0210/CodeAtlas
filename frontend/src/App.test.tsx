@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -122,7 +122,7 @@ describe('Workspace', () => {
     expect(screen.queryByRole('complementary', { name: 'File outline' })).not.toBeInTheDocument()
   })
 
-  it('uses None when the AI provider is unset and saves the nullable provider value', async () => {
+  it('uses None when unset and persists clearing an active AI provider', async () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/#/settings')
     renderApp()
@@ -132,11 +132,12 @@ describe('Workspace', () => {
     await user.selectOptions(provider, 'mock')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
     expect(await screen.findByText('Settings saved')).toBeVisible()
+    const loadSettings = async () => (await fetch('http://127.0.0.1:8765/api/settings')).json()
+    expect(await loadSettings()).toMatchObject({ ai: { provider: 'mock' } })
     await user.selectOptions(provider, '')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
-    expect(await screen.findByText('Settings saved')).toBeVisible()
-    const response = await fetch('http://127.0.0.1:8765/api/settings')
-    expect(await response.json()).toMatchObject({ ai: { provider: null } })
+    await waitFor(async () => expect(await loadSettings()).toMatchObject({ ai: { provider: null } }))
+    expect(provider).toHaveDisplayValue('None')
   })
 })
 
@@ -172,43 +173,5 @@ describe('Additive API fields', () => {
     await user.click(await screen.findByRole('button', { name: /Major components/ }))
     const outcome = (await screen.findByText(/Last result:/)).closest('p')!
     expect(outcome).toHaveTextContent('Last result: incorrect · score 0')
-  })
-})
-
-describe('Endpoints that the backend has not implemented yet', () => {
-  const notImplemented = (operation: string) => () => HttpResponse.json(
-    { type: 'https://codeatlas.dev/problems/not-implemented', title: 'Not implemented', status: 501, detail: `${operation} is not implemented yet (planned for Phase 2).`, instance: null, operation, phase: 'Phase 2' },
-    { status: 501, headers: { 'Content-Type': 'application/problem+json' } },
-  )
-
-  it('shows a 501 as a neutral notice next to the real repository statistics', async () => {
-    server.use(http.get('*/api/repos/:repo_id/overview', notImplemented('get_overview')))
-    window.history.replaceState(null, '', '/#/repos/taskboard-3f9a1c2e/overview')
-    renderApp()
-    expect(await screen.findByText('get_overview is not implemented yet (planned for Phase 2).')).toBeInTheDocument()
-    expect(screen.getByText('Not available yet.')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.queryByText('Request failed')).not.toBeInTheDocument()
-    expect(screen.getByText('Files indexed')).toBeInTheDocument()
-    expect(await screen.findByRole('rowheader', { name: 'python' })).toBeVisible()
-  })
-
-  it('keeps search settings editable when provider information is not available', async () => {
-    const user = userEvent.setup()
-    let saved: unknown = null
-    server.use(
-      http.get('*/api/providers', notImplemented('get_providers')),
-      http.put('*/api/settings', async ({ request }) => {
-        saved = await request.json()
-        return HttpResponse.json((await (await fetch('http://127.0.0.1:8765/api/settings')).json()) as object)
-      }),
-    )
-    window.history.replaceState(null, '', '/#/settings')
-    renderApp()
-    expect(await screen.findByText('get_providers is not implemented yet (planned for Phase 2).')).toBeInTheDocument()
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Default search mode' }), 'symbol')
-    await user.click(screen.getByRole('button', { name: 'Save settings' }))
-    expect(await screen.findByText('Settings saved')).toBeInTheDocument()
-    expect(saved).toEqual({ search: { default_mode: 'symbol', exclude_secrets_from_search: expect.any(Boolean) } })
   })
 })

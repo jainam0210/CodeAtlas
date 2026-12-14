@@ -38,7 +38,7 @@ const aiInterpretation: Schema<'AIInterpretation'> = {
   answer: { ...groundedAnswer, cached: true },
 }
 
-export function overviewResponse(withAi: boolean): Schema<'OverviewResponse'> {
+export function overviewResponse(withAi: boolean, groupDepth?: number): Schema<'OverviewResponse'> {
   return {
     repo_id: REPO_ID,
     commit: SHORT_COMMIT,
@@ -83,12 +83,10 @@ export function overviewResponse(withAi: boolean): Schema<'OverviewResponse'> {
         },
         { path: 'README.md', kind: 'file', files: 1, children: [] },
       ],
-      major_modules: [
-        { id: 'subsystem:backend/taskboard/db', name: 'db', files: 2, pagerank: 0.341, layer: 'persistence' },
-        { id: 'subsystem:backend/taskboard/services', name: 'services', files: 1, pagerank: 0.164, layer: 'domain' },
-        { id: 'subsystem:backend/taskboard/api', name: 'api', files: 1, pagerank: 0.112, layer: 'interface' },
-        { id: 'subsystem:web/src', name: 'web', files: 2, pagerank: 0.13, layer: 'interface' },
-      ],
+      major_modules: architectureResponse(false, groupDepth).subsystems
+        .filter((system) => system.layer !== 'tests')
+        .sort((a, b) => b.pagerank - a.pagerank)
+        .map(({ id, name, files, pagerank, layer }) => ({ id, name, files, pagerank, layer })),
       important_files: [
         { path: 'backend/taskboard/db/models.py', reasons: ['highest PageRank'], pagerank: 0.198 },
         { path: 'backend/taskboard/services/tasks.py', reasons: ['high PageRank', 'covered by tests'], pagerank: 0.164 },
@@ -139,11 +137,11 @@ export function overviewResponse(withAi: boolean): Schema<'OverviewResponse'> {
   }
 }
 
-export function architectureResponse(withAi: boolean): Schema<'ArchitectureResponse'> {
-  return {
+export function architectureResponse(withAi: boolean, groupDepth = 2): Schema<'ArchitectureResponse'> {
+  const facts: Schema<'ArchitectureResponse'> = {
     repo_id: REPO_ID,
     commit: SHORT_COMMIT,
-    group_depth: 2,
+    group_depth: 3,
     subsystems: [
       { id: 'subsystem:backend/taskboard/api', name: 'api', path: 'backend/taskboard/api', files: 1, loc: 24, layer: 'interface', layer_evidence: 'directory name "api"', pagerank: 0.112, depth: 0, depends_on: ['subsystem:backend/taskboard/services', 'subsystem:backend/taskboard/db'] },
       { id: 'subsystem:backend/taskboard/services', name: 'services', path: 'backend/taskboard/services', files: 1, loc: 29, layer: 'domain', layer_evidence: 'directory name "services"', pagerank: 0.164, depth: 1, depends_on: ['subsystem:backend/taskboard/db'] },
@@ -167,6 +165,44 @@ export function architectureResponse(withAi: boolean): Schema<'ArchitectureRespo
     ai_error: null,
     ai: withAi ? aiInterpretation : null,
   }
+  return regroup(facts, groupDepth)
+}
+
+/** Mirror the backend's `group_depth`: subsystems are directory prefixes that many levels deep. */
+function regroup(arch: Schema<'ArchitectureResponse'>, depth: number): Schema<'ArchitectureResponse'> {
+  if (depth === arch.group_depth) return arch
+  const merged = new Map<string, Schema<'Subsystem'>>()
+  const ids = new Map<string, string>()
+  for (const system of [...arch.subsystems].sort((a, b) => b.pagerank - a.pagerank)) {
+    const path = system.path.split('/').slice(0, depth).join('/')
+    const id = 'subsystem:' + path
+    ids.set(system.id, id)
+    const current = merged.get(id)
+    if (current) {
+      current.files += system.files
+      current.loc += system.loc
+      current.pagerank += system.pagerank
+    } else {
+      merged.set(id, { ...system, id, name: path.split('/').at(-1) ?? path, path, depends_on: [] })
+    }
+  }
+  for (const system of arch.subsystems) {
+    const id = ids.get(system.id)!
+    const group = merged.get(id)!
+    for (const original of system.depends_on) {
+      const target = ids.get(original)!
+      if (target !== id && !group.depends_on.includes(target)) group.depends_on.push(target)
+    }
+  }
+  const subsystems = [...merged.values()]
+  const layers = arch.layers
+    .map((layer) => ({ ...layer, subsystems: subsystems.filter((system) => system.layer === layer.name).map((system) => system.id) }))
+    .filter((layer) => layer.subsystems.length > 0)
+  const integrations = arch.integrations.map((item) => ({
+    ...item,
+    used_by: [...new Set(item.used_by.map((id) => ids.get(id)!))],
+  }))
+  return { ...arch, group_depth: depth, subsystems, layers, integrations }
 }
 
 export const hotspots: Schema<'HotspotList'> = {

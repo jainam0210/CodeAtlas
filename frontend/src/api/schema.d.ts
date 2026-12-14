@@ -757,6 +757,11 @@ export interface components {
         /** AiSettingsUpdate */
         AiSettingsUpdate: {
             provider?: components["schemas"]["ProviderName"] | null;
+            /**
+             * Disable Provider
+             * @description Clear the active provider, taking precedence over provider
+             */
+            disable_provider?: boolean | null;
             models?: components["schemas"]["ProviderModelMapUpdate"] | null;
             /** Timeout S */
             timeout_s?: number | null;

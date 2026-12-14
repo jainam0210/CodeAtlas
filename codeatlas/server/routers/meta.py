@@ -51,19 +51,20 @@ def get_settings(request: Request) -> Settings:
 
 @router.put("/settings", summary="Partially update settings")
 def put_settings(body: SettingsUpdate, request: Request) -> Settings:
+    config = services(request).config
     with app_db(request) as conn:
-        current = app_store.get_settings(conn, services(request).config)
+        current = app_store.get_settings(conn, config)
         patch = body.model_dump(exclude_none=True)
-        if patch.get("ai", {}).get("provider") == "mock" and not mock_enabled():
+        ai = patch.get("ai", {})
+        if not ai.get("disable_provider") and ai.get("provider") == "mock" and not mock_enabled():
             raise ProblemError(
                 422,
                 "The mock provider is only available in tests (CODEATLAS_MOCK_PROVIDER=1).",
                 slug="validation",
             )
         # Validate the merged result before storing anything.
-        merged = Settings.model_validate(app_store.merge_settings(current, patch))
-        app_store.put_settings(conn, services(request).config, patch)
-        return merged
+        Settings.model_validate(app_store.merge_settings(current, patch))
+        return Settings.model_validate(app_store.put_settings(conn, config, patch))
 
 
 @router.get("/providers", summary="AI and embedding providers: configured flags and models")

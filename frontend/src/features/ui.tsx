@@ -6,7 +6,7 @@ import rehypeSanitize from 'rehype-sanitize'
 import type { Citation, GroundedAnswer, Schema } from '@/api/types'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
-import { notImplemented, words } from './common'
+import { words } from './common'
 import { confidences } from './graph-data'
 
 export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
@@ -24,14 +24,8 @@ export function LoadingSkeleton({ label = 'Loading…' }: { label?: string }) {
   </div>
 }
 
-/** A 501 is an announced gap, not a failure: show it as a neutral, labelled notice. */
-export function Unavailable({ detail }: { detail: string }) {
-  return <Notice><strong>Not available yet.</strong> {detail}</Notice>
-}
-
 export function RequestError({ error }: { error: Error }) {
-  const detail = notImplemented(error)
-  return detail ? <Unavailable detail={detail} /> : <Notice error>{error.message}</Notice>
+  return <Notice error>{error.message}</Notice>
 }
 
 export function QueryState({ query, children }: { query: { isPending: boolean; error: Error | null }; children: ReactNode }) {

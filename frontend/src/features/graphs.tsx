@@ -118,10 +118,11 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
   const graphScope = {
     view, focus: focus || undefined, depth, direction, node_types: nodeType ? [nodeType] : undefined,
     edge_types: edgeType ? [edgeType] : kind === 'calls' ? ['calls'] : undefined, min_confidence: confidence, max_nodes: CAP,
+    group_depth: groupDepth,
   } satisfies operations['get_graph']['parameters']['query']
   const graph = useQuery({
     queryKey: ['data', id, 'graph', graphScope],
-    enabled: !useEntry,
+    enabled: !useEntry && !layers,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/graph', {
       params: { path: repoParams(id), query: graphScope }, signal,
     })),
@@ -137,6 +138,10 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
     setFocus(node)
     setEntry('')
   }
+  function focusArchitecture(node: string) {
+    expand(node)
+    setLayers(false)
+  }
   const architecture = groupQuery.data
 
   return <Pane>
@@ -147,7 +152,7 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
     <div className="graph-toolbar">
       <div className="actions graph-views">
         {kind === 'dependencies' && <><button aria-pressed={!grouped} className={!grouped ? 'active' : ''} onClick={() => { setGrouped(false); setFocus(''); setNodeType('') }}><Network size={15} /> Files</button><button aria-pressed={grouped} className={grouped ? 'active' : ''} onClick={() => { setGrouped(true); setFocus(''); setNodeType('') }}><Layers3 size={15} /> Packages</button></>}
-        {kind === 'architecture' && <><button className={!layers ? 'active' : ''} onClick={() => setLayers(false)}><Network size={15} /> Subsystems</button><button className={layers ? 'active' : ''} onClick={() => setLayers(true)}><Layers3 size={15} /> Layers</button></>}
+        {kind === 'architecture' && <><button aria-pressed={!layers} className={!layers ? 'active' : ''} onClick={() => setLayers(false)}><Network size={15} /> Subsystems</button><button aria-pressed={layers} className={layers ? 'active' : ''} onClick={() => setLayers(true)}><Layers3 size={15} /> Layers</button></>}
         {focus && <button className="btn" aria-label="Clear graph focus" onClick={() => setFocus('')}><Focus size={14} />{visible.nodes.find((node) => node.id === focus)?.label ?? focus}<RotateCcw size={13} /></button>}
       </div>
       <label className="field-with-icon"><Search size={15} /><input aria-label="Find graph nodes" placeholder="Find a node…" value={term} onChange={(event) => setTerm(event.target.value)} /></label>
@@ -158,12 +163,14 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
       <label>Confidence<select value={confidence} onChange={(event) => setConfidence(event.target.value as Strength)}><option value="unresolved">All confidence levels</option><option value="inferred">Inferred or confirmed</option><option value="confirmed">Confirmed only</option></select></label>
       <label>Depth<select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>{[1, 2, 3, 4].map((value) => <option key={value}>{value}</option>)}</select></label>
       {!useEntry && <label>Direction<select value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}><option value="both">Both</option><option value="in">Incoming</option><option value="out">Outgoing</option></select></label>}
-      {kind === 'architecture' && <label>Summary grouping<select value={groupDepth ?? ''} onChange={(event) => setGroupDepth(Number(event.target.value) || undefined)}><option value="">Default</option>{[1, 2, 3, 4, 5].map((value) => <option key={value}>{value}</option>)}</select></label>}
+      {kind === 'architecture' && <label>Grouping depth<select value={groupDepth ?? ''} onChange={(event) => {
+        setGroupDepth(Number(event.target.value) || undefined)
+        setFocus('')
+      }}><option value="">Default</option>{[1, 2, 3, 4, 5].map((value) => <option key={value}>{value}</option>)}</select></label>}
     </div>}
     {kind === 'calls' && <CallScope id={id} target={entry} setTarget={(node) => { setEntry(node); setFocus('') }} depth={depth} confidence={confidence} nodes={result?.nodes ?? []} select={select} open={open} />}
     {!layers && <><QueryState query={useEntry ? callGraph : graph}>
       {result && <>
-      {kind === 'architecture' && focus && graph.data?.focus !== focus && <Notice>The architecture graph currently shows the full scope. The Layers view lists subsystems by group.</Notice>}
       {result.truncated && <Notice>The API returned {result.nodes.length}{'total_nodes' in result && ` of ${result.total_nodes}`} nodes. Narrow the filters or focus on a node to explore more.</Notice>}
       <GraphCanvas {...visible} term={term} layout={kind === 'dependencies' ? 'fcose' : 'dagre'} select={select} expand={expand} />
       {useEntry && callGraph.data?.unresolved.length ? <Section title="Unresolved call sites"><ul className="compact">{callGraph.data.unresolved.map((node) => <li key={node.node}><code>{node.label}</code> · {node.count}{node.examples.length > 0 && <span> · {node.examples.join(', ')}</span>}</li>)}</ul></Section> : null}</>}
@@ -179,8 +186,8 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
       </>}</QueryState>}
     </details>}
     {kind === 'architecture' && <QueryState query={groupQuery}>{architecture && <>
-      {layers && <div className="flow"><Legend />{[...architecture.layers].sort((a, b) => a.order - b.order).map((layer) => <Section key={layer.name} title={words(layer.name)}>
-        <ul className="rows">{architecture.subsystems.filter((system) => system.layer === layer.name && (!term || (system.name + ' ' + system.path).toLowerCase().includes(term.toLowerCase()))).map((system) => <li key={system.id}><div><button className="text-link mono" onClick={() => { expand(system.id); setLayers(false) }}>{system.name}</button><small>{system.path} · {system.files} files · {system.layer_evidence}</small></div></li>)}</ul>
+      {layers && <div className="flow">{[...architecture.layers].sort((a, b) => a.order - b.order).map((layer) => <Section key={layer.name} title={words(layer.name)} action={layer.subsystems.length > 0 && <button className="btn" aria-label={`Focus ${words(layer.name)} layer`} onClick={() => focusArchitecture(`layer:${layer.name}`)}>Focus layer</button>}>
+        <ul className="rows">{architecture.subsystems.filter((system) => system.layer === layer.name && (!term || (system.name + ' ' + system.path).toLowerCase().includes(term.toLowerCase()))).map((system) => <li key={system.id}><div><button className="text-link mono" onClick={() => focusArchitecture(system.id)}>{system.name}</button><small>{system.path} · {system.files} files · {system.layer_evidence}</small></div></li>)}</ul>
       </Section>)}</div>}
       <div className="two-col">
         <Section title="Layer observations">{architecture.violations.length ? <ul className="rows">{architecture.violations.map((violation, index) => <li key={index}><div><p>{violation.source_layer} → {violation.target_layer} · {violation.edge_count}</p>{violation.examples.map((item, i) => <EvidenceLink key={i} evidence={item} open={open} />)}</div></li>)}</ul> : <p className="muted">No layer violations were reported.</p>}</Section>

@@ -332,6 +332,32 @@ def test_settings_and_languages(env: tuple[TestClient, FastAPI, str, Path]) -> N
     assert {lang["language"] for lang in langs} >= {"python", "typescript", "rust", "cpp"}
 
 
+def test_settings_can_disable_a_configured_provider(
+    env: tuple[TestClient, FastAPI, str, Path],
+) -> None:
+    client, _, _, _ = env
+    settings_url = "/api/settings"
+    active = client.put(settings_url, json={"ai": {"provider": "gemini"}})
+    assert active.status_code == 200
+    previous = active.json()["ai"]
+
+    for patch in ({}, {"provider": None}, {"disable_provider": False}):
+        assert client.put(settings_url, json={"ai": patch}).json()["ai"] == previous
+
+    # The switch takes precedence over a supplied provider and leaves other AI settings intact.
+    cleared = client.put(
+        settings_url, json={"ai": {"disable_provider": True, "provider": "groq", "timeout_s": 30}}
+    )
+    assert cleared.status_code == 200
+    expected = {**previous, "provider": None, "timeout_s": 30}
+    assert cleared.json()["ai"] == expected
+    assert client.get(settings_url).json()["ai"] == expected
+    assert client.get("/api/providers").json()["active_provider"] is None
+    reenabled = client.put(settings_url, json={"ai": {"provider": "groq"}})
+    assert reenabled.json()["ai"]["provider"] == "groq"
+    client.put(settings_url, json={"ai": {"disable_provider": True}})
+
+
 def test_non_git_repo_and_delete(tmp_path: Path) -> None:
     root = copy_fixture("goapi", tmp_path / "src")
     app = create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)

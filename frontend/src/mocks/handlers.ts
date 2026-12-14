@@ -3,8 +3,6 @@
  * `handlers.test.ts` fails if an operation in openapi.json has no handler here.
  *
  * MSW runs only in tests and `make dev-mock`; the app talks to the real backend otherwise.
- * Handlers marked "Phase 2 mock" answer operations the real backend still answers with
- * 501 (listed in `phase2-operations.json`, checked against the backend stubs).
  */
 import { HttpResponse, delay, http } from 'msw'
 
@@ -407,7 +405,7 @@ export const handlers = [
         direction: url.searchParams.get('direction') ?? 'both',
         nodeTypes: url.searchParams.getAll('node_types'),
         edgeTypes: url.searchParams.getAll('edge_types'),
-        groupDepth: url.searchParams.has('group_depth') ? intParam(url, 'group_depth', 2) : undefined,
+        groupDepth: intParam(url, 'group_depth', state.settings.architecture.group_depth),
       }),
     )
   }),
@@ -446,7 +444,6 @@ export const handlers = [
   }),
 
   // Search ---------------------------------------------------------------------------------
-  // Partly Phase 2: semantic/hybrid modes answer 501 on the backend
   http.get(`${API}/repos/:repo_id/search`, async ({ params, request }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
@@ -536,7 +533,7 @@ export const handlers = [
     if (detail instanceof Response) return detail
     const ai = new URL(request.url).searchParams.get('ai') === 'true'
     const status = aiStatus(detail, ai)
-    return HttpResponse.json({ ...overviewResponse(status === 'ready'), repo_id: detail.id, ai_status: status })
+    return HttpResponse.json({ ...overviewResponse(status === 'ready', state.settings.architecture.group_depth), repo_id: detail.id, ai_status: status })
   }),
 
   http.get(`${API}/repos/:repo_id/architecture`, ({ params, request }) => {
@@ -545,8 +542,8 @@ export const handlers = [
     const url = new URL(request.url)
     const ai = url.searchParams.get('ai') === 'true'
     const status = aiStatus(detail, ai)
-    const body = architectureResponse(status === 'ready')
-    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: status, group_depth: intParam(url, 'group_depth', body.group_depth) })
+    const body = architectureResponse(status === 'ready', intParam(url, 'group_depth', state.settings.architecture.group_depth))
+    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: status })
   }),
 
   ...(
@@ -632,7 +629,6 @@ export const handlers = [
   }),
 
   // Export ---------------------------------------------------------------------------------
-  // Partly Phase 2: Markdown and most kinds answer 501 on the backend
   http.get(`${API}/repos/:repo_id/export`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -659,7 +655,14 @@ export const handlers = [
     return HttpResponse.json(state.settings)
   }),
 
-  http.get(`${API}/providers`, () => HttpResponse.json({ ...providers, active_provider: state.settings.ai.provider })),
+  http.get(`${API}/providers`, () => HttpResponse.json({
+    ...providers,
+    active_provider: state.settings.ai.provider,
+    providers: providers.providers.map((provider) => {
+      const { answer, fast } = state.settings.ai.models[provider.name]
+      return { ...provider, default_model: answer, models: [...new Set([answer, fast])] }
+    }),
+  })),
   http.get(`${API}/languages`, () => HttpResponse.json(languages)),
   http.get(`${API}/usage`, ({ request }) => HttpResponse.json(usage(new URL(request.url).searchParams.get('repo_id')))),
 ]

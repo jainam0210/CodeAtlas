@@ -43,7 +43,7 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
   const stats = repo.stats
   const job = repo.active_job_id ?? refresh.data?.job.id ?? (repo.status === 'error' ? repo.last_run?.id : undefined)
   const facts = overview.data?.extracted
-  const indexedLanguages = stats?.languages ?? facts?.languages ?? []
+  const indexedLanguages = facts?.languages ?? stats?.languages ?? []
   return <Pane>
     <PageTitle title={repo.name} detail={<span className="overview-meta"><Status status={repo.status} /><span className="mono">{repo.source}</span></span>}>
       <button className="btn" disabled={refresh.isPending || repo.active_job_id != null} onClick={() => refresh.mutate()}><RefreshCw size={15} /> Refresh index</button>
@@ -58,7 +58,7 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
     {indexed && <>
       <div className="actions"><a className="btn primary" href={href({ repo: id, page: 'source' })}><Braces size={15} /> Browse source <ArrowRight size={15} /></a><a className="btn" href={href({ repo: id, page: 'dependencies' })}><Network size={15} /> Dependency graph</a></div>
       <div className="two-col">
-        <Section title="Indexed languages">{indexedLanguages.length > 0 ? <><LanguageBar languages={indexedLanguages} /><ul className="rows">{indexedLanguages.map((entry) => <li key={entry.language}><span>{entry.language} <small className="pill">{entry.tier}</small></span><span className="mono muted">{formatNumber(entry.files)} files · {formatNumber(entry.loc)} lines</span></li>)}</ul></> : <p className="muted">No languages were indexed.</p>}</Section>
+        <Section title="Indexed languages">{indexedLanguages.length > 0 ? <><LanguageBar languages={indexedLanguages} /><ul className="rows">{indexedLanguages.map((entry) => <li key={entry.language}><span>{entry.language} <small className="pill">{entry.tier}</small></span><span className="mono muted">{formatNumber(entry.files)} files · {formatNumber(entry.loc)} lines · {formatNumber(entry.bytes)} bytes</span></li>)}</ul></> : <p className="muted">No languages were indexed.</p>}</Section>
         <Section title="Language support"><QueryState query={languages}><LanguageMatrix languages={(languages.data?.languages ?? []).filter((language) => indexedLanguages.some((item) => item.language.toLowerCase() === language.language.toLowerCase() || language.extensions.includes('.' + item.language.toLowerCase())))} /></QueryState></Section>
       </div>
     </>}

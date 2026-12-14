@@ -6,8 +6,8 @@ export const settings: Schema<'Settings'> = {
   ai: {
     provider: null,
     models: {
-      gemini: { answer: 'gemini-2.5-flash', fast: 'gemini-2.5-flash-lite' },
-      groq: { answer: 'llama-3.3-70b-versatile', fast: 'llama-3.1-8b-instant' },
+      gemini: { answer: 'gemini-3.5-flash-lite', fast: 'gemini-3.1-flash-lite' },
+      groq: { answer: 'openai/gpt-oss-120b', fast: 'openai/gpt-oss-20b' },
       mock: { answer: 'mock-answer', fast: 'mock-fast' },
     },
     timeout_s: 60,
@@ -41,11 +41,11 @@ export function applySettingsUpdate(
     const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v != null))
     return { ...base, ...defined }
   }
-  const models = update.ai?.models
+  const { disable_provider, provider, models, ...ai } = update.ai ?? {}
   return {
     ai: {
-      ...pick(current.ai, update.ai),
-      provider: update.ai?.provider === undefined ? current.ai.provider : update.ai.provider,
+      ...pick(current.ai, ai),
+      provider: disable_provider ? null : provider ?? current.ai.provider,
       models: pick(current.ai.models, models),
     },
     embeddings: pick(current.embeddings, update.embeddings),
@@ -63,8 +63,8 @@ export const providers: Schema<'ProvidersResponse'> = {
       name: 'gemini',
       configured: true,
       key_source: 'env',
-      models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
-      default_model: 'gemini-2.5-flash',
+      models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+      default_model: 'gemini-3.5-flash-lite',
       supports_embeddings: true,
       supports_structured_output: true,
     },
@@ -72,8 +72,8 @@ export const providers: Schema<'ProvidersResponse'> = {
       name: 'groq',
       configured: false,
       key_source: null,
-      models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
-      default_model: 'llama-3.3-70b-versatile',
+      models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
+      default_model: 'openai/gpt-oss-120b',
       supports_embeddings: false,
       supports_structured_output: true,
     },
@@ -151,7 +151,7 @@ export function usage(repoId: string | null): Schema<'UsageResponse'> {
     since: null,
     totals,
     by_repo: [{ ...totals, repo_id: repoId ?? REPO_ID, repo_name: 'taskboard' }],
-    by_provider: [{ ...totals, provider: 'gemini', model: 'gemini-2.5-flash' }],
+    by_provider: [{ ...totals, provider: 'gemini', model: 'gemini-3.5-flash-lite' }],
     by_day: [
       { requests: 9, cached_requests: 3, failed_requests: 1, input_tokens: 27400, output_tokens: 2511, avg_latency_ms: 1912.1, day: '2026-12-12', provider: 'gemini' },
       { requests: 5, cached_requests: 2, failed_requests: 0, input_tokens: 13830, output_tokens: 1411, avg_latency_ms: 1795.6, day: '2026-12-13', provider: 'gemini' },

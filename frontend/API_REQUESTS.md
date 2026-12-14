@@ -24,13 +24,13 @@ from the capped graph. Keep the existing path and graph ID formats.
 
 ## 2026-12-14 · Stage progress for individual quizzes and exercises
 
-**Status: done in the contract (2026-12-14, integrate/round-1).**
+**Status: done (contract in integrate/round-1, live endpoint in integrate/round-2).**
 `LearningResponse.item_progress` maps a quiz or exercise id to
 `ItemProgress {kind, status, score, updated_at}`. Items with no recorded outcome are
 absent. `codeatlas.learning.progress.item_progress` reads it from `learning_progress`
-(tested in `tests/test_learning.py`). `GET /learning` itself still returns 501 until
-Phase 2, which fills this field from that function. The MSW handler fills it from
-in-memory progress, and the Learn page shows "Last result" for each item.
+(tested in `tests/test_learning.py`). `GET /learning` fills this field from that
+function. The MSW handler fills it from in-memory progress, and the Learn page
+shows "Last result" for each item.
 
 Add optional progress to each quiz and exercise in `LearningResponse`, keyed by
 item ID. The frozen response restores stage status and overall completion, while
@@ -70,27 +70,22 @@ progress POST. The backend can supply status and score from its existing
 
 ## 2026-12-14 · Deterministic repository overview
 
-The complete `GET /repos/{id}/overview` operation currently returns 501, even
-when `ai` is omitted or false. The frontend shows real stats and language
-support from the repository detail and languages endpoints in the meantime.
-The overview facts and optional interpretation use the existing typed
-endpoint. When the backend implements it, return deterministic facts without
-requiring a provider or consent.
+**Status: done (2026-12-14, integrate/round-2).** The Overview page shows
+deterministic facts from `GET /repos/{id}/overview?ai=false`. It requests AI
+interpretation separately after consent. The real-backend Playwright project
+checks the exposed module and starting-point data with AI off.
 
 ## 2026-12-14 · Disable a configured AI provider
 
-`Settings.ai.provider` is nullable and the UI serializes “None” as
-`{"ai":{"provider":null}}`. The current Settings write path drops explicit nulls.
-Once provider management is enabled, preserve explicit null for this field
-so that it disables the provider. An omitted field should preserve the current
-provider. Settings saves only search preferences while `GET /providers`
-returns 501, as agreed in integration round 1.
+**Status: done (2026-12-14, integrate/round-2).** Settings sends
+`{"ai":{"disable_provider":true}}` for **None**. The additive field clears the
+selected provider and the read APIs report `null`. Omitting the switch or
+passing `provider: null` retains the existing partial-update behavior.
 
 ## 2026-12-14 · Architecture graph focus and grouping (Step 3A)
 
-The current architecture graph request sends the documented `focus` when a
-subsystem is selected. The server currently renders the repository-wide
-graph and returns `focus: null`. The grouping control sends `group_depth`
-to `/architecture` only. The frontend constructs the `/graph` scope as one
-typed request object and can pass the new optional grouping field there
-when the backend contract is regenerated.
+**Status: done (2026-12-14, integrate/round-2).** The grouping control sends
+`group_depth` to `/architecture` and `/graph?view=architecture`. In the Layers
+view, the layer action and subsystem names open the graph with a
+`layer:<name>` or `subsystem:<name>` focus. Changing the grouping clears the
+current focus because subsystem IDs can change with depth.

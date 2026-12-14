@@ -66,6 +66,12 @@ class ProviderAuthError(AiError):
     slug = "ai-auth-failed"
 
 
+class ProviderModelError(AiError):
+    """The provider cannot use the selected model (never retried)."""
+
+    slug = "ai-model-unavailable"
+
+
 class InvalidOutputError(AiError):
     """The model's output was not valid JSON for the schema, even after one repair retry."""
 

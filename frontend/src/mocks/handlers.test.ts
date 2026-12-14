@@ -9,7 +9,6 @@ import openapi from '@/api/openapi.json'
 import { parseSse } from '@/api/sse'
 import type { AskEvent, JobEvent } from '@/api/types'
 import { handlers } from '@/mocks/handlers'
-import phase2 from '@/mocks/phase2-operations.json'
 
 const ORIGIN = 'http://127.0.0.1:8765'
 const REPO = 'taskboard-3f9a1c2e'
@@ -114,27 +113,20 @@ describe('MSW handlers', () => {
   )
 })
 
-describe('Phase 2 mock list', () => {
-  it('names only real operations, each with a marked handler', async () => {
-    const ids = new Set(operations.map(({ op }) => op.operationId))
-    const source = (await import('./handlers.ts?raw')).default
-    for (const id of phase2.operations) {
-      expect(ids).toContain(id)
-      expect(source).toContain(`// Phase 2 mock (backend 501): ${id}\n`)
-    }
-    expect(source.match(/\/\/ Phase 2 mock \(backend 501\)/g) ?? []).toHaveLength(phase2.operations.length)
-  })
-})
-
 describe('mock behaviour', () => {
-  it('honours group_depth and a subsystem focus in the architecture graph', async () => {
-    const url = `${ORIGIN}/api/repos/${REPO}/graph?view=architecture&group_depth=1`
-    const coarse = (await (await fetch(url)).json()) as { nodes: { id: string; kind: string }[] }
+  it('uses the same grouping for architecture facts and subsystem or layer focus', async () => {
+    const repo = `${ORIGIN}/api/repos/${REPO}`
+    const graph = `${repo}/graph?view=architecture&group_depth=1`
+    const coarse = (await (await fetch(graph)).json()) as { nodes: { id: string; kind: string }[] }
+    const facts = (await (await fetch(`${repo}/architecture?group_depth=1`)).json()) as { subsystems: { id: string; layer: string }[] }
     const systems = coarse.nodes.filter((n) => n.kind === 'subsystem').map((n) => n.id)
-    expect(systems).toContain('subsystem:backend')
-    expect(systems).not.toContain('subsystem:backend/taskboard/api')
-    const focused = await fetch(`${url}&focus=subsystem:backend&depth=1`)
-    expect(((await focused.json()) as { focus: string }).focus).toBe('subsystem:backend')
+    expect(systems).toEqual(facts.subsystems.map((system) => system.id))
+    const backend = facts.subsystems.find((system) => system.id === 'subsystem:backend')!
+    expect(backend).toBeDefined()
+    for (const focus of [backend.id, `layer:${backend.layer}`]) {
+      const focused = await fetch(`${graph}&focus=${focus}&depth=1`)
+      expect(await focused.json()).toMatchObject({ focus, nodes: expect.arrayContaining([expect.objectContaining({ id: backend.id })]) })
+    }
   })
 
   it('streams a complete job event sequence ending in done', async () => {

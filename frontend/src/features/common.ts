@@ -1,5 +1,3 @@
-import { ApiError } from '@/api/client'
-
 export type SourceLocation = { path: string; start?: number; end?: number }
 export type OpenSource = (location: SourceLocation) => void
 export type InspectSymbol = (id: number) => void
@@ -21,9 +19,3 @@ export function download(blob: Blob, filename: string) {
 export const searchModes = [
   ['keyword', 'Keyword'], ['symbol', 'Symbol'], ['semantic', 'Semantic'], ['hybrid', 'Hybrid'], ['hybrid_graph', 'Hybrid + graph'],
 ] as const
-
-
-/** The backend's detail when an endpoint is not implemented yet (HTTP 501, a later phase). */
-export function notImplemented(error: Error | null): string | null {
-  return error instanceof ApiError && error.problem.status === 501 ? error.problem.detail : null
-}

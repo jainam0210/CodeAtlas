@@ -330,8 +330,8 @@ def default_settings(config: AppConfig) -> dict[str, Any]:
         "ai": {
             "provider": None,
             "models": {
-                "gemini": {"answer": "gemini-2.5-flash", "fast": "gemini-2.5-flash-lite"},
-                "groq": {"answer": "llama-3.3-70b-versatile", "fast": "llama-3.1-8b-instant"},
+                "gemini": {"answer": "gemini-3.5-flash-lite", "fast": "gemini-3.1-flash-lite"},
+                "groq": {"answer": "openai/gpt-oss-120b", "fast": "openai/gpt-oss-20b"},
                 "mock": {"answer": "mock-answer", "fast": "mock-fast"},
             },
             "timeout_s": config.ai_timeout_s,
@@ -369,11 +369,16 @@ def _merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
 
 
 def merge_settings(current: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
-    """Section-wise merge; ``None`` values keep the current value."""
+    """Section-wise merge; ``None`` keeps the current value and the AI switch clears it."""
     out = dict(current)
     for section, patch in update.items():
-        if patch is not None and section in out:
-            out[section] = _merge(out[section], patch)
+        if patch is None or section not in out:
+            continue
+        options = dict(patch)
+        disable_provider = section == "ai" and options.pop("disable_provider", False)
+        out[section] = _merge(out[section], options)
+        if disable_provider:
+            out[section]["provider"] = None
     return out
 
 
@@ -388,21 +393,19 @@ def get_settings(conn: sqlite3.Connection, config: AppConfig) -> dict[str, Any]:
 def put_settings(
     conn: sqlite3.Connection, config: AppConfig, update: dict[str, Any]
 ) -> dict[str, Any]:
-    """Merge each section of ``update`` into the stored settings; ``None`` keeps the
-    current value (the same semantics as the frontend's mock handlers)."""
-    current = get_settings(conn, config)
+    """Merge each supplied section and store its updated value."""
     with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        merged = merge_settings(get_settings(conn, config), update)
         for section, patch in update.items():
-            if patch is None or section not in current:
+            if patch is None or section not in merged:
                 continue
-            merged = _merge(current[section], patch)
-            current[section] = merged
             conn.execute(
                 "INSERT INTO settings (key, value_json) VALUES (?, ?) "
                 "ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json",
-                (section, json.dumps(merged, separators=(",", ":"))),
+                (section, json.dumps(merged[section], separators=(",", ":"))),
             )
-    return current
+    return merged
 
 
 # -- AI usage (SPEC §11.1) -------------------------------------------------------------------

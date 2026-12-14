@@ -14,14 +14,7 @@ CodeAtlas never executes the code it analyzes.
 
 ## Status
 
-**Phase 0 (contracts) only. Not functional yet.** These pieces are in place:
-
-- the SQLite schema and migrations
-- the API contract (Pydantic models and OpenAPI with generated TypeScript types)
-- stubbed routes that return `501`
-- a mock frontend layer, the CLI skeleton and CI
-
-The features themselves land in later phases (see [SPEC.md](SPEC.md) §21).
+Phase 2 is integrated. The web app uses the local FastAPI backend for repository analysis, search, learning, interview practice, and exports. To use AI, configure a provider key, select the provider in Settings, and grant consent for the repository. Select **None** in Settings to turn AI off.
 
 ## Development
 
@@ -29,6 +22,7 @@ You need [uv](https://docs.astral.sh/uv/), [pnpm](https://pnpm.io/) and Node.js 
 
 ```bash
 make install    # Python (uv) and Node (pnpm) dependencies
+make dev        # React UI and local FastAPI backend
 make dev-mock   # UI on fixture data at http://127.0.0.1:5173
 make check      # everything CI runs
 make e2e        # Playwright (first run: pnpm --dir e2e exec playwright install chromium)

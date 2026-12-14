@@ -50,6 +50,8 @@ export default defineConfig({
         CODEATLAS_HOME: path.join(E2E_ROOT, 'home'),
         CODEATLAS_SESSION_TOKEN: E2E_TOKEN,
         CODEATLAS_NO_BROWSER: '1',
+        CODEATLAS_EMBEDDINGS: 'off',
+        CODEATLAS_MOCK_PROVIDER: '1',
       },
     },
   ],

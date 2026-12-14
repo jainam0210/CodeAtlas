@@ -5248,6 +5248,18 @@
               }
             ]
           },
+          "disable_provider": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disable Provider",
+            "description": "Clear the active provider, taking precedence over provider"
+          },
           "models": {
             "anyOf": [
               {

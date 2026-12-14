@@ -1,8 +1,8 @@
 """Contract tests: every route exists, is protected, validates input and returns problems.
 
 Requests are built from the OpenAPI document itself, so a newly added route is covered
-automatically. Routes owned by a later phase answer 501 (``PHASE2_STUBS``); implemented
-routes are checked here for their not-found problem and covered by behaviour tests elsewhere.
+automatically. Repository routes are checked here for their not-found problem and covered
+by behaviour tests elsewhere.
 """
 
 from __future__ import annotations
@@ -83,9 +83,6 @@ BODIES: dict[str, tuple[type[Any], dict[str, Any]]] = {
     "put_settings": (SettingsUpdate, {"search": {"default_mode": "hybrid"}}),
 }
 
-#: Operations that still answer 501 "not implemented yet (Phase 2)".
-#: Phase 2 implemented every remaining route; the machinery stays for later phases.
-PHASE2_STUBS: frozenset[str] = frozenset()
 #: Implemented operations that answer 200 without any repository.
 GLOBAL_OK = frozenset(
     {"list_repos", "get_settings", "put_settings", "get_languages", "get_providers", "get_usage"}
@@ -209,43 +206,9 @@ def test_body_examples_validate(op_id: str) -> None:
     TypeAdapter(model).validate_python(body)
 
 
-STUB_OPS = [o for o in OPERATIONS if o[2]["operationId"] in PHASE2_STUBS]
 # create_repo is excluded: its example body is a URL and would start a clone; the repo
 # tests import local fixture directories instead.
-IMPLEMENTED_OPS = [
-    o
-    for o in OPERATIONS
-    if o[2]["operationId"] not in PHASE2_STUBS and o[2]["operationId"] != "create_repo"
-]
-
-
-def test_stub_list_is_current() -> None:
-    assert set(OP_IDS) >= PHASE2_STUBS
-
-
-def test_frontend_phase2_mock_list_matches_stubs() -> None:
-    """The frontend marks which MSW handlers stand in for 501 endpoints; keep it in step."""
-    import json
-
-    listed = Path(__file__).resolve().parent.parent / "frontend/src/mocks/phase2-operations.json"
-    assert set(json.loads(listed.read_text("utf-8"))["operations"]) == PHASE2_STUBS
-
-
-@pytest.mark.parametrize(
-    ("method", "path", "op"), STUB_OPS, ids=[o[2]["operationId"] for o in STUB_OPS]
-)
-def test_stub_returns_501_problem(
-    client: TestClient, method: str, path: str, op: dict[str, Any]
-) -> None:
-    resp = _call(client, method, path, op)
-    assert resp.status_code == 501, resp.text
-    assert resp.headers["content-type"].startswith("application/problem+json")
-    body = resp.json()
-    assert body["status"] == 501
-    assert body["type"].endswith("/not-implemented")
-    assert body["operation"] == op["operationId"]
-    assert body["phase"] == "Phase 2"
-    assert "not implemented yet" in body["detail"]
+IMPLEMENTED_OPS = [o for o in OPERATIONS if o[2]["operationId"] != "create_repo"]
 
 
 @pytest.mark.parametrize(

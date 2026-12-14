@@ -14,6 +14,7 @@ from codeatlas.ai.errors import (
     QUOTA_MESSAGE,
     AiError,
     ProviderAuthError,
+    ProviderModelError,
     ProviderTimeoutError,
     RateLimitedError,
     UpstreamError,
@@ -50,6 +51,16 @@ def translate(exc: BaseException) -> AiError:
         return ProviderTimeoutError("Groq did not answer in time.")
     if isinstance(exc, openai.APIStatusError):
         code = exc.status_code
+        body = exc.body
+        if isinstance(body, dict):
+            error = body.get("error", body)
+            if isinstance(error, dict) and error.get("code") in (
+                "model_not_found",
+                "model_decommissioned",
+            ):
+                return ProviderModelError(
+                    "The selected Groq model is unavailable. Choose a supported model in Settings."
+                )
         if code >= 500:
             return UpstreamError(f"Groq returned a server error ({code}).")
         return UpstreamError(f"Groq rejected the request ({code}).")
@@ -129,7 +140,8 @@ class GroqProvider:
         if json_schema is not None:
             kwargs["response_format"] = {"type": "json_object"}
         try:
-            events = self._sdk(timeout).chat.completions.create(
+            client = self._sdk(timeout)
+            events = client.chat.completions.create(
                 temperature=0.2, stream=True, stream_options={"include_usage": True}, **kwargs
             )
             for event in events:

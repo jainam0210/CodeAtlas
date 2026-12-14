@@ -4,21 +4,14 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-import type { Schema } from '../../frontend/src/api/types'
-import { E2E_ROOT, E2E_TOKEN, PYTHON_FIXTURE, REPO_ROOT } from '../support/env'
-
-/**
- * Real backend, no MSW: the built SPA served by the FastAPI app. Imports a git copy of
- * evals/fixtures/python through the UI and checks that each Phase 1 page shows the data the
- * backend returns for it.
- */
-const phase2 = JSON.parse(readFileSync(path.join(REPO_ROOT, 'frontend', 'src', 'mocks', 'phase2-operations.json'), 'utf-8')) as { operations: string[] }
+import type { AskEvent, Schema } from '../../frontend/src/api/types'
+import { E2E_ROOT, E2E_TOKEN, PYTHON_FIXTURE } from '../support/env'
 
 function nav(page: Page, label: string) {
   return page.getByRole('navigation', { name: 'Repository pages' }).getByRole('link', { name: label, exact: true })
 }
 
-test('imports evals/fixtures/python through the UI and loads real data on every Phase 1 page', async ({ page }, testInfo) => {
+test('imports the Python fixture and uses the real API from overview through export', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
   // Each retry imports a fresh path into the shared test server's registry.
   const sourcePath = testInfo.retry ? path.join(E2E_ROOT, `retry-${testInfo.retry}`, path.basename(PYTHON_FIXTURE)) : PYTHON_FIXTURE
@@ -27,17 +20,12 @@ test('imports evals/fixtures/python through the UI and loads real data on every 
   const failures: string[] = []
   const progressStreams: Promise<string>[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
-  page.on('response', async (response) => {
+  page.on('response', (response) => {
     const url = new URL(response.url())
     if (response.ok() && /^\/api\/jobs\/\d+\/events$/.test(url.pathname)) {
       progressStreams.push(response.text().catch(() => ''))
     }
     if (!url.pathname.startsWith('/api/') || response.status() < 400) return
-    // A 501 is allowed only from an operation that the Phase 2 list names.
-    if (response.status() === 501) {
-      const body = (await response.json().catch(() => ({}))) as { operation?: string }
-      if (body.operation && phase2.operations.includes(body.operation)) return
-    }
     failures.push(`${response.status()} ${url.pathname}${url.search}`)
   })
 
@@ -76,14 +64,18 @@ test('imports evals/fixtures/python through the UI and loads real data on every 
   }
   expect(detail.stats.symbols).toBeGreaterThan(0)
   await expect(page.getByRole('rowheader', { name: 'python' })).toBeVisible()
-  const overview = await page.request.get(`/api/repos/${repoId}/overview?ai=false`)
-  if (overview.status() === 501 && phase2.operations.includes('get_overview')) {
-    const problem = await overview.json() as Schema<'Problem'>
-    await expect(page.getByText('Not available yet.')).toBeVisible()
-    await expect(page.locator('.notice').filter({ hasText: problem.detail })).toBeVisible()
-  } else {
-    expect(overview.ok()).toBe(true)
-    await expect(page.getByRole('heading', { name: 'Extracted from the repository' })).toBeVisible()
+  const overview = await api<Schema<'OverviewResponse'>>('/overview?ai=false')
+  expect(overview.ai_status).toBe('not_requested')
+  await expect(page.getByRole('heading', { name: 'Extracted from the repository' })).toBeVisible()
+  const python = overview.extracted.languages.find((entry) => entry.language === 'python')!
+  const indexedLanguages = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Indexed languages' }) })
+  await expect(indexedLanguages.getByText(new RegExp(`${python.bytes.toLocaleString('en-US')} bytes`))).toBeVisible()
+  const mainModule = overview.extracted.major_modules[0]!
+  await expect(page.getByRole('link', { name: mainModule.name, exact: true })).toHaveAttribute('href', /\/architecture\?target=subsystem%3A/)
+  const startingPoints = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Suggested starting points' }) })
+  expect(overview.extracted.starting_points.length).toBeGreaterThan(0)
+  for (const point of overview.extracted.starting_points) {
+    await expect(startingPoints.getByRole('button', { name: point.path, exact: true })).toBeVisible()
   }
 
   // Dependency graph: scope the backend graph and open a file from a node.
@@ -162,26 +154,143 @@ test('imports evals/fixtures/python through the UI and loads real data on every 
 
   await nav(page, 'Architecture').click()
   await expect(page.getByRole('heading', { name: 'Layer observations' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Interactive relationship graph' }).locator('canvas').first()).toBeVisible()
+  const architectureCanvas = page.getByRole('region', { name: 'Interactive relationship graph' }).locator('canvas').first()
+  await expect(architectureCanvas).toBeVisible()
+  function architectureScope(focus?: string) {
+    return page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/graph') && url.searchParams.get('view') === 'architecture' &&
+        url.searchParams.get('group_depth') === '1' && url.searchParams.get('focus') === (focus ?? null)
+    })
+  }
+  await page.getByRole('button', { name: 'Filters' }).click()
+  const regrouped = architectureScope()
+  await page.getByRole('combobox', { name: 'Grouping depth' }).selectOption('1')
+  const groupedGraph = await (await regrouped).json() as Schema<'GraphResponse'>
+  const groupedArch = await api<Schema<'ArchitectureResponse'>>('/architecture?group_depth=1')
+  expect(groupedArch.group_depth).toBe(1)
+  expect(groupedGraph.nodes.filter((node) => node.kind === 'subsystem').map((node) => node.id).sort())
+    .toEqual(groupedArch.subsystems.map((system) => system.id).sort())
+  const system = groupedArch.subsystems[0]!
+  await page.getByRole('button', { name: 'Layers', exact: true }).click()
+  const scopedSystem = architectureScope(system.id)
+  await page.getByRole('button', { name: system.name, exact: true }).click()
+  expect(await (await scopedSystem).json()).toMatchObject({ focus: system.id })
+  await expect(architectureCanvas).toBeVisible()
+  await page.getByRole('button', { name: 'Layers', exact: true }).click()
+  const layerId = `layer:${system.layer}`
+  const scopedLayer = architectureScope(layerId)
+  await page.getByRole('button', { name: `Focus ${system.layer.replaceAll('_', ' ')} layer` }).click()
+  expect(await (await scopedLayer).json()).toMatchObject({ focus: layerId })
+
   await nav(page, 'Call graph').click()
   await expect(page.getByText('Static call graph — not a runtime trace')).toBeVisible()
   await page.getByText('Repository graph metrics').click()
   const graphMetrics = await api<Schema<'MetricsResponse'>>('/metrics')
   await expect(page.getByText(`${graphMetrics.node_count} nodes · ${graphMetrics.edge_count} relationships · condensation depth ${graphMetrics.condensation_depth}`)).toBeVisible()
 
-  const [providers] = await Promise.all([
-    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/providers'),
-    nav(page, 'Settings').click(),
-  ])
-  if (providers.ok()) await expect(page.getByRole('combobox', { name: 'Active provider' })).toHaveValue('')
-  else await expect(page.locator('dl').filter({ hasText: 'Active provider' })).toContainText('None')
+  await nav(page, 'Settings').click()
+  const provider = page.getByRole('combobox', { name: 'Active provider' })
+  await expect(provider).toHaveValue('')
+  await provider.selectOption('mock')
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText('Settings saved')).toBeVisible()
+  await page.getByRole('switch', { name: 'AI consent' }).click()
+  const consent = page.getByRole('dialog', { name: 'Allow AI for python-fixture?' })
+  await expect(consent.getByText('mock-answer')).toBeVisible()
+  await consent.getByRole('button', { name: 'Allow selected excerpts' }).click()
+  await expect(page.getByRole('switch', { name: 'AI consent' })).toBeChecked()
+
+  await nav(page, 'Ask').click()
+  const question = 'What does Base.work in pkg/base.py call?'
+  await page.getByRole('textbox', { name: 'Question' }).fill(question)
+  const asked = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/ask'))
+  await page.getByRole('button', { name: 'Send' }).click()
+  const exchange = page.locator('.exchange').filter({ has: page.getByRole('heading', { name: question }) })
+  await expect(exchange.getByText('mock / mock-answer')).toBeVisible()
+  const stream = await (await asked).text()
+  const events = stream.split('\n').filter((line) => line.startsWith('data: ')).map((line) => JSON.parse(line.slice(6)) as AskEvent)
+  expect(events.some((event) => event.type === 'delta')).toBe(true)
+  const final = events.find((event) => event.type === 'final')!
+  expect(final.answer.insufficient_evidence).toBe(false)
+  const citation = final.answer.citations[0]!
+  expect(citation.commit).toMatch(/^[a-f0-9]{40}$/)
+  await exchange.getByRole('button', { name: 'Save answer' }).click()
+  await expect(exchange.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled()
+  const label = citation.path + ':' + citation.start_line + (citation.end_line === citation.start_line ? '' : '–' + citation.end_line)
+  await exchange.locator('.answer').getByRole('button', { name: label, exact: true }).click()
+  await expect(page).toHaveURL(/\/source\?path=/)
+  const source = new URLSearchParams(new URL(page.url()).hash.split('?')[1])
+  expect(source.get('path')).toBe(citation.path)
+  expect(source.get('line')).toBe(String(citation.start_line))
+  expect(source.get('end')).toBe(String(citation.end_line))
+  await expect(page.locator('.cm-line.source-line-highlight').first()).toBeVisible()
+
+  await nav(page, 'Learn').click()
+  const learning = await api<Schema<'LearningResponse'>>('/learning?level=beginner')
+  const stage = learning.stages.find((item) => item.quizzes.some((quiz) => quiz.origin === 'graph' && !quiz.multiple))!
+  const quiz = stage.quizzes.find((item) => item.origin === 'graph' && !item.multiple)!
+  await page.getByRole('navigation', { name: 'Learning stages' }).getByRole('button', { name: new RegExp(stage.title) }).click()
+  const quizForm = page.locator('form.exercise').filter({ has: page.getByText(quiz.question, { exact: true }) })
+  const optionLabel = quiz.options.find((option) => option.text === quiz.evidence[0]?.path)?.text ?? quiz.options[0]!.text
+  await quizForm.getByRole('radio', { name: optionLabel, exact: true }).check()
+  const checked = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/learning/progress'))
+  await quizForm.getByRole('button', { name: 'Check answer' }).click()
+  const result = await (await checked).json() as Schema<'ProgressResponse'>
+  expect(result.item_id).toBe(quiz.id)
+  expect(typeof result.correct).toBe('boolean')
+  await expect(quizForm.getByText(result.correct ? 'Correct' : 'Incorrect', { exact: true })).toBeVisible()
+  const recorded = await api<Schema<'LearningResponse'>>('/learning?level=beginner')
+  expect(recorded.item_progress[quiz.id]).toMatchObject({ status: result.status, score: result.score })
+
+  await nav(page, 'Interview').click()
+  const bank = await api<Schema<'InterviewResponse'>>('/interview')
+  const practice = bank.questions.find((item) => item.established)!
+  const interview = page.locator('.interview-card').filter({ has: page.getByRole('heading', { name: practice.question, exact: true }) })
+  await interview.getByRole('button', { name: 'Reveal answer' }).click()
+  await expect(interview.getByRole('button', { name: 'Hide answer' })).toBeVisible()
+  const rate = interview.getByRole('button', { name: 'Rate 3 out of 5' })
+  await rate.click()
+  await expect(rate).toHaveAttribute('aria-pressed', 'true')
+  const rated = await api<Schema<'InterviewResponse'>>('/interview')
+  expect(rated.questions.find((item) => item.id === practice.id)?.last_rating).toBe(3)
+
   await nav(page, 'Export').click()
+  await page.getByRole('button', { name: /Saved answers/ }).click()
+  const markdownReady = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download export' }).click()
+  const markdown = await markdownReady
+  expect(markdown.suggestedFilename()).toBe(`${repoId}-saved_answers.md`)
+  const contents = readFileSync((await markdown.path())!, 'utf8')
+  expect(contents).toContain(question)
+  const lines = citation.start_line === citation.end_line ? citation.start_line : `${citation.start_line}-${citation.end_line}`
+  expect(contents).toContain(`${citation.path}:${lines}@${citation.commit}`)
+  await page.getByRole('combobox', { name: 'Format' }).selectOption('json')
+  const jsonReady = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download export' }).click()
+  const json = await jsonReady
+  expect(json.suggestedFilename()).toBe(`${repoId}-saved_answers.json`)
+  const jsonExport = JSON.parse(readFileSync((await json.path())!, 'utf8')) as Schema<'SavedAnswersExport'>
+  expect(jsonExport).toMatchObject({
+    kind: 'saved_answers',
+    repo_id: repoId,
+  })
+  const saved = jsonExport.payload.find((item) => item.question === question)
+  expect(saved?.answer.citations).toContainEqual(citation)
+
   await page.getByRole('button', { name: /Normalized index/ }).click()
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download export' }).click()
   const exported = await downloadPromise
   expect(exported.suggestedFilename()).toMatch(/normalized\.json$/)
   expect(JSON.parse(readFileSync((await exported.path())!, 'utf8'))).toMatchObject({ kind: 'normalized', repo_id: repoId })
+
+  await nav(page, 'Settings').click()
+  await provider.selectOption('')
+  const cleared = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/settings' && response.request().method() === 'PUT')
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  expect(await (await cleared).json()).toMatchObject({ ai: { provider: null } })
+  await expect(page.getByText('Settings saved')).toBeVisible()
 
   expect(failures).toEqual([])
   expect(pageErrors).toEqual([])

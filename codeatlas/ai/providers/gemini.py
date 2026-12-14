@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any
 
 from codeatlas.ai.errors import (
     QUOTA_MESSAGE,
     AiError,
     ProviderAuthError,
+    ProviderModelError,
     ProviderTimeoutError,
     RateLimitedError,
     UpstreamError,
@@ -54,6 +56,10 @@ def translate(exc: BaseException) -> AiError:
             )
         if code in (401, 403):
             return ProviderAuthError("Gemini rejected the API key (check GEMINI_API_KEY).")
+        if code == 404:
+            return ProviderModelError(
+                "The selected Gemini model is unavailable. Choose a supported model in Settings."
+            )
         if code == 504 or "deadline" in text:
             return ProviderTimeoutError("Gemini did not answer in time.")
         if code >= 500:
@@ -74,15 +80,18 @@ class GeminiProvider:
         self._key = api_key
         self._client = client
 
-    def _sdk(self, timeout: float) -> Any:
+    @contextmanager
+    def _sdk(self, timeout: float) -> Iterator[Any]:
         if self._client is not None:
-            return self._client
+            yield self._client
+            return
         from google import genai
         from google.genai import types
 
-        return genai.Client(
+        with genai.Client(
             api_key=self._key, http_options=types.HttpOptions(timeout=int(timeout * 1000))
-        )
+        ) as client:
+            yield client
 
     def _config(self, system: str, json_schema: dict[str, Any] | None) -> Any:
         from google.genai import types
@@ -117,9 +126,12 @@ class GeminiProvider:
     ) -> GenerateResult:
         system, rest = split_system(messages)
         try:
-            resp = self._sdk(timeout).models.generate_content(
-                model=model, contents=self._contents(rest), config=self._config(system, json_schema)
-            )
+            with self._sdk(timeout) as client:
+                resp = client.models.generate_content(
+                    model=model,
+                    contents=self._contents(rest),
+                    config=self._config(system, json_schema),
+                )
         except AiError:
             raise
         except Exception as exc:
@@ -139,13 +151,16 @@ class GeminiProvider:
     ) -> Iterator[str]:
         system, rest = split_system(messages)
         try:
-            for chunk in self._sdk(timeout).models.generate_content_stream(
-                model=model, contents=self._contents(rest), config=self._config(system, json_schema)
-            ):
-                self._usage(getattr(chunk, "usage_metadata", None), usage)
-                text = getattr(chunk, "text", None)
-                if text:
-                    yield text
+            with self._sdk(timeout) as client:
+                for chunk in client.models.generate_content_stream(
+                    model=model,
+                    contents=self._contents(rest),
+                    config=self._config(system, json_schema),
+                ):
+                    self._usage(getattr(chunk, "usage_metadata", None), usage)
+                    text = getattr(chunk, "text", None)
+                    if text:
+                        yield text
         except AiError:
             raise
         except Exception as exc:
@@ -155,11 +170,12 @@ class GeminiProvider:
         from google.genai import types
 
         try:
-            resp = self._sdk(timeout).models.embed_content(
-                model=model,
-                contents=list(texts),
-                config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
-            )
+            with self._sdk(timeout) as client:
+                resp = client.models.embed_content(
+                    model=model,
+                    contents=list(texts),
+                    config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
+                )
         except Exception as exc:
             raise translate(exc) from None
         return [list(e.values or []) for e in resp.embeddings or []]

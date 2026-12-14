@@ -85,6 +85,9 @@ class Settings(ApiModel):
 
 class AiSettingsUpdate(ApiModel):
     provider: ProviderName | None = None
+    disable_provider: bool | None = Field(
+        default=None, description="Clear the active provider, taking precedence over provider"
+    )
     models: ProviderModelMapUpdate | None = None
     timeout_s: float | None = Field(default=None, gt=0, le=600)
     max_retries: int | None = Field(default=None, ge=0, le=10)
