@@ -19,7 +19,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './support/global-setup.ts',
   globalTeardown: './support/global-teardown.ts',
-  use: { trace: 'retain-on-failure' },
+  use: { headless: true, trace: 'retain-on-failure' },
   projects: [
     {
       name: 'mock',
