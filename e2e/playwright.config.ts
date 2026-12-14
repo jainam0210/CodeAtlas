@@ -1,8 +1,15 @@
+import path from 'node:path'
+
 import { defineConfig, devices } from '@playwright/test'
 
+import { E2E_ROOT, E2E_TOKEN, REAL_PORT, REAL_URL } from './support/env'
+
 /**
- * Phase 0: E2E runs against the frontend dev server on MSW fixtures (pnpm dev:mock).
- * Later phases add a project that runs against `codeatlas serve` with fixture repos.
+ * Two projects:
+ * - `mock`: the frontend dev server answered by MSW fixtures (pnpm dev:mock).
+ * - `real-backend`: the built SPA served by the real FastAPI app (the `codeatlas serve` app
+ *   with a known session token and a temporary CODEATLAS_HOME), importing a git copy of
+ *   evals/fixtures/python through the UI.
  */
 export default defineConfig({
   testDir: './tests',
@@ -10,15 +17,40 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: {
-    baseURL: 'http://127.0.0.1:5173',
-    trace: 'retain-on-failure',
-  },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: 'pnpm --dir ../frontend dev:mock',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  globalSetup: './support/global-setup.ts',
+  globalTeardown: './support/global-teardown.ts',
+  use: { trace: 'retain-on-failure' },
+  projects: [
+    {
+      name: 'mock',
+      testIgnore: /real-backend\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5173' },
+    },
+    {
+      name: 'real-backend',
+      testMatch: /real-backend\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 950 }, baseURL: REAL_URL },
+    },
+  ],
+  webServer: [
+    {
+      command: 'pnpm --dir ../frontend dev:mock',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // Build the SPA into codeatlas/server/static, then serve it from the real app.
+      command: `pnpm --dir ../frontend build && cd .. && uv run uvicorn --factory codeatlas.server.app:dev_app --host 127.0.0.1 --port ${REAL_PORT}`,
+      url: `${REAL_URL}/api/languages`,
+      // Any HTTP answer means the server is up; /api answers 401 without the session cookie.
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        CODEATLAS_HOME: path.join(E2E_ROOT, 'home'),
+        CODEATLAS_SESSION_TOKEN: E2E_TOKEN,
+        CODEATLAS_NO_BROWSER: '1',
+      },
+    },
+  ],
 })
