@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Query
+from fastapi import Query, Request
 
+from codeatlas.graph import impact as impact_mod
+from codeatlas.graph.architecture import architecture, architecture_graph
+from codeatlas.graph.views import metrics, scoped_graph
 from codeatlas.server.models.common import Confidence, Direction, EdgeType
 from codeatlas.server.models.graph import (
     CallGraphResponse,
@@ -16,10 +19,9 @@ from codeatlas.server.models.graph import (
     MetricsResponse,
 )
 from codeatlas.server.models.impact import ImpactResponse
-from codeatlas.server.problems import not_implemented
 from codeatlas.server.routers.params import NODE_ID_PATTERN, REPO_PROBLEMS, RepoIdPath, api_router
-
-PHASE = "Phase 1"
+from codeatlas.server.services import app_db, graph_for, index_db, require_node, services
+from codeatlas.store import app_store
 
 router = api_router("graph")
 
@@ -42,8 +44,31 @@ def get_graph(
     edge_types: Annotated[list[EdgeType] | None, Query(description="Repeatable")] = None,
     min_confidence: Confidence = "inferred",
     max_nodes: Annotated[int, Query(ge=1, le=2000)] = 300,
+    *,
+    request: Request,
 ) -> GraphResponse:
-    raise not_implemented("get_graph", PHASE)
+    with index_db(request, repo_id) as (repo, _, db_path):
+        graph = graph_for(db_path)
+    if view == "architecture":
+        with app_db(request) as conn:
+            group_depth = app_store.get_settings(conn, services(request).config)["architecture"][
+                "group_depth"
+            ]
+        arch = architecture(graph, repo_id=repo.id, group_depth=group_depth)
+        return architecture_graph(graph, arch, min_confidence=min_confidence, max_nodes=max_nodes)
+    if focus is not None and not focus.startswith("package:"):
+        require_node(graph, focus, ("file", "symbol", "external"))
+    return scoped_graph(
+        graph,
+        view=view,
+        focus=focus,
+        depth=depth,
+        direction=direction,
+        node_types=list(node_types) if node_types else None,
+        edge_types=list(edge_types) if edge_types else None,
+        min_confidence=min_confidence,
+        max_nodes=max_nodes,
+    )
 
 
 @router.get(
@@ -61,8 +86,16 @@ def get_callpaths(
     k: Annotated[int, Query(ge=1, le=20)] = 5,
     max_depth: Annotated[int, Query(ge=1, le=20)] = 10,
     min_confidence: Confidence = "inferred",
+    *,
+    request: Request,
 ) -> CallPathsResponse:
-    raise not_implemented("get_callpaths", PHASE)
+    with index_db(request, repo_id) as (_, _, db_path):
+        graph = graph_for(db_path)
+    require_node(graph, from_, ("symbol",))
+    require_node(graph, to, ("symbol",))
+    return impact_mod.callpaths(
+        graph, source=from_, target=to, k=k, max_depth=max_depth, min_confidence=min_confidence
+    )
 
 
 @router.get(
@@ -78,8 +111,15 @@ def get_callgraph(
     depth: Annotated[int, Query(ge=1, le=10)] = 3,
     min_confidence: Confidence = "inferred",
     max_nodes: Annotated[int, Query(ge=1, le=2000)] = 300,
+    *,
+    request: Request,
 ) -> CallGraphResponse:
-    raise not_implemented("get_callgraph", PHASE)
+    with index_db(request, repo_id) as (_, _, db_path):
+        graph = graph_for(db_path)
+    require_node(graph, entry, ("symbol",))
+    return impact_mod.callgraph(
+        graph, entry=entry, depth=depth, min_confidence=min_confidence, max_nodes=max_nodes
+    )
 
 
 @router.get(
@@ -90,8 +130,12 @@ def get_callgraph(
 def get_metrics(
     repo_id: RepoIdPath,
     limit: Annotated[int, Query(ge=1, le=200, description="Top-N per ranking")] = 25,
+    *,
+    request: Request,
 ) -> MetricsResponse:
-    raise not_implemented("get_metrics", PHASE)
+    with index_db(request, repo_id) as (_, _, db_path):
+        graph = graph_for(db_path)
+    return metrics(graph, limit)
 
 
 @router.get(
@@ -113,5 +157,23 @@ def get_impact(
     ] = None,
     min_confidence: Confidence = "inferred",
     max_nodes: Annotated[int, Query(ge=1, le=5000)] = 500,
+    *,
+    request: Request,
 ) -> ImpactResponse:
-    raise not_implemented("get_impact", PHASE)
+    with app_db(request) as conn:
+        group_depth = app_store.get_settings(conn, services(request).config)["architecture"][
+            "group_depth"
+        ]
+    with index_db(request, repo_id) as (_, conn, db_path):
+        graph = graph_for(db_path)
+        require_node(graph, target, ("file", "symbol"))
+        return impact_mod.impact(
+            graph,
+            conn,
+            target=target,
+            depth=depth,
+            edge_types=list(edge_types) if edge_types else None,
+            min_confidence=min_confidence,
+            max_nodes=max_nodes,
+            group_depth=group_depth,
+        )

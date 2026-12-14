@@ -1,7 +1,12 @@
-from typing import get_args
+import json
+import re
+from pathlib import Path
+from typing import Any, get_args
 
 import pytest
+import uvicorn
 from conftest import CliInvoker, normalise_output
+from helpers import copy_fixture
 
 from codeatlas import __version__
 from codeatlas.cli import NOT_IMPLEMENTED_EXIT, ExportKindOpt
@@ -32,19 +37,15 @@ def test_command_help(cli: CliInvoker, cmd: str) -> None:
 @pytest.mark.parametrize(
     "argv",
     [
-        ["serve"],
-        ["import", "https://github.com/pallets/flask", "--branch", "main"],
-        ["index", "flask-1a2b3c4d"],
-        ["refresh", "flask-1a2b3c4d"],
-        ["export", "flask-1a2b3c4d", "--kind", "normalized", "--format", "json"],
         ["eval", "retrieval", "--split", "dev"],
         ["bench", "small", "--runs", "1"],
     ],
 )
-def test_stubs_report_not_implemented(cli: CliInvoker, argv: list[str]) -> None:
+def test_later_phase_commands_report_not_implemented(cli: CliInvoker, argv: list[str]) -> None:
     result = cli(*argv)
     assert result.exit_code == NOT_IMPLEMENTED_EXIT
     assert "not implemented yet" in result.output
+    assert "Phase 3" in result.output
 
 
 def test_serve_refuses_network_exposure_without_flag(cli: CliInvoker) -> None:
@@ -54,9 +55,81 @@ def test_serve_refuses_network_exposure_without_flag(cli: CliInvoker) -> None:
     assert "not implemented yet" not in result.output
 
 
-def test_serve_network_exposure_flag_accepted(cli: CliInvoker) -> None:
-    result = cli("serve", "--host", "0.0.0.0", EXPOSURE_FLAG)
-    assert "not implemented yet" in result.output
+def _capture_uvicorn(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+
+    def fake_run(app: Any, *, host: str, port: int, log_level: str) -> None:
+        seen.update(app=app, host=host, port=port)
+
+    monkeypatch.setattr(uvicorn, "run", fake_run)
+    return seen
+
+
+def test_serve_prints_token_url_and_binds_loopback(
+    cli: CliInvoker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = _capture_uvicorn(monkeypatch)
+    result = cli("serve", "--port", "9123", "--no-browser")
+    assert result.exit_code == 0, result.output
+    assert seen["host"] == "127.0.0.1"
+    assert seen["port"] == 9123
+    token = seen["app"].state.session_token
+    assert len(token) >= 32
+    assert f"http://127.0.0.1:9123/?token={token}" in result.output
+
+
+def test_serve_network_exposure_flag_accepted(
+    cli: CliInvoker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = _capture_uvicorn(monkeypatch)
+    result = cli("serve", "--host", "0.0.0.0", EXPOSURE_FLAG, "--no-browser")
+    assert result.exit_code == 0, result.output
+    assert seen["host"] == "0.0.0.0"
+
+
+def test_import_index_refresh_export(cli: CliInvoker, tmp_path: Path) -> None:
+    root = copy_fixture("pyshop", tmp_path)
+    result = cli("import", str(root))
+    assert result.exit_code == 0, result.output
+    match = re.search(r"Registered (\S+) ", result.output)
+    assert match
+    repo = match.group(1)
+    assert f"indexed {repo}:" in result.output
+    again = cli("import", str(root))
+    assert again.exit_code == 1
+    assert f"already imported as {repo}" in again.output
+    (root / "shop" / "extra.py").write_text("def extra():\n    return 1\n")
+    refreshed = cli("refresh", repo)
+    assert refreshed.exit_code == 0
+    assert "+1 ~0 -0" in refreshed.output
+    assert cli("index", repo).exit_code == 0
+    out = tmp_path / "normalized.json"
+    exported = cli("export", repo, "--kind", "normalized", "--format", "json", "--out", str(out))
+    assert exported.exit_code == 0, exported.output
+    payload = json.loads(out.read_text())
+    assert payload["kind"] == "normalized"
+    assert payload["repo_id"] == repo
+    assert any(s["qualified_name"] == "shop.extra.extra" for s in payload["payload"]["symbols"])
+    stdout = cli("export", repo, "--kind", "dependencies", "--format", "json")
+    assert stdout.exit_code == 0
+    assert json.loads(stdout.raw.stdout)["kind"] == "dependencies"
+    md = cli("export", repo, "--kind", "overview")
+    assert md.exit_code == NOT_IMPLEMENTED_EXIT
+    assert "Phase 2" in md.output
+
+
+def test_cli_errors_are_clear(cli: CliInvoker, tmp_path: Path) -> None:
+    for argv in (["index", "nope-12345678"], ["refresh", "nope-12345678"]):
+        result = cli(*argv)
+        assert result.exit_code == 1
+        assert "no repository with id" in result.output
+    assert "does not exist" in cli("import", str(tmp_path / "missing")).output
+    codespace = cli("import", "https://x-1.app.github.dev/")
+    assert codespace.exit_code == 1
+    assert "Codespace" in codespace.output
+    branch = cli("import", str(tmp_path), "--branch", "main")
+    assert branch.exit_code == 2
+    assert "URL imports only" in branch.output
 
 
 def test_invalid_choice_rejected(cli: CliInvoker) -> None:

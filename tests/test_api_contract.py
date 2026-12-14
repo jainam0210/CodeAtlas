@@ -1,12 +1,13 @@
 """Contract tests: every route exists, is protected, validates input and returns problems.
 
 Requests are built from the OpenAPI document itself, so a newly added route is covered
-automatically. Phase 0 routes answer 501; when a route is implemented its expected status
-moves out of ``STUB_STATUS`` and real behaviour tests take over.
+automatically. Routes owned by a later phase answer 501 (``PHASE2_STUBS``); implemented
+routes are checked here for their not-found problem and covered by behaviour tests elsewhere.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
+from codeatlas.config import AppConfig
 from codeatlas.server.app import create_app
 from codeatlas.server.models.ai import AskRequest, ConsentRequest, ExplainRequest, SaveAnswerRequest
 from codeatlas.server.models.learning import GradeRequest, ProgressRequest, RatingRequest
@@ -80,6 +82,28 @@ BODIES: dict[str, tuple[type[Any], dict[str, Any]]] = {
     "post_interview_grade": (GradeRequest, {"question_id": "q1", "answer_text": "It uses..."}),
     "put_settings": (SettingsUpdate, {"search": {"default_mode": "hybrid"}}),
 }
+
+#: Operations that still answer 501 "not implemented yet (Phase 2)".
+PHASE2_STUBS = frozenset(
+    {
+        "ask",
+        "set_consent",
+        "explain",
+        "create_saved_answer",
+        "list_saved_answers",
+        "delete_saved_answer",
+        "get_overview",
+        "get_learning",
+        "post_learning_progress",
+        "get_interview",
+        "post_interview_rating",
+        "post_interview_grade",
+        "get_providers",
+        "get_usage",
+    }
+)
+#: Implemented operations that answer 200 without any repository.
+GLOBAL_OK = frozenset({"list_repos", "get_settings", "put_settings", "get_languages"})
 
 _app = create_app(session_token="schema-only")
 SCHEMA: dict[str, Any] = _app.openapi()
@@ -199,7 +223,23 @@ def test_body_examples_validate(op_id: str) -> None:
     TypeAdapter(model).validate_python(body)
 
 
-@pytest.mark.parametrize(("method", "path", "op"), OPERATIONS, ids=OP_IDS)
+STUB_OPS = [o for o in OPERATIONS if o[2]["operationId"] in PHASE2_STUBS]
+# create_repo is excluded: its example body is a URL and would start a clone; the repo
+# tests import local fixture directories instead.
+IMPLEMENTED_OPS = [
+    o
+    for o in OPERATIONS
+    if o[2]["operationId"] not in PHASE2_STUBS and o[2]["operationId"] != "create_repo"
+]
+
+
+def test_stub_list_is_current() -> None:
+    assert set(OP_IDS) >= PHASE2_STUBS
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "op"), STUB_OPS, ids=[o[2]["operationId"] for o in STUB_OPS]
+)
 def test_stub_returns_501_problem(
     client: TestClient, method: str, path: str, op: dict[str, Any]
 ) -> None:
@@ -210,7 +250,24 @@ def test_stub_returns_501_problem(
     assert body["status"] == 501
     assert body["type"].endswith("/not-implemented")
     assert body["operation"] == op["operationId"]
+    assert body["phase"] == "Phase 2"
     assert "not implemented yet" in body["detail"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "op"), IMPLEMENTED_OPS, ids=[o[2]["operationId"] for o in IMPLEMENTED_OPS]
+)
+def test_implemented_route_answers_without_data(
+    client: TestClient, method: str, path: str, op: dict[str, Any]
+) -> None:
+    resp = _call(client, method, path, op)
+    if op["operationId"] in GLOBAL_OK:
+        assert resp.status_code == 200, resp.text
+        return
+    assert resp.status_code == 404, resp.text
+    assert resp.headers["content-type"].startswith("application/problem+json")
+    slug = "job-not-found" if "/jobs/" in path else "repo-not-found"
+    assert resp.json()["type"].endswith(f"/{slug}")
 
 
 @pytest.mark.parametrize(("method", "path", "op"), OPERATIONS, ids=OP_IDS)
@@ -236,14 +293,16 @@ def test_foreign_host_rejected(client: TestClient, host: str) -> None:
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "localhost:5173", "[::1]:8765"])
 def test_loopback_hosts_accepted(client: TestClient, host: str) -> None:
-    assert client.get("/api/repos", headers={"host": host}).status_code == 501
+    assert client.get("/api/repos", headers={"host": host}).status_code == 200
 
 
-def test_extra_host_only_when_configured() -> None:
-    app = create_app(session_token="t", extra_allowed_hosts=["codeatlas.lan"])
+def test_extra_host_only_when_configured(tmp_path: Path) -> None:
+    app = create_app(
+        AppConfig(home=tmp_path), session_token="t", extra_allowed_hosts=["codeatlas.lan"]
+    )
     with TestClient(app, base_url="http://codeatlas.lan") as c:
         c.cookies.set("codeatlas_session", "t")
-        assert c.get("/api/repos").status_code == 501
+        assert c.get("/api/repos").status_code == 200
 
 
 def test_no_cors_headers(client: TestClient) -> None:
@@ -325,7 +384,6 @@ def test_app_fixture_isolated(app: FastAPI) -> None:
 def test_committed_openapi_is_current() -> None:
     """frontend/src/api/openapi.json must match the app; run `make api` after API changes."""
     import json
-    from pathlib import Path
 
     committed = Path(__file__).resolve().parent.parent / "frontend" / "src" / "api" / "openapi.json"
     assert json.loads(committed.read_text("utf-8")) == SCHEMA, "run `make api` and commit"

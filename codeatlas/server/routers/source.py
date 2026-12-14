@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Path, Query
+from fastapi import Path, Query, Request
 
 from codeatlas.server.models.common import SymbolKind
 from codeatlas.server.models.source import (
@@ -14,7 +14,6 @@ from codeatlas.server.models.source import (
     TreeNode,
 )
 from codeatlas.server.models.symbols import SymbolDetail, SymbolPage
-from codeatlas.server.problems import not_implemented
 from codeatlas.server.routers.params import (
     REPO_PROBLEMS,
     PageQuery,
@@ -23,8 +22,15 @@ from codeatlas.server.routers.params import (
     RepoPathQuery,
     api_router,
 )
-
-PHASE = "Phase 1"
+from codeatlas.server.services import index_db
+from codeatlas.server.source_service import (
+    definition,
+    file_content,
+    references,
+    symbol_detail,
+    symbol_page,
+    tree,
+)
 
 router = api_router("source")
 
@@ -38,8 +44,11 @@ def get_tree(
     depth: Annotated[
         int | None, Query(ge=1, le=64, description="Levels to include; omitted = all")
     ] = None,
+    *,
+    request: Request,
 ) -> TreeNode:
-    raise not_implemented("get_tree", PHASE)
+    with index_db(request, repo_id) as (_, conn, _):
+        return tree(conn, path, depth)
 
 
 @router.get(
@@ -47,8 +56,9 @@ def get_tree(
     responses=REPO_PROBLEMS,
     summary="File text, language, line count and symbol outline",
 )
-def get_file(repo_id: RepoIdPath, path: RepoPathQuery) -> FileContent:
-    raise not_implemented("get_file", PHASE)
+def get_file(repo_id: RepoIdPath, path: RepoPathQuery, request: Request) -> FileContent:
+    with index_db(request, repo_id) as (repo, conn, _):
+        return file_content(conn, repo, path)
 
 
 @router.get(
@@ -61,8 +71,10 @@ def get_definition(
     path: RepoPathQuery,
     line: Annotated[int, Query(ge=1, description="1-based line")],
     col: Annotated[int, Query(ge=0, description="0-based column")],
+    request: Request,
 ) -> DefinitionResponse:
-    raise not_implemented("get_definition", PHASE)
+    with index_db(request, repo_id) as (repo, conn, _):
+        return definition(conn, repo, path, line, col)
 
 
 @router.get(
@@ -75,8 +87,11 @@ def get_references(
     symbol_id: Annotated[int, Query(ge=1)],
     page: PageQuery = 1,
     page_size: PageSizeQuery = 50,
+    *,
+    request: Request,
 ) -> ReferencePage:
-    raise not_implemented("get_references", PHASE)
+    with index_db(request, repo_id) as (repo, conn, _):
+        return references(conn, repo, symbol_id, page, page_size)
 
 
 @router.get(
@@ -92,8 +107,11 @@ def list_symbols(
     exported: Annotated[bool | None, Query(description="Only (non-)exported symbols")] = None,
     page: PageQuery = 1,
     page_size: PageSizeQuery = 50,
+    *,
+    request: Request,
 ) -> SymbolPage:
-    raise not_implemented("list_symbols", PHASE)
+    with index_db(request, repo_id) as (_, conn, db_path):
+        return symbol_page(conn, db_path, q, kind, path, exported, page, page_size)
 
 
 @router.get(
@@ -101,5 +119,8 @@ def list_symbols(
     responses=REPO_PROBLEMS,
     summary="Symbol details with callers, callees and hierarchy",
 )
-def get_symbol(repo_id: RepoIdPath, symbol_id: Annotated[int, Path(ge=1)]) -> SymbolDetail:
-    raise not_implemented("get_symbol", PHASE)
+def get_symbol(
+    repo_id: RepoIdPath, symbol_id: Annotated[int, Path(ge=1)], request: Request
+) -> SymbolDetail:
+    with index_db(request, repo_id) as (_, conn, db_path):
+        return symbol_detail(conn, db_path, symbol_id)
