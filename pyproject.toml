@@ -10,6 +10,12 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "typer>=0.15",
+    "tree-sitter>=0.25",
+    "tree-sitter-language-pack>=0.13,<0.14",
+    "networkx>=3.4",
+    "pathspec>=0.12",
+    "numpy>=2.5.5",
+    "scipy>=1.18.1",
 ]
 
 [project.scripts]
@@ -21,6 +27,8 @@ dev = [
     "mypy>=1.13",
     "pytest>=8.3",
     "httpx2>=2.18.1",
+    "types-networkx>=3.6.1.20261204",
+    "scipy-stubs>=1.18.1.1",
 ]
 
 [build-system]
@@ -33,15 +41,18 @@ packages = ["codeatlas"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["frontend", "e2e"]
+extend-exclude = ["frontend", "e2e", "tests/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "S", "PTH", "C4", "PT"]
 ignore = ["B008"]  # FastAPI/Typer use calls in defaults by design
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S104", "S105", "S106", "S603", "S607", "S608"]
+# Tests also use seeded random edit sequences (S311) and literal hostile paths (S108).
+"tests/**" = ["S101", "S104", "S105", "S106", "S108", "S311", "S603", "S607", "S608"]
 "scripts/**" = ["S106", "S603", "S607"]
+# Resolvers use assert only to narrow types of invariants established by the caller.
+"codeatlas/resolve/**" = ["S101"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -55,5 +66,7 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Fixture repositories are data (CLAUDE.md §3): never collect or import them.
+norecursedirs = [".*", "fixtures", "__pycache__"]
 addopts = "-ra --strict-markers"
 markers = ["slow: tests that need large models or long runtimes"]

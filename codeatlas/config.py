@@ -54,8 +54,21 @@ class AppConfig(BaseSettings):
     graph_default_max_nodes: int = Field(default=300, gt=0)
     graph_hard_max_nodes: int = Field(default=2_000, gt=0)
 
+    # Git analysis details (SPEC §8)
+    cochange_max_files_per_commit: int = Field(default=30, gt=1)
+    cochange_min_support: int = Field(default=3, ge=1)
+    hotspot_window_months: int = Field(default=12, gt=0)
+    hotspot_top: int = Field(default=30, gt=0)
+
     # Parsing (SPEC §6.1)
     parse_timeout_s: float = Field(default=10.0, gt=0)
+    #: Worker processes for parsing; 0 = max(1, cpu_count - 1).
+    parse_workers: int = Field(default=0, ge=0)
+    #: Batches with at most this many files are parsed in-process (no pool start-up cost).
+    parse_inprocess_max_files: int = Field(default=24, ge=0)
+
+    # Architecture (SPEC §7.4)
+    architecture_group_depth: int = Field(default=2, ge=1, le=5)
 
     # AI (SPEC §11)
     ai_timeout_s: float = Field(default=60.0, gt=0)
