@@ -110,6 +110,10 @@ These deviate from the original plan:
 
 ### Python test client
 - **Decision:** `httpx2` instead of `httpx`, because Starlette deprecated `httpx` for its TestClient.
+  Verified in Starlette 1.10.0, `starlette/testclient.py` lines 25-44: it imports `httpx2` first, and
+  falls back to `httpx` only with a `StarletteDeprecationWarning` ("Using `httpx` with
+  `starlette.testclient` is deprecated; install `httpx2` instead."). If neither is installed, it raises
+  a `RuntimeError` that names `httpx2`.
 
 ### E2E in Phase 0
 - **Decision:** Playwright runs against the frontend dev server on MSW fixtures. A project that runs against `codeatlas serve` with fixture repositories is added once the backend works (Phase 2, SPEC §21.3).
