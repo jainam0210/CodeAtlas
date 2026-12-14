@@ -11,6 +11,7 @@ import {
   nodeLabel,
   nodePath,
 } from './base'
+import { architectureResponse } from './insights'
 
 const CONF_RANK: Record<Schema<'Confidence'>, number> = { confirmed: 2, inferred: 1, unresolved: 0 }
 const FILE_PAGERANK: Record<number, number> = {
@@ -75,63 +76,86 @@ function edge(e: (typeof EDGES)[number]): Schema<'GraphEdge'> {
   }
 }
 
+function container(id: string, kind: 'package' | 'subsystem' | 'layer', label: string, path: string | null, parent: string | null): Schema<'GraphNode'> {
+  return {
+    id, kind, label, path, parent, language: null, symbol_kind: null, start_line: null, is_test: false,
+    is_entry_point: false, metrics: { pagerank: null, betweenness: null, in_degree: null, out_degree: null, scc_id: null },
+    unresolved_out: 0,
+  }
+}
+
 export function graphResponse(params: {
   view: Schema<'GraphResponse'>['view']
   focus: string | null
   depth: number
   minConfidence: Schema<'Confidence'>
   maxNodes: number
+  direction?: string
+  nodeTypes?: string[]
+  edgeTypes?: string[]
 }): Schema<'GraphResponse'> {
-  const fileView = params.view === 'file' || params.view === 'package'
-  const candidates = EDGES.filter((e) => {
-    if (e.dst === null || e.src === e.dst) return false
-    if (CONF_RANK[e.confidence] < CONF_RANK[params.minConfidence]) return false
-    return fileView ? e.src.startsWith('file:') : e.src.startsWith('symbol:')
-  })
-  let edges = candidates
+  const symbolView = params.view === 'symbol'
+  const architecture = params.view === 'architecture' ? architectureResponse(false) : null
+  const packageView = params.view === 'package'
+  const base = symbolView ? SYMBOLS.map(({ id }) => node('symbol:' + id)) :
+    [...FILES.map(({ id }) => node('file:' + id)), ...EXTERNALS.map(({ id }) => node('external:' + id))]
+  const groups = new Map<string, Schema<'GraphNode'>>()
+  for (const layer of architecture?.layers ?? []) {
+    const id = 'layer:' + layer.name
+    groups.set(id, container(id, 'layer', layer.name, null, null))
+  }
+  for (const system of architecture?.subsystems ?? []) {
+    groups.set(system.id, container(system.id, 'subsystem', system.name, system.path, 'layer:' + system.layer))
+  }
+  for (const item of base) {
+    if (architecture) {
+      const system = architecture.subsystems.find((group) => item.path?.startsWith(group.path + '/'))
+      item.parent = system?.id ?? null
+    } else if (packageView && item.parent) {
+      const path = item.parent.slice('package:'.length)
+      groups.set(item.parent, container(item.parent, 'package', path.split('/').at(-1) || '(root)', path, null))
+    } else {
+      item.parent = null
+    }
+  }
+  const nodes = new Map([...groups.values(), ...base].map((item) => [item.id, item]))
+  const relationships = EDGES.filter((item) =>
+    item.dst !== null && item.src !== item.dst && CONF_RANK[item.confidence] >= CONF_RANK[params.minConfidence] &&
+    nodes.has(item.src) && nodes.has(item.dst) && (!params.edgeTypes?.length || params.edgeTypes.includes(item.type)),
+  ).map(edge)
+  const scope = new Set<string>()
+  function includeParents(id: string) {
+    const parent = nodes.get(id)?.parent
+    if (parent && !scope.has(parent)) { scope.add(parent); includeParents(parent) }
+  }
   if (params.focus) {
-    const keep = new Set([params.focus])
-    for (let d = 0; d < params.depth; d++) {
-      for (const e of candidates) {
-        if (keep.has(e.src) || keep.has(e.dst!)) {
-          keep.add(e.src)
-          keep.add(e.dst!)
-        }
+    scope.add(params.focus)
+    const group = nodes.get(params.focus)
+    if (group && ['subsystem', 'layer', 'package'].includes(group.kind)) {
+      for (const item of nodes.values()) {
+        if (item.parent === group.id || (item.parent && nodes.get(item.parent)?.parent === group.id)) scope.add(item.id)
       }
     }
-    edges = candidates.filter((e) => keep.has(e.src) && keep.has(e.dst!))
-  }
-  const ids = [...new Set(edges.flatMap((e) => [e.src, e.dst!]))]
-  const truncated = ids.length > params.maxNodes
-  const kept = new Set(ids.slice(0, params.maxNodes))
-  const nodes = ids.filter((id) => kept.has(id)).map(node)
-  if (params.view === 'package') {
-    const packages = [...new Set(nodes.map((n) => n.parent).filter((p): p is string => !!p))]
-    for (const p of packages) {
-      nodes.push({
-        ...node('file:1'),
-        id: p,
-        kind: 'package',
-        label: p.slice('package:'.length) || '(root)',
-        parent: null,
-        path: p.slice('package:'.length),
-        language: null,
-        is_entry_point: false,
-        metrics: { pagerank: null, betweenness: null, in_degree: null, out_degree: null, scc_id: null },
-        unresolved_out: 0,
-      })
+    for (let d = 0; d < params.depth; d++) {
+      const previous = new Set(scope)
+      for (const relation of relationships) {
+        if (params.direction !== 'in' && previous.has(relation.source)) scope.add(relation.target)
+        if (params.direction !== 'out' && previous.has(relation.target)) scope.add(relation.source)
+      }
     }
+    for (const id of scope) includeParents(id)
+  } else {
+    for (const id of nodes.keys()) scope.add(id)
   }
+  const scoped = [...nodes.values()].filter((item) => scope.has(item.id) && (!params.nodeTypes?.length || params.nodeTypes.includes(item.kind)))
+  const ids = new Set(scoped.map((item) => item.id))
+  const kept = new Set(scoped.slice(0, params.maxNodes).map((item) => item.id))
+  const edges = relationships.filter((item) => ids.has(item.source) && ids.has(item.target))
   return {
-    view: params.view,
-    focus: params.focus,
-    depth: params.depth,
-    nodes,
-    edges: edges.filter((e) => kept.has(e.src) && kept.has(e.dst!)).map(edge),
-    truncated,
-    total_nodes: ids.length,
-    total_edges: edges.length,
-    commit: SHORT_COMMIT,
+    view: params.view, focus: params.focus, depth: params.depth,
+    nodes: scoped.filter((item) => kept.has(item.id)),
+    edges: edges.filter((item) => kept.has(item.source) && kept.has(item.target)),
+    truncated: scoped.length > params.maxNodes, total_nodes: scoped.length, total_edges: edges.length, commit: SHORT_COMMIT,
   }
 }
 
@@ -154,10 +178,10 @@ const UNRESOLVED: Schema<'UnresolvedAtNode'>[] = [
   { node: 'symbol:7', label: 'list_tasks', count: 1, examples: ['self.session.query'] },
 ]
 
-export function callPaths(from: string, to: string): Schema<'CallPathsResponse'> {
+export function callPaths(from: string, to: string, depth = 6, confidence: Schema<'Confidence'> = 'inferred'): Schema<'CallPathsResponse'> {
   const e1 = EDGES.find((e) => e.id === 12)!
   const e2 = EDGES.find((e) => e.id === 15)!
-  const found = from === 'symbol:3' && to === 'symbol:10'
+  const found = from === 'symbol:3' && to === 'symbol:10' && depth >= 2 && confidence !== 'confirmed'
   return {
     source: from,
     target: to,
@@ -169,8 +193,8 @@ export function callPaths(from: string, to: string): Schema<'CallPathsResponse'>
   }
 }
 
-export function callGraph(entry: string, depth: number): Schema<'CallGraphResponse'> {
-  const calls = EDGES.filter((e) => e.type === 'calls' && e.dst !== null)
+export function callGraph(entry: string, depth: number, confidence: Schema<'Confidence'> = 'inferred', maxNodes = 300): Schema<'CallGraphResponse'> {
+  const calls = EDGES.filter((e) => e.type === 'calls' && e.dst !== null && CONF_RANK[e.confidence] >= CONF_RANK[confidence])
   const seen = new Set([entry])
   let frontier = [entry]
   const used: typeof calls = []
@@ -185,12 +209,13 @@ export function callGraph(entry: string, depth: number): Schema<'CallGraphRespon
     }
     frontier = next
   }
+  const keep = new Set([...seen].slice(0, maxNodes))
   return {
     entry,
     depth,
-    nodes: [...seen].map(node),
-    edges: used.map(edge),
-    truncated: false,
+    nodes: [...keep].map(node),
+    edges: used.filter((item) => keep.has(item.src) && keep.has(item.dst!)).map(edge),
+    truncated: keep.size < seen.size,
     unresolved: UNRESOLVED.filter((u) => seen.has(u.node)),
     note: STATIC_NOTE,
   }
@@ -228,77 +253,74 @@ export function metricsResponse(limit: number): Schema<'MetricsResponse'> {
   }
 }
 
-export function impactResponse(target: string, depth: number): Schema<'ImpactResponse'> {
-  const imp = (
-    id: string,
-    d: number,
-    edgeIds: number[],
-    reason: string,
-    score: number,
-  ): Schema<'ImpactedNode'> => {
-    const pathEdges = edgeIds.map((i) => pathEdge(EDGES.find((e) => e.id === i)!))
-    const weakest = pathEdges.reduce<Schema<'Confidence'>>(
-      (acc, e) => (CONF_RANK[e.confidence] < CONF_RANK[acc] ? e.confidence : acc),
-      'confirmed',
-    )
-    return {
-      id,
-      label: nodeLabel(id),
-      kind: id.split(':')[0]!,
-      path: nodePath(id),
-      depth: d,
-      path_edges: pathEdges,
-      path_confidence: weakest,
-      reason,
-      score,
-      is_test: id === 'file:6' || id === 'symbol:13',
+export function impactResponse(
+  target: string,
+  depth: number,
+  selected: Schema<'EdgeType'>[] = [],
+  confidence: Schema<'Confidence'> = 'inferred',
+  maxNodes = 300,
+): Schema<'ImpactResponse'> {
+  const types: Schema<'EdgeType'>[] = selected.length ? selected : ['imports', 'calls', 'inherits', 'implements', 'references']
+  const eligible = EDGES.filter((item) => types.includes(item.type) && CONF_RANK[item.confidence] >= CONF_RANK[confidence])
+  const direct: Schema<'ImpactedNode'>[] = []
+  const transitive: Schema<'ImpactedNode'>[] = []
+  const targetSymbol = SYMBOLS.find((item) => 'symbol:' + item.id === target)
+  const start = [target, ...(targetSymbol ? ['file:' + targetSymbol.fileId] : [])]
+  const visited = new Set(start)
+  const queue: { id: string; path: typeof EDGES }[] = start.map((id) => ({ id, path: [] }))
+  let truncated = false
+  for (const current of queue) {
+    if (current.path.length === depth) continue
+    for (const item of eligible) {
+      if (item.dst !== current.id || visited.has(item.src)) continue
+      visited.add(item.src)
+      if (queue.length - start.length >= maxNodes) { truncated = true; continue }
+      const path = [item, ...current.path]
+      const weakest = path.reduce<Schema<'Confidence'>>((minimum, relation) => CONF_RANK[relation.confidence] < CONF_RANK[minimum] ? relation.confidence : minimum, 'confirmed')
+      const graphNode = node(item.src)
+      const result: Schema<'ImpactedNode'> = {
+        id: item.src, label: graphNode.label, path: graphNode.path, kind: graphNode.kind,
+        path_edges: path.map(pathEdge), path_confidence: weakest, depth: path.length,
+        reason: path.map((relation) => `${relation.type} ${nodeLabel(relation.dst!)}`).join(' which '),
+        score: (weakest === 'confirmed' ? 1 : weakest === 'inferred' ? 0.65 : 0.3) * (0.7 ** (path.length - 1)),
+        is_test: graphNode.is_test,
+      }
+      ;(path.length === 1 ? direct : transitive).push(result)
+      queue.push({ id: item.src, path })
     }
   }
-  const direct = [
-    imp('file:3', 1, [5], 'imports models.py', 1.0),
-    imp('file:5', 1, [6], 'imports models.py', 1.0),
-  ]
-  const transitive = [
-    imp('file:2', 2, [4, 5], 'imports tasks.py which imports models.py', 0.7),
-    imp('file:6', 2, [7, 5], 'imports tasks.py which imports models.py', 0.7),
-    imp('file:1', 2, [2, 6], 'imports session.py which imports models.py', 0.7),
-  ].filter((n) => n.depth <= depth)
-  const endpointHits = ENDPOINTS.map((ep) => ({
-    endpoint_id: ep.id,
-    method: ep.method,
-    path: ep.path,
-    framework: ep.framework,
-    handler: `symbol:${ep.handlerId}`,
-    handler_label: nodeLabel(`symbol:${ep.handlerId}`),
-    file: fileById(ep.fileId).path,
-    line: ep.line,
-    depth: 2,
-  }))
+  const dependents = [...direct, ...transitive]
+  const modules = new Map<string, Schema<'ModuleGroup'>>()
+  for (const item of dependents) {
+    if (!item.path) continue
+    const name = item.path.split('/').slice(0, -1).join('/') || '(root)'
+    const group = modules.get(name) ?? { name, node_ids: [], max_score: 0 }
+    group.node_ids.push(item.id)
+    group.max_score = Math.max(group.max_score, item.score)
+    modules.set(name, group)
+  }
+  const endpoints = ENDPOINTS.flatMap((endpoint): Schema<'AffectedEndpoint'>[] => {
+    const handler = `symbol:${endpoint.handlerId}`
+    const match = dependents.find((item) => item.id === handler || item.id === `file:${endpoint.fileId}`)
+    return match ? [{
+      endpoint_id: endpoint.id, method: endpoint.method, path: endpoint.path, framework: endpoint.framework,
+      handler, handler_label: nodeLabel(handler), file: fileById(endpoint.fileId).path, line: endpoint.line, depth: match.depth,
+    }] : []
+  })
+  const targetPath = nodePath(target)
   return {
-    target: { id: target, label: nodeLabel(target), kind: target.split(':')[0]!, path: nodePath(target) },
-    depth,
-    edge_types: ['imports', 'calls', 'inherits', 'implements', 'references'],
-    min_confidence: 'inferred',
-    direct,
-    transitive,
-    related_modules: [
-      { name: 'backend/taskboard/services', node_ids: ['file:3'], max_score: 1.0 },
-      { name: 'backend/taskboard/db', node_ids: ['file:5'], max_score: 1.0 },
-      { name: 'backend/taskboard/api', node_ids: ['file:2'], max_score: 0.7 },
-    ],
-    affected_endpoints: depth >= 2 ? endpointHits : [],
-    related_tests: [
-      { path: 'backend/tests/test_tasks.py', covers: ['backend/taskboard/services/tasks.py'], confidence: 'inferred' },
-    ],
-    cochange: [
-      { path: 'backend/taskboard/services/tasks.py', support: 9, confidence: 0.64, in_dependency_set: true },
+    target: { id: target, label: nodeLabel(target), kind: target.split(':')[0]!, path: targetPath },
+    depth, edge_types: types, min_confidence: confidence, direct, transitive,
+    related_modules: [...modules.values()], affected_endpoints: endpoints,
+    related_tests: dependents.filter((item) => item.is_test && item.path != null).map((item) => ({
+      path: item.path!, covers: targetPath ? [targetPath] : [], confidence: item.path_confidence,
+    })),
+    cochange: target === 'file:4' ? [
+      { path: 'backend/taskboard/services/tasks.py', support: 9, confidence: 0.64, in_dependency_set: dependents.some((item) => item.id === 'file:3') },
       { path: 'web/src/api.ts', support: 4, confidence: 0.29, in_dependency_set: false },
-    ],
-    cycle_warning: null,
-    truncated: false,
-    limits_note:
-      'Potential impact from static analysis. Dynamic dispatch, reflection, configuration and ' +
-      'runtime wiring are not visible; inferred edges may be wrong.',
+    ] : [],
+    cycle_warning: null, truncated,
+    limits_note: 'Potential impact from static analysis. Dynamic dispatch, reflection, configuration and runtime wiring are not visible; inferred edges may be wrong.',
     commit: SHORT_COMMIT,
   }
 }

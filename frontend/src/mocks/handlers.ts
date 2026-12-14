@@ -4,7 +4,7 @@
  */
 import { HttpResponse, delay, http } from 'msw'
 
-import type { ExportEnvelope, JobEvent, Schema } from '@/api/types'
+import type { AskEvent, ExportEnvelope, JobEvent, Schema } from '@/api/types'
 
 import { askEvents, consentResponse, explainResponse, savedAnswers } from './fixtures/ai'
 import {
@@ -64,8 +64,9 @@ interface MockState {
   jobs: Map<number, Schema<'Job'>>
   nextJobId: number
   settings: Schema<'Settings'>
-  saved: Schema<'SavedAnswer'>[]
-  ratings: Map<string, number>
+  saved: Map<string, Schema<'SavedAnswer'>[]>
+  ratings: Map<string, Map<string, number>>
+  progress: Map<string, Map<string, Schema<'ProgressResponse'>>>
 }
 
 function initialState(): MockState {
@@ -78,8 +79,9 @@ function initialState(): MockState {
     jobs: new Map([[finishedJob.id, structuredClone(finishedJob)]]),
     nextJobId: 10,
     settings: structuredClone(settings),
-    saved: structuredClone(savedAnswers),
+    saved: new Map([[REPO_ID, structuredClone(savedAnswers)]]),
     ratings: new Map(),
+    progress: new Map(),
   }
 }
 
@@ -109,20 +111,64 @@ function repoOr404(repoId: string) {
   return detail ?? problem(404, `Repository '${repoId}' was not found.`, 'repo-not-found')
 }
 
-function sse(events: unknown[]): HttpResponse<ReadableStream> {
+function sse(events: (JobEvent | AskEvent)[], onEvent?: (event: JobEvent | AskEvent) => void): HttpResponse<ReadableStream> {
   const encoder = new TextEncoder()
+  const iterator = events.values()
+  let cancelled = false
   const stream = new ReadableStream({
-    async start(controller) {
-      for (const event of events) {
-        if (SSE_STEP_MS) await delay(SSE_STEP_MS)
-        const type = (event as { type: string }).type
-        controller.enqueue(encoder.encode(`event: ${type}\ndata: ${JSON.stringify(event)}\n\n`))
+    async pull(controller) {
+      if (SSE_STEP_MS) await delay(SSE_STEP_MS)
+      if (cancelled) return
+      const { value: event, done } = iterator.next()
+      if (done) controller.close()
+      else {
+        onEvent?.(event)
+        controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`))
       }
-      controller.close()
     },
+    cancel() { cancelled = true },
   })
   return new HttpResponse(stream, {
     headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+  })
+}
+
+function completeJob(mock: MockState, finished: Schema<'Job'>) {
+  const repo = mock.details.get(finished.repo_id)
+  if (!repo || repo.active_job_id !== finished.id) return
+  mock.jobs.set(finished.id, finished)
+  const summary = mock.repos.find((item) => item.id === repo.id)
+  const ready = {
+    status: 'ready' as const,
+    error: null,
+    default_branch: repo.source_kind === 'url' ? repo.branch ?? repoDetail.default_branch : repo.default_branch,
+    head_commit: finished.commit,
+  }
+  if (summary) Object.assign(summary, ready)
+  Object.assign(repo, ready, {
+    stats: structuredClone(repoDetail.stats), active_job_id: null, last_run: finished,
+    capabilities: { ...repo.capabilities, semantic_search: true, semantic_reason: null },
+  })
+}
+
+function startJob(repo: Schema<'RepoDetail'>, job: Schema<'Job'>) {
+  const mock = state
+  mock.jobs.set(job.id, job)
+  repo.active_job_id = job.id
+  const summary = mock.repos.find((item) => item.id === repo.id)
+  if (summary) summary.status = 'indexing'
+  repo.status = 'indexing'
+  const events = jobEventSequence(job.id, repo.id, job.kind, repo.source_kind === 'url')
+  events.forEach((event, index) => {
+    setTimeout(() => {
+      if (repo.active_job_id !== job.id || !mock.details.has(repo.id)) return
+      if (event.type === 'phase' || event.type === 'progress') {
+        job.phase = event.progress.phase
+        job.progress = event.progress
+      }
+      if (event.type === 'file_error') job.errors.push(event.error)
+      if (event.type === 'done') completeJob(mock, event.job)
+    }, (index + 2) * SSE_STEP_MS)
   })
 }
 
@@ -177,7 +223,7 @@ export const handlers = [
       return problem(422, 'Only https:// URLs on an allowlisted host can be imported.', 'url-rejected')
     }
     const source = body.url ?? body.path!
-    const existing = state.repos.find((r) => r.source === source.replace(/\.git$/, ''))
+    const existing = state.repos.find((r) => r.source === source.replace(/\.git$/, '') && r.branch === (body.branch ?? null))
     if (existing) {
       return problem(409, `This repository is already imported as '${existing.id}'.`, 'repo-exists', {
         repo_id: existing.id,
@@ -198,17 +244,20 @@ export const handlers = [
       created_at: NOW,
       updated_at: NOW,
     }
-    const job = makeJob(state.nextJobId++, id, { phase: body.url ? 'clone' : 'discover' })
+    const phase = body.url ? 'clone' : 'discover'
+    const job = makeJob(state.nextJobId++, id, { phase, progress: { phase, done: 0, total: null } })
     state.repos.push(repo)
-    state.jobs.set(job.id, job)
-    state.details.set(id, {
+    const detail: Schema<'RepoDetail'> = {
       ...structuredClone(repoDetail),
       ...repo,
       local_path: body.path ?? `/home/dev/.local/share/codeatlas/repos/${id}/src`,
       stats: null,
       last_run: null,
       active_job_id: job.id,
-    })
+      capabilities: { ...repoDetail.capabilities, ...(body.path ? localRepoDetail.capabilities : {}) },
+    }
+    state.details.set(id, detail)
+    startJob(detail, job)
     return HttpResponse.json({ repo, job } satisfies Schema<'CreateRepoResponse'>, { status: 202 })
   }),
 
@@ -223,6 +272,9 @@ export const handlers = [
     if (detail instanceof Response) return detail
     state.repos = state.repos.filter((r) => r.id !== detail.id)
     state.details.delete(detail.id)
+    state.saved.delete(detail.id)
+    state.ratings.delete(detail.id)
+    state.progress.delete(detail.id)
     return new HttpResponse(null, { status: 204 })
   }),
 
@@ -232,8 +284,9 @@ export const handlers = [
     if (detail.active_job_id !== null) {
       return problem(409, 'An indexing job is already running for this repository.', 'job-running')
     }
-    const job = makeJob(state.nextJobId++, detail.id, { kind: 'incremental', phase: 'discover' })
-    state.jobs.set(job.id, job)
+    const phase = detail.source_kind === 'url' ? 'clone' : 'discover'
+    const job = makeJob(state.nextJobId++, detail.id, { kind: 'incremental', phase, progress: { phase, done: 0, total: null } })
+    startJob(detail, job)
     return HttpResponse.json({ job } satisfies Schema<'RefreshResponse'>, { status: 202 })
   }),
 
@@ -246,8 +299,11 @@ export const handlers = [
     const job = state.jobs.get(Number(params.job_id))
     if (!job) return problem(404, `Job ${String(params.job_id)} was not found.`)
     const events: JobEvent[] =
-      job.status === 'running' ? jobEventSequence(job.id, job.repo_id) : [{ type: 'done', job }]
-    return sse(events)
+      job.status === 'running' ? jobEventSequence(job.id, job.repo_id, job.kind, state.details.get(job.repo_id)?.source_kind === 'url') : [{ type: 'done', job }]
+    const mock = state
+    return sse(events, (event) => {
+      if (event.type === 'done') completeJob(mock, event.job)
+    })
   }),
 
   // Source & symbols ----------------------------------------------------------------------
@@ -338,6 +394,9 @@ export const handlers = [
         depth: intParam(url, 'depth', 1),
         minConfidence: (url.searchParams.get('min_confidence') ?? 'inferred') as Schema<'Confidence'>,
         maxNodes: intParam(url, 'max_nodes', 300),
+        direction: url.searchParams.get('direction') ?? 'both',
+        nodeTypes: url.searchParams.getAll('node_types'),
+        edgeTypes: url.searchParams.getAll('edge_types'),
       }),
     )
   }),
@@ -346,14 +405,14 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
-    return HttpResponse.json(callPaths(url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? ''))
+    return HttpResponse.json(callPaths(url.searchParams.get('from') ?? '', url.searchParams.get('to') ?? '', intParam(url, 'max_depth', 6), (url.searchParams.get('min_confidence') ?? 'inferred') as Schema<'Confidence'>))
   }),
 
   http.get(`${API}/repos/:repo_id/callgraph`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
-    return HttpResponse.json(callGraph(url.searchParams.get('entry') ?? 'symbol:1', intParam(url, 'depth', 3)))
+    return HttpResponse.json(callGraph(url.searchParams.get('entry') ?? 'symbol:1', intParam(url, 'depth', 3), (url.searchParams.get('min_confidence') ?? 'inferred') as Schema<'Confidence'>, intParam(url, 'max_nodes', 300)))
   }),
 
   http.get(`${API}/repos/:repo_id/metrics`, ({ params, request }) => {
@@ -367,7 +426,12 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
-    return HttpResponse.json(impactResponse(url.searchParams.get('target') ?? 'file:4', intParam(url, 'depth', 5)))
+    return HttpResponse.json(impactResponse(
+      url.searchParams.get('target') ?? 'file:4', intParam(url, 'depth', 5),
+      url.searchParams.getAll('edge_types') as Schema<'EdgeType'>[],
+      (url.searchParams.get('min_confidence') ?? 'inferred') as Schema<'Confidence'>,
+      intParam(url, 'max_nodes', 300),
+    ))
   }),
 
   // Search ---------------------------------------------------------------------------------
@@ -379,7 +443,7 @@ export const handlers = [
     const q = url.searchParams.get('q') ?? ''
     if (!q) return problem(422, 'The request is invalid: query.q: Field required', 'validation')
     const mode = (url.searchParams.get('mode') ?? state.settings.search.default_mode) as Schema<'SearchMode'>
-    return HttpResponse.json(searchResults(q, mode, intParam(url, 'page', 1), intParam(url, 'page_size', 20)))
+    return HttpResponse.json(searchResults(q, mode, intParam(url, 'page', 1), intParam(url, 'page_size', 20), url.searchParams.getAll('lang'), url.searchParams.get('path')))
   }),
 
   // AI -------------------------------------------------------------------------------------
@@ -420,26 +484,30 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'SaveAnswerRequest'>
+    const items = state.saved.get(detail.id) ?? []
     const saved: Schema<'SavedAnswer'> = {
-      id: Math.max(0, ...state.saved.map((s) => s.id)) + 1,
+      id: Math.max(0, ...items.map((s) => s.id)) + 1,
       question: body.question,
       answer: body.answer,
       created_at: NOW,
     }
-    state.saved.push(saved)
+    state.saved.set(detail.id, [...items, saved])
     return HttpResponse.json(saved, { status: 201 })
   }),
 
   http.get(`${API}/repos/:repo_id/saved-answers`, ({ params }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    return HttpResponse.json({ items: state.saved } satisfies Schema<'SavedAnswerList'>)
+    return HttpResponse.json({ items: state.saved.get(detail.id) ?? [] } satisfies Schema<'SavedAnswerList'>)
   }),
 
   http.delete(`${API}/repos/:repo_id/saved-answers/:answer_id`, ({ params }) => {
-    const before = state.saved.length
-    state.saved = state.saved.filter((s) => s.id !== Number(params.answer_id))
-    return state.saved.length < before
+    const detail = repoOr404(params.repo_id as string)
+    if (detail instanceof Response) return detail
+    const previous = state.saved.get(detail.id) ?? []
+    const remaining = previous.filter((item) => item.id !== Number(params.answer_id))
+    state.saved.set(detail.id, remaining)
+    return remaining.length < previous.length
       ? new HttpResponse(null, { status: 204 })
       : problem(404, 'Saved answer not found.')
   }),
@@ -452,16 +520,17 @@ export const handlers = [
     const ai = new URL(request.url).searchParams.get('ai') === 'true'
     const body = overviewResponse(ai && detail.ai_consent)
     if (ai && !detail.ai_consent) body.ai_status = 'no_consent'
-    return HttpResponse.json(body)
+    return HttpResponse.json({ ...body, repo_id: detail.id })
   }),
 
   http.get(`${API}/repos/:repo_id/architecture`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    const ai = new URL(request.url).searchParams.get('ai') === 'true'
+    const url = new URL(request.url)
+    const ai = url.searchParams.get('ai') === 'true'
     const body = architectureResponse(ai && detail.ai_consent)
     if (ai && !detail.ai_consent) body.ai_status = 'no_consent'
-    return HttpResponse.json(body)
+    return HttpResponse.json({ ...body, repo_id: detail.id, group_depth: intParam(url, 'group_depth', body.group_depth) })
   }),
 
   ...(
@@ -486,14 +555,25 @@ export const handlers = [
   http.get(`${API}/repos/:repo_id/learning`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    const level = (new URL(request.url).searchParams.get('level') ?? 'beginner') as Schema<'Level'>
-    return HttpResponse.json(learningResponse(level))
+    const url = new URL(request.url)
+    const level = (url.searchParams.get('level') ?? 'beginner') as Schema<'Level'>
+    const wantsAi = url.searchParams.get('ai') === 'true'
+    const result = learningResponse(level, wantsAi && detail.ai_consent)
+    const progress = state.progress.get(detail.id)
+    const stages = result.stages.map((stage) => ({ ...stage, status: progress?.get(stage.id)?.status ?? stage.status }))
+    const completed = stages.filter((stage) => stage.status === 'completed').length +
+      [...(progress?.values() ?? [])].filter((entry) => entry.kind !== 'stage' && (entry.status === 'correct' || entry.status === 'completed')).length
+    return HttpResponse.json({ ...result, repo_id: detail.id, stages, completed_items: completed, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : result.ai_status })
   }),
 
   http.post(`${API}/repos/:repo_id/learning/progress`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    return HttpResponse.json(progressResponse((await request.json()) as Schema<'ProgressRequest'>))
+    const result = progressResponse((await request.json()) as Schema<'ProgressRequest'>)
+    const progress = state.progress.get(detail.id) ?? new Map<string, Schema<'ProgressResponse'>>()
+    progress.set(result.item_id, result)
+    state.progress.set(detail.id, progress)
+    return HttpResponse.json(result)
   }),
 
   http.get(`${API}/repos/:repo_id/interview`, ({ params, request }) => {
@@ -501,16 +581,18 @@ export const handlers = [
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
     const category = url.searchParams.get('category') as Schema<'InterviewCategory'> | null
-    const body = interviewResponse(category, url.searchParams.get('ai') === 'true' && detail.ai_consent)
-    body.questions = body.questions.map((q) => ({ ...q, last_rating: state.ratings.get(q.id) ?? q.last_rating }))
-    return HttpResponse.json(body)
+    const wantsAi = url.searchParams.get('ai') === 'true'
+    const body = interviewResponse(category, wantsAi && detail.ai_consent, state.ratings.get(detail.id))
+    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : body.ai_status })
   }),
 
   http.post(`${API}/repos/:repo_id/interview/rating`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'RatingRequest'>
-    state.ratings.set(body.question_id, body.rating)
+    const ratings = state.ratings.get(detail.id) ?? new Map<string, number>()
+    ratings.set(body.question_id, body.rating)
+    state.ratings.set(detail.id, ratings)
     return HttpResponse.json({ ...body, updated_at: NOW } satisfies Schema<'RatingResponse'>)
   }),
 
@@ -546,7 +628,7 @@ export const handlers = [
     return HttpResponse.json(state.settings)
   }),
 
-  http.get(`${API}/providers`, () => HttpResponse.json(providers)),
+  http.get(`${API}/providers`, () => HttpResponse.json({ ...providers, active_provider: state.settings.ai.provider })),
   http.get(`${API}/languages`, () => HttpResponse.json(languages)),
   http.get(`${API}/usage`, ({ request }) => HttpResponse.json(usage(new URL(request.url).searchParams.get('repo_id')))),
 ]

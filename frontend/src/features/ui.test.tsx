@@ -1,0 +1,49 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { Citations, Markdown } from './ui'
+import { graphResponse, impactResponse } from '@/mocks/fixtures/graph'
+import { impactGraph, limitGraph } from './graph-data'
+
+describe('untrusted text and citations', () => {
+  it('disables raw HTML, images, and non-HTTP links', () => {
+    const { container } = render(<Markdown>{[
+      '<img src=x onerror=alert(1)>', '<script>alert(1)</script>',
+      '[unsafe](javascript:alert%281%29) [relative](/api/repos) [safe](https://example.test/docs)',
+      '![embedded image](https://example.test/image.png)', '`<b>literal</b>`',
+    ].join('\n\n')}</Markdown>)
+    expect(container.querySelector('img, script, b')).toBeNull()
+    expect(screen.getByText('<b>literal</b>')).toBeInTheDocument()
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'safe' })).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('link', { name: 'safe' })).toHaveAttribute('href', 'https://example.test/docs')
+  })
+
+  it('opens the full cited range', async () => {
+    const open = vi.fn<import('./common').OpenSource>()
+    render(<Citations open={open} items={[{ id: 'C1', path: 'src/a.ts', start_line: 4, end_line: 9, symbol: null, commit: 'abc' }]} />)
+    await userEvent.click(screen.getByRole('button', { name: /src\/a.ts:4–9/ }))
+    expect(open).toHaveBeenCalledWith({ path: 'src/a.ts', start: 4, end: 9 })
+  })
+})
+
+describe('graph views', () => {
+  it('applies confidence and edge filters even when the server returns extra relationships', () => {
+    const graph = graphResponse({ view: 'symbol', focus: null, depth: 1, minConfidence: 'unresolved', maxNodes: 300 })
+    const scoped = limitGraph(graph.nodes, graph.edges, 'symbol', 'calls', 'confirmed')
+    expect(scoped.edges.length).toBeGreaterThan(0)
+    expect(scoped.edges.every((edge) => edge.confidence === 'confirmed' && edge.type === 'calls')).toBe(true)
+  })
+
+  it('highlights the actual shortest path of a ranked dependent', () => {
+    const result = impactResponse('file:4', 5)
+    const graph = impactGraph(result)
+    const direct = result.direct.find((item) => item.id === 'file:3')!
+    const selected = graph.paths.get(direct.id)
+    expect(selected?.has('file:4')).toBe(true)
+    expect(selected?.has('file:3')).toBe(true)
+    expect(graph.edges.filter((edge) => selected?.has(edge.id))).toMatchObject([{ source: 'file:3', target: 'file:4', confidence: 'confirmed' }])
+    expect(impactResponse('file:8', 5).direct).toEqual([])
+  })
+})

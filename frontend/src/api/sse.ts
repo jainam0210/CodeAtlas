@@ -51,25 +51,30 @@ export async function* parseSse<T>(
   const reader = stream.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
+  let data: string[] = []
+  let complete = false
   try {
     for (;;) {
-      if (signal?.aborted) break
+      if (signal?.aborted) return
       const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n')
-      let boundary: number
-      while ((boundary = buffer.indexOf('\n\n')) !== -1) {
-        const block = buffer.slice(0, boundary)
-        buffer = buffer.slice(boundary + 2)
-        const data = block
-          .split('\n')
-          .filter((line) => line.startsWith('data:'))
-          .map((line) => line.slice(5).replace(/^ /, ''))
-          .join('\n')
-        if (data) yield JSON.parse(data) as T
+      complete = done
+      buffer += decoder.decode(value, { stream: !done })
+      // Keep a trailing CR until the next chunk establishes whether it is CRLF.
+      const end = !done && buffer.endsWith('\r') ? buffer.length - 1 : buffer.length
+      const lines = buffer.slice(0, end).split(/\r\n|[\r\n]/)
+      buffer = (lines.pop() ?? '') + buffer.slice(end)
+      for (const line of lines) {
+        if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+        if (line === '' && data.length) {
+          const json = data.join('\n')
+          data = []
+          if (json) yield JSON.parse(json) as T
+        }
       }
+      if (done) return
     }
   } finally {
+    if (!complete) await reader.cancel().catch(() => {})
     reader.releaseLock()
   }
 }
