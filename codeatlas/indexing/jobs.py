@@ -209,23 +209,25 @@ def run_job(
             finally:
                 conn.close()
             GRAPHS.invalidate(db)
-            app_store.update_run(
+            app_store.finish_run(
                 app,
                 run_id,
-                status="succeeded",
-                finished_at=app_store.now_iso(),
-                commit=report.commit,
-                files_added=report.added,
-                files_modified=report.modified,
-                files_deleted=report.deleted,
-                files_renamed=report.renamed,
-                duration_ms=int((time.perf_counter() - started) * 1000),
-                peak_rss_mb=peak_rss_mb(),
+                repo.id,
+                run={
+                    "status": "succeeded",
+                    "finished_at": app_store.now_iso(),
+                    "commit": report.commit,
+                    "files_added": report.added,
+                    "files_modified": report.modified,
+                    "files_deleted": report.deleted,
+                    "files_renamed": report.renamed,
+                    "duration_ms": int((time.perf_counter() - started) * 1000),
+                    "peak_rss_mb": peak_rss_mb(),
+                },
+                repo={"status": "ready", "error": None, "head_commit": report.commit},
                 errors=[e for e in report.errors if e.get("phase")][:1000],
                 progress={"phase": "git", "done": 1, "total": 1},
-            )
-            app_store.update_repo(
-                app, repo.id, status="ready", error=None, head_commit=report.commit, stats=stats
+                stats=stats,
             )
             return report
         except (GitError, OSError, sqlite3.DatabaseError, ValueError) as exc:
@@ -241,16 +243,19 @@ def run_job(
 
 
 def _fail(app: sqlite3.Connection, run_id: int, repo_id: str, message: str, started: float) -> None:
-    app_store.update_run(
+    app_store.finish_run(
         app,
         run_id,
-        status="failed",
-        finished_at=app_store.now_iso(),
-        error=message,
-        duration_ms=int((time.perf_counter() - started) * 1000),
-        peak_rss_mb=peak_rss_mb(),
+        repo_id,
+        run={
+            "status": "failed",
+            "finished_at": app_store.now_iso(),
+            "error": message,
+            "duration_ms": int((time.perf_counter() - started) * 1000),
+            "peak_rss_mb": peak_rss_mb(),
+        },
+        repo={"status": "error", "error": message},
     )
-    app_store.update_repo(app, repo_id, status="error", error=message)
 
 
 class JobManager:

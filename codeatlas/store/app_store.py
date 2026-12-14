@@ -150,9 +150,9 @@ _REPO_UPDATABLE = frozenset(
 )
 
 
-def update_repo(
-    conn: sqlite3.Connection, repo_id: str, *, stats: dict[str, Any] | None = None, **fields: Any
-) -> None:
+def _repo_update(
+    repo_id: str, stats: dict[str, Any] | None, fields: dict[str, Any]
+) -> tuple[str, tuple[Any, ...]]:
     unknown = set(fields) - _REPO_UPDATABLE
     if unknown:
         raise ValueError(f"cannot update {sorted(unknown)}")
@@ -163,8 +163,15 @@ def update_repo(
         values.append(json.dumps(stats, separators=(",", ":")))
     sets.append("updated_at = ?")
     values.append(now_iso())
+    return f"UPDATE repos SET {', '.join(sets)} WHERE id = ?", (*values, repo_id)  # noqa: S608
+
+
+def update_repo(
+    conn: sqlite3.Connection, repo_id: str, *, stats: dict[str, Any] | None = None, **fields: Any
+) -> None:
+    sql, values = _repo_update(repo_id, stats, fields)
     with conn:
-        conn.execute(f"UPDATE repos SET {', '.join(sets)} WHERE id = ?", (*values, repo_id))  # noqa: S608
+        conn.execute(sql, values)
 
 
 def delete_repo(conn: sqlite3.Connection, repo_id: str) -> None:
@@ -223,14 +230,12 @@ _RUN_UPDATABLE = frozenset(
 )
 
 
-def update_run(
-    conn: sqlite3.Connection,
+def _run_update(
     run_id: int,
-    *,
-    progress: dict[str, Any] | None = None,
-    errors: list[dict[str, Any]] | None = None,
-    **fields: Any,
-) -> None:
+    progress: dict[str, Any] | None,
+    errors: list[dict[str, Any]] | None,
+    fields: dict[str, Any],
+) -> tuple[str, tuple[Any, ...]] | None:
     unknown = set(fields) - _RUN_UPDATABLE
     if unknown:
         raise ValueError(f"cannot update {sorted(unknown)}")
@@ -243,9 +248,48 @@ def update_run(
         sets.append("errors_json = ?")
         values.append(json.dumps(errors, separators=(",", ":")))
     if not sets:
+        return None
+    return f"UPDATE index_runs SET {', '.join(sets)} WHERE id = ?", (*values, run_id)  # noqa: S608
+
+
+def update_run(
+    conn: sqlite3.Connection,
+    run_id: int,
+    *,
+    progress: dict[str, Any] | None = None,
+    errors: list[dict[str, Any]] | None = None,
+    **fields: Any,
+) -> None:
+    update = _run_update(run_id, progress, errors, fields)
+    if update is None:
         return
     with conn:
-        conn.execute(f"UPDATE index_runs SET {', '.join(sets)} WHERE id = ?", (*values, run_id))  # noqa: S608
+        conn.execute(*update)
+
+
+def finish_run(
+    conn: sqlite3.Connection,
+    run_id: int,
+    repo_id: str,
+    *,
+    run: dict[str, Any],
+    repo: dict[str, Any],
+    progress: dict[str, Any] | None = None,
+    errors: list[dict[str, Any]] | None = None,
+    stats: dict[str, Any] | None = None,
+) -> None:
+    """Record a run's terminal state and the repository's resulting state in one transaction.
+
+    The job SSE stream reads the run row and then the repository row, so a reader that
+    sees the terminal run status also sees the committed repository status, statistics
+    and ``active_job_id`` (none) before it publishes ``done`` or ``failed``.
+    """
+    run_sql = _run_update(run_id, progress, errors, run)
+    repo_sql = _repo_update(repo_id, stats, repo)
+    with conn:
+        conn.execute(*repo_sql)
+        if run_sql is not None:
+            conn.execute(*run_sql)
 
 
 def fail_interrupted_runs(conn: sqlite3.Connection) -> int:
