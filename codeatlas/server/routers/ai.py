@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+from datetime import datetime
 from typing import Annotated
 
-from fastapi import Path, status
+from fastapi import Path, Request, Response, status
+from fastapi.responses import StreamingResponse
 
+from codeatlas.ai.errors import AiError
+from codeatlas.ai.qa import TargetNotFoundError, ask_events, prepare_ask
+from codeatlas.ai.qa import explain as explain_target
+from codeatlas.ai.saved import parse_stamp, saved_answers
 from codeatlas.server.models.ai import (
     AskRequest,
     ConsentRequest,
@@ -16,14 +24,36 @@ from codeatlas.server.models.ai import (
     SavedAnswer,
     SavedAnswerList,
 )
+from codeatlas.server.models.common import ApiModel
 from codeatlas.server.models.events import AskEvent
-from codeatlas.server.problems import not_implemented, problem_responses
+from codeatlas.server.problems import ProblemError, problem_responses
 from codeatlas.server.routers.params import REPO_PROBLEMS, SSE_OPENAPI, RepoIdPath, api_router
+from codeatlas.server.services import (
+    app_db,
+    index_db,
+    open_search_env,
+    require_repo,
+    search_env,
+    services,
+)
+from codeatlas.store import app_store
 
-PHASE = "Phase 2"
 AI_PROBLEMS = REPO_PROBLEMS | problem_responses(403, 429, 502, 503, 504)
 
 router = api_router("ai")
+
+
+def ai_problem(exc: AiError) -> ProblemError:
+    return ProblemError(exc.http_status, str(exc), slug=exc.slug)
+
+
+def _group_depth(settings: dict[str, object]) -> int:
+    return int(settings["architecture"]["group_depth"])  # type: ignore[index]
+
+
+def _sse(event: ApiModel) -> str:
+    payload = event.model_dump(mode="json")
+    return f"event: {payload['type']}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
 
 
 @router.post(
@@ -37,8 +67,29 @@ router = api_router("ai")
     summary="Ask a question; streams context, answer deltas, then the validated answer",
     description="403 when the repository has no AI consent; 503 when no provider is set up.",
 )
-def ask(repo_id: RepoIdPath, body: AskRequest) -> None:
-    raise not_implemented("ask", PHASE)
+def ask(repo_id: RepoIdPath, body: AskRequest, request: Request) -> StreamingResponse:
+    env = open_search_env(request, repo_id)
+    try:
+        session = prepare_ask(env, body, group_depth=_group_depth(env.settings))
+    except AiError as exc:
+        env.conn.close()
+        raise ai_problem(exc) from exc
+    except BaseException:
+        env.conn.close()
+        raise
+
+    def stream() -> Iterator[str]:
+        try:
+            for event in ask_events(session):
+                yield _sse(event)
+        finally:
+            env.conn.close()
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post(
@@ -46,17 +97,40 @@ def ask(repo_id: RepoIdPath, body: AskRequest) -> None:
     responses=REPO_PROBLEMS,
     summary="Grant or revoke consent to send selected excerpts to an AI provider",
 )
-def set_consent(repo_id: RepoIdPath, body: ConsentRequest) -> ConsentResponse:
-    raise not_implemented("set_consent", PHASE)
+def set_consent(repo_id: RepoIdPath, body: ConsentRequest, request: Request) -> ConsentResponse:
+    svc = services(request)
+    with app_db(request) as conn:
+        repo = require_repo(conn, repo_id)
+        model = body.model
+        if body.granted and model is None and body.provider is not None:
+            settings = app_store.get_settings(conn, svc.config)
+            model = settings["ai"]["models"][body.provider]["answer"]
+        repo = app_store.set_consent(
+            conn, repo.id, granted=body.granted, provider=body.provider, model=model
+        )
+    return ConsentResponse(
+        repo_id=repo.id,
+        ai_consent=repo.ai_consent,
+        provider=repo.ai_consent_provider,  # type: ignore[arg-type]
+        model=repo.ai_consent_model,
+        updated_at=datetime.fromisoformat(
+            (repo.ai_consent_at or repo.updated_at).replace("Z", "+00:00")
+        ),
+    )
 
 
 @router.post(
     "/repos/{repo_id}/explain",
     responses=AI_PROBLEMS,
     summary="Explain a file, symbol or learning stage at a chosen level",
+    description="AI failures (no consent, no provider, quota) are reported in ai_status.",
 )
-def explain(repo_id: RepoIdPath, body: ExplainRequest) -> ExplainResponse:
-    raise not_implemented("explain", PHASE)
+def explain(repo_id: RepoIdPath, body: ExplainRequest, request: Request) -> ExplainResponse:
+    with search_env(request, repo_id) as env:
+        try:
+            return explain_target(env, body, group_depth=_group_depth(env.settings))
+        except TargetNotFoundError as exc:
+            raise ProblemError(404, str(exc), slug="explain-target-not-found") from exc
 
 
 @router.post(
@@ -65,13 +139,28 @@ def explain(repo_id: RepoIdPath, body: ExplainRequest) -> ExplainResponse:
     responses=REPO_PROBLEMS,
     summary="Save an answer for later and for export",
 )
-def create_saved_answer(repo_id: RepoIdPath, body: SaveAnswerRequest) -> SavedAnswer:
-    raise not_implemented("create_saved_answer", PHASE)
+def create_saved_answer(
+    repo_id: RepoIdPath, body: SaveAnswerRequest, request: Request
+) -> SavedAnswer:
+    with index_db(request, repo_id) as (_, conn, _):
+        stamp = app_store.now_iso()
+        with conn:
+            cur = conn.execute(
+                "INSERT INTO saved_answers (question, answer_json, created_at) VALUES (?, ?, ?)",
+                (body.question, body.answer.model_dump_json(), stamp),
+            )
+        return SavedAnswer(
+            id=int(cur.lastrowid or 0),
+            question=body.question,
+            answer=body.answer,
+            created_at=parse_stamp(stamp),
+        )
 
 
 @router.get("/repos/{repo_id}/saved-answers", responses=REPO_PROBLEMS, summary="List saved answers")
-def list_saved_answers(repo_id: RepoIdPath) -> SavedAnswerList:
-    raise not_implemented("list_saved_answers", PHASE)
+def list_saved_answers(repo_id: RepoIdPath, request: Request) -> SavedAnswerList:
+    with index_db(request, repo_id) as (_, conn, _):
+        return SavedAnswerList(items=saved_answers(conn))
 
 
 @router.delete(
@@ -80,5 +169,14 @@ def list_saved_answers(repo_id: RepoIdPath) -> SavedAnswerList:
     responses=REPO_PROBLEMS,
     summary="Delete a saved answer",
 )
-def delete_saved_answer(repo_id: RepoIdPath, answer_id: Annotated[int, Path(ge=1)]) -> None:
-    raise not_implemented("delete_saved_answer", PHASE)
+def delete_saved_answer(
+    repo_id: RepoIdPath, answer_id: Annotated[int, Path(ge=1)], request: Request
+) -> Response:
+    with index_db(request, repo_id) as (_, conn, _):
+        with conn:
+            cur = conn.execute("DELETE FROM saved_answers WHERE id = ?", (answer_id,))
+        if cur.rowcount == 0:
+            raise ProblemError(
+                404, f"Saved answer {answer_id} was not found.", slug="saved-answer-not-found"
+            )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

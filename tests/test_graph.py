@@ -265,3 +265,72 @@ def test_graph_cache_follows_index_revision(tmp_path: Path) -> None:
     second = GRAPHS.get(db)
     assert second is not first
     assert any(n.qualified_name == "shop.extra.extra" for n in second.nodes.values())
+
+
+@pytest.fixture(scope="module")
+def subsystem_chain(tmp_path_factory: pytest.TempPathFactory) -> RepoGraph:
+    """app/api -> app/services -> app/db, plus an unrelated app/utils (3 files each)."""
+    base = tmp_path_factory.mktemp("layered")
+    root = base / "src"
+    deps = {"api": "services", "services": "db", "db": None, "utils": None}
+    for pkg, dep in deps.items():
+        d = root / "app" / pkg
+        d.mkdir(parents=True)
+        (d / "__init__.py").write_text("", "utf-8")
+        for i in range(3):
+            body = f"from app.{dep} import m{i}\n" if dep else ""
+            (d / f"m{i}.py").write_text(body + f"def f{i}():\n    return {i}\n", "utf-8")
+    (root / "app" / "__init__.py").write_text("", "utf-8")
+    db = base / "data" / "index.db"
+    index(root, db, full=True)
+    return GRAPHS.get(db)
+
+
+def _subsystems(resp: object) -> set[str]:
+    return {n.id for n in resp.nodes if n.kind == "subsystem"}  # type: ignore[attr-defined]
+
+
+def test_architecture_focus_depth_and_direction(subsystem_chain: RepoGraph) -> None:
+    arch = architecture(subsystem_chain, repo_id="r-00000000", group_depth=2)
+    names = {s.id for s in arch.subsystems}
+    assert {"subsystem:app/api", "subsystem:app/services", "subsystem:app/db"} <= names
+
+    def view(focus: str, depth: int = 1, direction: str = "both") -> object:
+        return architecture_graph(
+            subsystem_chain,
+            arch,
+            min_confidence="inferred",
+            max_nodes=300,
+            focus=focus,
+            depth=depth,
+            direction=direction,
+        )
+
+    one = view("subsystem:app/api", 1, "out")
+    assert _subsystems(one) == {"subsystem:app/api", "subsystem:app/services"}
+    assert one.focus == "subsystem:app/api"  # type: ignore[attr-defined]
+    assert one.depth == 1  # type: ignore[attr-defined]
+    two = view("subsystem:app/api", 2, "out")
+    assert _subsystems(two) == {"subsystem:app/api", "subsystem:app/services", "subsystem:app/db"}
+    incoming = view("subsystem:app/db", 1, "in")
+    assert _subsystems(incoming) == {"subsystem:app/db", "subsystem:app/services"}
+    # Layer parents are present for every kept subsystem, and only those layers.
+    layers = {n.id for n in two.nodes if n.kind == "layer"}  # type: ignore[attr-defined]
+    parents = {n.parent for n in two.nodes if n.kind == "subsystem"}  # type: ignore[attr-defined]
+    assert layers == parents
+    persistence = view("layer:persistence", 1, "both")
+    assert "subsystem:app/db" in _subsystems(persistence)
+    assert "subsystem:app/utils" not in _subsystems(persistence)
+
+
+def test_architecture_unknown_focus_and_group_depth(subsystem_chain: RepoGraph) -> None:
+    from codeatlas.graph.architecture import UnknownFocusError
+
+    arch = architecture(subsystem_chain, repo_id="r-00000000", group_depth=2)
+    with pytest.raises(UnknownFocusError):
+        architecture_graph(
+            subsystem_chain, arch, min_confidence="inferred", max_nodes=300, focus="subsystem:nope"
+        )
+    coarse = architecture(subsystem_chain, repo_id="r-00000000", group_depth=1)
+    graph = architecture_graph(subsystem_chain, coarse, min_confidence="inferred", max_nodes=300)
+    assert _subsystems(graph) == {"subsystem:app"}

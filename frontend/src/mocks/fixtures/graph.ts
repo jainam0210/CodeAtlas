@@ -93,9 +93,10 @@ export function graphResponse(params: {
   direction?: string
   nodeTypes?: string[]
   edgeTypes?: string[]
+  groupDepth?: number
 }): Schema<'GraphResponse'> {
   const symbolView = params.view === 'symbol'
-  const architecture = params.view === 'architecture' ? architectureResponse(false) : null
+  const architecture = params.view === 'architecture' ? regroup(architectureResponse(false), params.groupDepth) : null
   const packageView = params.view === 'package'
   const base = symbolView ? SYMBOLS.map(({ id }) => node('symbol:' + id)) :
     [...FILES.map(({ id }) => node('file:' + id)), ...EXTERNALS.map(({ id }) => node('external:' + id))]
@@ -157,6 +158,29 @@ export function graphResponse(params: {
     edges: edges.filter((item) => kept.has(item.source) && kept.has(item.target)),
     truncated: scoped.length > params.maxNodes, total_nodes: scoped.length, total_edges: edges.length, commit: SHORT_COMMIT,
   }
+}
+
+/** Mirror the backend's `group_depth`: subsystems are directory prefixes that many levels deep. */
+function regroup(arch: Schema<'ArchitectureResponse'>, depth?: number): Schema<'ArchitectureResponse'> {
+  if (!depth) return arch
+  const merged = new Map<string, Schema<'Subsystem'>>()
+  for (const system of [...arch.subsystems].sort((a, b) => b.pagerank - a.pagerank)) {
+    const path = system.path.split('/').slice(0, depth).join('/')
+    const id = 'subsystem:' + path
+    const current = merged.get(id)
+    if (current) {
+      current.files += system.files
+      current.loc += system.loc
+      current.pagerank += system.pagerank
+    } else {
+      merged.set(id, { ...system, id, name: path.split('/').at(-1) ?? path, path, depends_on: [] })
+    }
+  }
+  const subsystems = [...merged.values()]
+  const layers = arch.layers
+    .map((layer) => ({ ...layer, subsystems: subsystems.filter((system) => system.layer === layer.name).map((system) => system.id) }))
+    .filter((layer) => layer.subsystems.length > 0)
+  return { ...arch, group_depth: depth, subsystems, layers }
 }
 
 function pathEdge(e: (typeof EDGES)[number]): Schema<'PathEdge'> {

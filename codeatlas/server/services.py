@@ -15,6 +15,7 @@ from codeatlas.config import AppConfig
 from codeatlas.graph.model import GRAPHS, RepoGraph
 from codeatlas.indexing.jobs import JobManager, job_phases
 from codeatlas.ingest.safety import UnsafePathError, validate_relpath
+from codeatlas.search.service import SearchEnv
 from codeatlas.server.models.repos import FileError, Job, JobProgress, RepoSummary
 from codeatlas.server.problems import ProblemError
 from codeatlas.store import app_store
@@ -61,6 +62,31 @@ def index_db(
         yield repo, conn, path
     finally:
         conn.close()
+
+
+@contextmanager
+def search_env(request: Request, repo_id: str) -> Iterator[SearchEnv]:
+    """Repository, index connection and current settings: what search and AI calls need."""
+    svc = services(request)
+    with app_db(request) as app:
+        repo = require_repo(app, repo_id)
+        settings = app_store.get_settings(app, svc.config)
+    path = svc.config.index_db(repo.id)
+    conn = open_index(path)
+    try:
+        yield SearchEnv(conn, path, repo, svc.config, settings)
+    finally:
+        conn.close()
+
+
+def open_search_env(request: Request, repo_id: str) -> SearchEnv:
+    """Like :func:`search_env` for streaming responses; the caller closes ``env.conn``."""
+    svc = services(request)
+    with app_db(request) as app:
+        repo = require_repo(app, repo_id)
+        settings = app_store.get_settings(app, svc.config)
+    path = svc.config.index_db(repo.id)
+    return SearchEnv(open_index(path), path, repo, svc.config, settings)
 
 
 def graph_for(path: Path) -> RepoGraph:

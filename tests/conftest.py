@@ -8,8 +8,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner, Result
 
+from codeatlas.ai.providers.mock import MockProvider
 from codeatlas.cli import app as cli_app
 from codeatlas.config import AppConfig
+from codeatlas.search.embeddings import _load_fastembed as real_load_fastembed
 from codeatlas.server.app import create_app
 from codeatlas.server.security import SESSION_COOKIE
 
@@ -59,6 +61,44 @@ def isolated_home(
     return home
 
 
+@pytest.fixture(autouse=True, scope="session")
+def offline_ai_and_embeddings() -> Iterator[None]:
+    """Session-wide (module-scoped app fixtures index before function fixtures run):
+
+    * AI tests use only the Mock provider; keys from the developer's shell never apply.
+    * No test downloads an embedding model: fastembed is replaced by the test-only
+      ``HashEmbedder``. Tests marked ``slow`` restore the real loader (``real_embedder``).
+    """
+    from helpers import HashEmbedder
+
+    from codeatlas.search import embeddings
+
+    shared: dict[str, HashEmbedder] = {}
+
+    def load(model_name: str, cache_dir: Path) -> HashEmbedder:
+        return shared.setdefault(model_name, HashEmbedder(model_name))
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("CODEATLAS_MOCK_PROVIDER", "1")
+        for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "CODEATLAS_EMBEDDINGS"):
+            mp.delenv(name, raising=False)
+        mp.setattr(embeddings, "_load_fastembed", load)
+        mp.setattr(embeddings, "_LOCAL", {})
+        # Never touch the developer's real keyring from tests.
+        mp.setenv("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
+        yield
+
+
+@pytest.fixture(autouse=True)
+def real_embedder(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    if not request.node.get_closest_marker("slow"):
+        return
+    from codeatlas.search import embeddings
+
+    monkeypatch.setattr(embeddings, "_load_fastembed", real_load_fastembed)
+    monkeypatch.setattr(embeddings, "_LOCAL", {})
+
+
 @pytest.fixture
 def cli() -> CliInvoker:
     """Invoke the ``codeatlas`` CLI with a pinned terminal and return normalised output."""
@@ -87,3 +127,13 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 def anon_client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, base_url="http://127.0.0.1:8765") as c:
         yield c
+
+
+@pytest.fixture
+def mock_provider() -> Iterator[MockProvider]:
+    """The process-wide Mock provider, empty before and after the test."""
+    from codeatlas.ai.providers.mock import MOCK
+
+    MOCK.reset()
+    yield MOCK
+    MOCK.reset()

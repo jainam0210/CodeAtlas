@@ -62,8 +62,9 @@ def test_repo_lifecycle(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     assert detail["stats"]["files"] > 10
     assert detail["stats"]["symbols"] > 10
     assert detail["capabilities"]["git"] is True
-    assert detail["capabilities"]["semantic_search"] is False
-    assert "Phase 2" in detail["capabilities"]["semantic_reason"]
+    assert detail["capabilities"]["semantic_search"] is True
+    assert detail["capabilities"]["semantic_reason"] is None
+    assert detail["default_branch"] == "main"  # local git repo: the checked-out branch
     assert detail["last_run"]["status"] == "succeeded"
     assert detail["active_job_id"] is None
     langs = {s["language"] for s in detail["stats"]["languages"]}
@@ -200,6 +201,18 @@ def test_graph_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     assert g["edges"]
     arch = client.get(f"/api/repos/{repo}/graph", params={"view": "architecture"}).json()
     assert arch["view"] == "architecture"
+    url = f"/api/repos/{repo}/graph"
+    focused = client.get(
+        url, params={"view": "architecture", "focus": "subsystem:shop", "group_depth": 1}
+    ).json()
+    assert focused["focus"] == "subsystem:shop"
+    assert "subsystem:shop" in {n["id"] for n in focused["nodes"]}
+    unknown = client.get(url, params={"view": "architecture", "focus": "subsystem:nope"})
+    assert unknown.status_code == 404
+    assert unknown.json()["type"].endswith("/node-not-found")
+    wrong = client.get(url, params={"view": "architecture", "focus": "file:1"})
+    assert wrong.status_code == 422
+    assert client.get(url, params={"view": "architecture", "group_depth": 9}).status_code == 422
     handler = sym_id(client, repo, "shop.api.get_order")
     target = sym_id(client, repo, "shop.pricing.apply_discount")
     paths = client.get(
@@ -225,7 +238,7 @@ def test_search_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     page = client.get(f"/api/repos/{repo}/search", params={"q": "apply_discount"}).json()
     assert page["mode"] == "keyword"
     assert page["total"] > 0
-    assert page["semantic_available"] is False
+    assert page["semantic_available"] is True
     assert page["notice"] is None
     sym = client.get(
         f"/api/repos/{repo}/search", params={"q": "apply_discount", "mode": "symbol"}
@@ -233,12 +246,15 @@ def test_search_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     assert sym["items"][0]["symbol"]["qualified_name"] == "shop.pricing.apply_discount"
     assert sym["items"][0]["signals"]["symbol_rank"] == 1
     for mode in ("semantic", "hybrid", "hybrid_graph"):
-        resp = client.get(f"/api/repos/{repo}/search", params={"q": "x", "mode": mode})
-        assert resp.status_code == 501
-        assert resp.json()["phase"] == "Phase 2"
+        page = client.get(
+            f"/api/repos/{repo}/search", params={"q": "apply discount", "mode": mode}
+        ).json()
+        assert page["mode"] == mode
+        assert page["total"] > 0
+        assert page["items"][0]["path"] == "shop/pricing.py"
 
 
-def test_default_semantic_mode_falls_back_with_notice(
+def test_default_semantic_mode_is_used_when_embeddings_exist(
     env: tuple[TestClient, FastAPI, str, Path],
 ) -> None:
     client, _, repo, _ = env
@@ -247,8 +263,8 @@ def test_default_semantic_mode_falls_back_with_notice(
     assert put.json()["search"]["default_mode"] == "hybrid"
     try:
         page = client.get(f"/api/repos/{repo}/search", params={"q": "order"}).json()
-        assert page["mode"] == "keyword"
-        assert "Phase 2" in page["notice"]
+        assert page["mode"] == "hybrid"
+        assert page["notice"] is None
     finally:
         client.put("/api/settings", json={"search": {"default_mode": "keyword"}})
 
@@ -259,8 +275,11 @@ def test_overview_and_git_routes(env: tuple[TestClient, FastAPI, str, Path]) -> 
     assert arch["ai_status"] == "not_requested"
     assert arch["subsystems"]
     with_ai = client.get(f"/api/repos/{repo}/architecture", params={"ai": "true"}).json()
-    assert with_ai["ai_status"] == "error"
-    assert "Phase 2" in with_ai["ai_error"]
+    assert with_ai["ai_status"] == "no_provider"  # AI stays off until a provider is chosen
+    assert with_ai["ai"] is None
+    overview = client.get(f"/api/repos/{repo}/overview").json()
+    assert overview["ai_status"] == "not_requested"
+    assert overview["extracted"]["languages"][0]["language"] == "python"
     hot = client.get(f"/api/repos/{repo}/git/hotspots").json()
     assert hot["commits_analyzed"] == 1
     assert hot["items"]
@@ -289,10 +308,12 @@ def test_export_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
         f"/api/repos/{repo}/export", params={"kind": "normalized", "format": "json"}
     ).json()["payload"]
     assert set(normalized) == {"symbols", "edges"}
-    for params in ({"kind": "overview", "format": "json"}, {"kind": "architecture"}):
-        resp = client.get(f"/api/repos/{repo}/export", params=params)
-        assert resp.status_code == 501
-        assert resp.json()["phase"] == "Phase 2"
+    md = client.get(f"/api/repos/{repo}/export", params={"kind": "architecture"})
+    assert md.status_code == 200
+    assert md.headers["content-type"].startswith("text/markdown")
+    assert f'filename="{repo}-architecture.md"' in md.headers["content-disposition"]
+    bad = client.get(f"/api/repos/{repo}/export", params={"kind": "normalized", "format": "md"})
+    assert bad.status_code == 422
 
 
 def test_settings_and_languages(env: tuple[TestClient, FastAPI, str, Path]) -> None:

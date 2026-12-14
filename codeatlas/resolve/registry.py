@@ -184,7 +184,9 @@ def language_matrix() -> list[dict[str, object]]:
     for spec in LANGUAGES:
         cap = RESOLVERS.get(spec.name)
         notes = list(cap.notes) if cap else ["Browsable, chunked and keyword-searchable."]
-        notes.append("Semantic search is not implemented yet (planned for Phase 2).")
+        notes.append(
+            "Semantic search uses local embeddings of symbol-aware chunks once they are computed."
+        )
         out.append(
             {
                 "language": spec.name,
@@ -200,7 +202,7 @@ def language_matrix() -> list[dict[str, object]]:
                     "tests_mapping": "partial" if cap else "none",
                     "chunking": "full",
                     "keyword_search": "full",
-                    "semantic_search": "none",
+                    "semantic_search": "full",
                 },
                 "notes": notes,
             }

@@ -42,6 +42,9 @@ class RepoRow:
     created_at: str
     updated_at: str
     stats: dict[str, Any]
+    ai_consent_provider: str | None = None
+    ai_consent_model: str | None = None
+    ai_consent_at: str | None = None
 
 
 @dataclass(slots=True)
@@ -67,7 +70,8 @@ class RunRow:
 
 _REPO_COLS = (
     "id, name, source_kind, source, local_path, branch, default_branch, head_commit, status, "
-    "error, ai_consent, created_at, updated_at, stats_json"
+    "error, ai_consent, created_at, updated_at, stats_json, ai_consent_provider, "
+    "ai_consent_model, ai_consent_at"
 )
 _RUN_COLS = (
     "id, repo_id, kind, started_at, finished_at, status, phase, progress_json, errors_json, "
@@ -123,7 +127,7 @@ def create_repo(
     with conn:
         conn.execute(
             f"INSERT INTO repos ({_REPO_COLS}) "  # noqa: S608
-            "VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 'new', NULL, 0, ?, ?, '{}')",
+            "VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 'new', NULL, 0, ?, ?, '{}', NULL, NULL, NULL)",
             (repo_id, name, source_kind, source, local_path, branch, ts, ts),
         )
     repo = get_repo(conn, repo_id)
@@ -146,7 +150,17 @@ def list_repos(conn: sqlite3.Connection) -> list[RepoRow]:
 
 
 _REPO_UPDATABLE = frozenset(
-    {"status", "error", "head_commit", "default_branch", "local_path", "ai_consent"}
+    {
+        "status",
+        "error",
+        "head_commit",
+        "default_branch",
+        "local_path",
+        "ai_consent",
+        "ai_consent_provider",
+        "ai_consent_model",
+        "ai_consent_at",
+    }
 )
 
 
@@ -389,3 +403,83 @@ def put_settings(
                 (section, json.dumps(merged, separators=(",", ":"))),
             )
     return current
+
+
+# -- AI usage (SPEC §11.1) -------------------------------------------------------------------
+def record_ai_usage(
+    conn: sqlite3.Connection,
+    *,
+    repo_id: str | None,
+    provider: str,
+    model: str,
+    purpose: str,
+    input_tokens: int,
+    output_tokens: int,
+    latency_ms: int | None,
+    cached: bool,
+    status: str,
+    validation: dict[str, Any] | None = None,
+) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO ai_usage (repo_id, provider, model, purpose, input_tokens, "
+            "output_tokens, latency_ms, cached, status, created_at, validation_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                repo_id,
+                provider,
+                model,
+                purpose,
+                input_tokens,
+                output_tokens,
+                latency_ms,
+                int(cached),
+                status,
+                now_iso(),
+                json.dumps(validation, separators=(",", ":")) if validation else None,
+            ),
+        )
+
+
+def ai_usage_rows(
+    conn: sqlite3.Connection, *, repo_id: str | None, since: str | None
+) -> list[sqlite3.Row]:
+    clauses, args = [], []
+    if repo_id is not None:
+        clauses.append("u.repo_id = ?")
+        args.append(repo_id)
+    if since is not None:
+        clauses.append("u.created_at >= ?")
+        args.append(since)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return list(
+        conn.execute(
+            "SELECT u.repo_id, r.name AS repo_name, u.provider, u.model, u.input_tokens, "  # noqa: S608
+            "u.output_tokens, u.latency_ms, u.cached, u.status, "
+            "substr(u.created_at, 1, 10) AS day "
+            f"FROM ai_usage u LEFT JOIN repos r ON r.id = u.repo_id {where} "
+            "ORDER BY u.created_at",
+            args,
+        )
+    )
+
+
+def set_consent(
+    conn: sqlite3.Connection,
+    repo_id: str,
+    *,
+    granted: bool,
+    provider: str | None,
+    model: str | None,
+) -> RepoRow:
+    update_repo(
+        conn,
+        repo_id,
+        ai_consent=int(granted),
+        ai_consent_provider=provider if granted else None,
+        ai_consent_model=model if granted else None,
+        ai_consent_at=now_iso(),
+    )
+    repo = get_repo(conn, repo_id)
+    assert repo is not None  # noqa: S101 - just updated
+    return repo

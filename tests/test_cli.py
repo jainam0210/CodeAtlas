@@ -114,8 +114,12 @@ def test_import_index_refresh_export(cli: CliInvoker, tmp_path: Path) -> None:
     assert stdout.exit_code == 0
     assert json.loads(stdout.raw.stdout)["kind"] == "dependencies"
     md = cli("export", repo, "--kind", "overview")
-    assert md.exit_code == NOT_IMPLEMENTED_EXIT
-    assert "Phase 2" in md.output
+    assert md.exit_code == 0, md.output
+    assert md.raw.stdout.startswith("# Repository overview: ")
+    assert "## Extracted from the repository" in md.raw.stdout
+    bad = cli("export", repo, "--kind", "normalized", "--format", "md")
+    assert bad.exit_code == 1
+    assert "JSON only" in bad.output
 
 
 def test_cli_errors_are_clear(cli: CliInvoker, tmp_path: Path) -> None:

@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import Query, Request
 
 from codeatlas.graph import impact as impact_mod
-from codeatlas.graph.architecture import architecture, architecture_graph
+from codeatlas.graph.architecture import UnknownFocusError, architecture, architecture_graph
 from codeatlas.graph.views import metrics, scoped_graph
 from codeatlas.server.models.common import Confidence, Direction, EdgeType
 from codeatlas.server.models.graph import (
@@ -19,6 +19,7 @@ from codeatlas.server.models.graph import (
     MetricsResponse,
 )
 from codeatlas.server.models.impact import ImpactResponse
+from codeatlas.server.problems import ProblemError
 from codeatlas.server.routers.params import NODE_ID_PATTERN, REPO_PROBLEMS, RepoIdPath, api_router
 from codeatlas.server.services import app_db, graph_for, index_db, require_node, services
 from codeatlas.store import app_store
@@ -36,7 +37,12 @@ def get_graph(
     view: GraphView = "file",
     focus: Annotated[
         str | None,
-        Query(pattern=NODE_ID_PATTERN, max_length=1024, description="Center node, e.g. file:12"),
+        Query(
+            pattern=NODE_ID_PATTERN,
+            max_length=1024,
+            description="Center node, e.g. file:12; in the architecture view "
+            "subsystem:<name> or layer:<name>",
+        ),
     ] = None,
     depth: Annotated[int, Query(ge=1, le=4)] = 1,
     direction: Direction = "both",
@@ -44,18 +50,49 @@ def get_graph(
     edge_types: Annotated[list[EdgeType] | None, Query(description="Repeatable")] = None,
     min_confidence: Confidence = "inferred",
     max_nodes: Annotated[int, Query(ge=1, le=2000)] = 300,
+    group_depth: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            le=5,
+            description="Architecture view only: directory depth for subsystem grouping. "
+            "Omitted = settings.architecture.group_depth",
+        ),
+    ] = None,
     *,
     request: Request,
 ) -> GraphResponse:
     with index_db(request, repo_id) as (repo, _, db_path):
         graph = graph_for(db_path)
     if view == "architecture":
-        with app_db(request) as conn:
-            group_depth = app_store.get_settings(conn, services(request).config)["architecture"][
-                "group_depth"
-            ]
+        if group_depth is None:
+            with app_db(request) as conn:
+                group_depth = app_store.get_settings(conn, services(request).config)[
+                    "architecture"
+                ]["group_depth"]
+        if focus is not None and not focus.startswith(("subsystem:", "layer:")):
+            raise ProblemError(
+                422,
+                "The architecture view focuses on a subsystem:<name> or layer:<name> node.",
+                slug="invalid-focus",
+            )
         arch = architecture(graph, repo_id=repo.id, group_depth=group_depth)
-        return architecture_graph(graph, arch, min_confidence=min_confidence, max_nodes=max_nodes)
+        try:
+            return architecture_graph(
+                graph,
+                arch,
+                min_confidence=min_confidence,
+                max_nodes=max_nodes,
+                focus=focus,
+                depth=depth,
+                direction=direction,
+            )
+        except UnknownFocusError as exc:
+            raise ProblemError(
+                404,
+                f"Node {focus!r} is not a subsystem or layer at grouping depth {group_depth}.",
+                slug="node-not-found",
+            ) from exc
     if focus is not None and not focus.startswith("package:"):
         require_node(graph, focus, ("file", "symbol", "external"))
     return scoped_graph(

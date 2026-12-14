@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from helpers import git, init_git
 
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs
@@ -110,3 +111,37 @@ def test_failed_job_records_terminal_state_atomically(
     assert repo is not None
     assert repo.status == "error"
     assert repo.error
+
+
+def test_local_git_repo_reports_checked_out_branch(tmp_path: Path) -> None:
+    """Integration round 1: a local git repository shows its real current branch."""
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "app.py").write_text("def main():\n    return 1\n", "utf-8")
+    init_git(root)
+    git(root, "checkout", "-q", "-b", "feature/ledger")
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    run_id = _repo_and_run(conn, root)
+    conn.close()
+    assert jobs.run_job(config, run_id) is not None
+    conn = app_store.open_app(config.app_db)
+    repo = app_store.get_repo(conn, "demo-00000000")
+    assert repo is not None
+    assert repo.status == "ready"
+    assert repo.default_branch == "feature/ledger"
+
+
+def test_local_plain_directory_has_no_branch(tmp_path: Path) -> None:
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "app.py").write_text("x = 1\n", "utf-8")
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    run_id = _repo_and_run(conn, root)
+    conn.close()
+    assert jobs.run_job(config, run_id) is not None
+    conn = app_store.open_app(config.app_db)
+    repo = app_store.get_repo(conn, "demo-00000000")
+    assert repo is not None
+    assert repo.default_branch is None

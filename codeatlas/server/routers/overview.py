@@ -6,7 +6,10 @@ from typing import Annotated
 
 from fastapi import Query, Request
 
+from codeatlas.ai.grounded import not_requested
 from codeatlas.graph.architecture import architecture
+from codeatlas.overview.facts import extract_overview
+from codeatlas.overview.interpret import interpret
 from codeatlas.server.git_service import (
     activity_response,
     cochange_list,
@@ -15,7 +18,7 @@ from codeatlas.server.git_service import (
 )
 from codeatlas.server.models.git import ActivityResponse, CochangeList, CommitPage, HotspotList
 from codeatlas.server.models.overview import ArchitectureResponse, OverviewResponse
-from codeatlas.server.problems import not_implemented, problem_responses
+from codeatlas.server.problems import problem_responses
 from codeatlas.server.routers.params import (
     REPO_PROBLEMS,
     AiQuery,
@@ -24,7 +27,7 @@ from codeatlas.server.routers.params import (
     RepoIdPath,
     api_router,
 )
-from codeatlas.server.services import app_db, graph_for, index_db, services
+from codeatlas.server.services import app_db, graph_for, index_db, search_env, services
 from codeatlas.store import app_store
 
 router = api_router("overview")
@@ -34,9 +37,22 @@ router = api_router("overview")
     "/repos/{repo_id}/overview",
     responses=REPO_PROBLEMS,
     summary="Deterministic overview plus optional, labelled AI interpretation",
+    description="AI failures (no consent, no provider, quota) are reported in ai_status.",
 )
-def get_overview(repo_id: RepoIdPath, ai: AiQuery = False) -> OverviewResponse:
-    raise not_implemented("get_overview", "Phase 2")
+def get_overview(repo_id: RepoIdPath, request: Request, ai: AiQuery = False) -> OverviewResponse:
+    with search_env(request, repo_id) as env:
+        graph = graph_for(env.db_path)
+        depth = int(env.settings["architecture"]["group_depth"])
+        extracted = extract_overview(env.conn, graph, env.repo, group_depth=depth)
+        section = interpret(env, "overview", extracted) if ai else not_requested()
+        return OverviewResponse(
+            repo_id=env.repo.id,
+            commit=graph.commit,
+            extracted=extracted,
+            ai_status=section.status,
+            ai_error=section.error,
+            ai=section.value,
+        )
 
 
 @router.get(
@@ -53,16 +69,16 @@ def get_architecture(
     *,
     request: Request,
 ) -> ArchitectureResponse:
-    with app_db(request) as conn:
-        settings = app_store.get_settings(conn, services(request).config)
-    with index_db(request, repo_id) as (repo, _, db_path):
-        graph = graph_for(db_path)
-    depth = group_depth or settings["architecture"]["group_depth"]
-    result = architecture(graph, repo_id=repo.id, group_depth=depth)
-    if ai:
-        result.ai_status = "error"
-        result.ai_error = "AI interpretation is not implemented yet (planned for Phase 2)."
-    return result
+    with search_env(request, repo_id) as env:
+        graph = graph_for(env.db_path)
+        depth = group_depth or int(env.settings["architecture"]["group_depth"])
+        result = architecture(graph, repo_id=env.repo.id, group_depth=depth)
+        if ai:
+            section = interpret(env, "architecture", result)
+            result.ai_status = section.status
+            result.ai_error = section.error
+            result.ai = section.value
+        return result
 
 
 # 409 = not a git repository (git features are hidden with an explanation).

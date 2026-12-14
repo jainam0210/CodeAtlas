@@ -268,7 +268,7 @@ def test_language_matrix_matches_the_api_model() -> None:
     for name in ("python", "typescript", "javascript", "go", "java", "kotlin", "rust", "c", "cpp"):
         assert name in RESOLVERS
         assert by_name[name].features.symbols == "full"
-        assert by_name[name].features.semantic_search == "none"  # Phase 2
+        assert by_name[name].features.semantic_search == "full"
     assert by_name["python"].tier == "deep"
     assert by_name["go"].tier == "standard"
     assert by_name["markdown"].features.calls == "none"

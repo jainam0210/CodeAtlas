@@ -84,26 +84,12 @@ BODIES: dict[str, tuple[type[Any], dict[str, Any]]] = {
 }
 
 #: Operations that still answer 501 "not implemented yet (Phase 2)".
-PHASE2_STUBS = frozenset(
-    {
-        "ask",
-        "set_consent",
-        "explain",
-        "create_saved_answer",
-        "list_saved_answers",
-        "delete_saved_answer",
-        "get_overview",
-        "get_learning",
-        "post_learning_progress",
-        "get_interview",
-        "post_interview_rating",
-        "post_interview_grade",
-        "get_providers",
-        "get_usage",
-    }
-)
+#: Phase 2 implemented every remaining route; the machinery stays for later phases.
+PHASE2_STUBS: frozenset[str] = frozenset()
 #: Implemented operations that answer 200 without any repository.
-GLOBAL_OK = frozenset({"list_repos", "get_settings", "put_settings", "get_languages"})
+GLOBAL_OK = frozenset(
+    {"list_repos", "get_settings", "put_settings", "get_languages", "get_providers", "get_usage"}
+)
 
 _app = create_app(session_token="schema-only")
 SCHEMA: dict[str, Any] = _app.openapi()
