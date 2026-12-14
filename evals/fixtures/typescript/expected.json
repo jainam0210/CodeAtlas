@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "language": "typescript",
+  "notes": [
+    "The explicit re-export and index-file probe are tested independently from constructor or instance inference."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "lib/base.shared",
+      "kind": "function",
+      "file": "lib/base.ts",
+      "line": 1
+    },
+    {
+      "qualified_name": "lib/base.Base",
+      "kind": "class",
+      "file": "lib/base.ts",
+      "line": 5
+    },
+    {
+      "qualified_name": "lib/base.Base.work",
+      "kind": "method",
+      "file": "lib/base.ts",
+      "line": 6
+    },
+    {
+      "qualified_name": "lib/rival.shared",
+      "kind": "function",
+      "file": "lib/rival.ts",
+      "line": 1
+    },
+    {
+      "qualified_name": "lib/middle.Middle",
+      "kind": "class",
+      "file": "lib/middle.ts",
+      "line": 3
+    },
+    {
+      "qualified_name": "lib/use.Leaf",
+      "kind": "class",
+      "file": "lib/use.ts",
+      "line": 4
+    },
+    {
+      "qualified_name": "lib/use.Leaf.run",
+      "kind": "method",
+      "file": "lib/use.ts",
+      "line": 5
+    },
+    {
+      "qualified_name": "lib/use.Leaf.run.shared",
+      "kind": "function",
+      "file": "lib/use.ts",
+      "line": 6
+    },
+    {
+      "qualified_name": "lib/use.cycleA",
+      "kind": "function",
+      "file": "lib/use.ts",
+      "line": 14
+    },
+    {
+      "qualified_name": "lib/use.cycleB",
+      "kind": "function",
+      "file": "lib/use.ts",
+      "line": 18
+    },
+    {
+      "qualified_name": "lib/use.dynamic",
+      "kind": "function",
+      "file": "lib/use.ts",
+      "line": 22
+    },
+    {
+      "qualified_name": "lib/malformed.intact",
+      "kind": "function",
+      "file": "lib/malformed.ts",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "lib/middle.ts",
+      "dst": "lib/base.ts",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/api/index.ts",
+      "dst": "lib/middle.ts",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.ts",
+      "dst": "lib/api/index.ts",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.ts",
+      "dst": "lib/rival.ts",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "lib/base.Base.work",
+      "dst": "lib/base.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/use.Leaf.run.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/base.Base.work",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/rival.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.cycleA",
+      "dst": "lib/use.cycleB",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.cycleB",
+      "dst": "lib/use.cycleA",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.dynamic",
+      "dst": "callbacks[key]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "lib/middle.Middle",
+      "dst": "lib/base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf",
+      "dst": "lib/middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:lib/base.ts",
+      "direct": [
+        "file:lib/middle.ts"
+      ],
+      "transitive": [
+        "file:lib/api/index.ts",
+        "file:lib/use.ts"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:lib/rival.ts",
+      "direct": [
+        "file:lib/use.ts"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:lib/base.Base",
+      "direct": [
+        "symbol:lib/middle.Middle",
+        "file:lib/middle.ts"
+      ],
+      "transitive": [
+        "symbol:lib/use.Leaf",
+        "file:lib/api/index.ts",
+        "file:lib/use.ts"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:lib/use.cycleA",
+      "direct": [
+        "symbol:lib/use.cycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:lib/use.Leaf.run.shared",
+      "direct": [
+        "symbol:lib/use.Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

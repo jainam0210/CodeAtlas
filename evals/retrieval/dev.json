@@ -1,0 +1,562 @@
+[
+  {
+    "id": "flask-01",
+    "repo": "flask",
+    "question": "Where does a WSGI request get its request context, and what guarantees that context is popped?",
+    "relevant": [
+      {
+        "path": "src/flask/app.py",
+        "symbol": "flask.app.Flask.wsgi_app",
+        "line": 1479
+      }
+    ]
+  },
+  {
+    "id": "flask-02",
+    "repo": "flask",
+    "question": "How does a request with a matched rule select and invoke the registered view?",
+    "relevant": [
+      {
+        "path": "src/flask/app.py",
+        "symbol": "flask.app.Flask.dispatch_request",
+        "line": 879
+      }
+    ]
+  },
+  {
+    "id": "flask-03",
+    "repo": "flask",
+    "question": "Which code decides whether to stop preprocessing when a before-request callback produces a response?",
+    "relevant": [
+      {
+        "path": "src/flask/app.py",
+        "symbol": "flask.app.Flask.preprocess_request",
+        "line": 1271
+      }
+    ]
+  },
+  {
+    "id": "flask-04",
+    "repo": "flask",
+    "question": "How are deferred blueprint routes replayed when a blueprint is attached to an application?",
+    "relevant": [
+      {
+        "path": "src/flask/sansio/blueprints.py",
+        "symbol": "flask.sansio.blueprints.Blueprint.register",
+        "line": 273
+      },
+      {
+        "path": "src/flask/sansio/blueprints.py",
+        "symbol": "flask.sansio.blueprints.Blueprint.add_url_rule",
+        "line": 413
+      }
+    ]
+  },
+  {
+    "id": "flask-05",
+    "repo": "flask",
+    "question": "Where is a session cookie signed and marshalled into the response headers?",
+    "relevant": [
+      {
+        "path": "src/flask/sessions.py",
+        "symbol": "flask.sessions.SecureCookieSessionInterface.save_session",
+        "line": 351
+      },
+      {
+        "path": "src/flask/sessions.py",
+        "symbol": "flask.sessions.SecureCookieSessionInterface.get_signing_serializer",
+        "line": 317
+      }
+    ]
+  },
+  {
+    "id": "flask-06",
+    "repo": "flask",
+    "question": "What happens when a cookie's session signature cannot be verified or is too old?",
+    "relevant": [
+      {
+        "path": "src/flask/sessions.py",
+        "symbol": "flask.sessions.SecureCookieSessionInterface.open_session",
+        "line": 337
+      }
+    ]
+  },
+  {
+    "id": "flask-07",
+    "repo": "flask",
+    "question": "How are double underscores in prefixed environment variables turned into nested config keys?",
+    "relevant": [
+      {
+        "path": "src/flask/config.py",
+        "symbol": "flask.config.Config.from_prefixed_env",
+        "line": 126
+      }
+    ]
+  },
+  {
+    "id": "flask-08",
+    "repo": "flask",
+    "question": "How does template lookup fall back from the app's own templates to the blueprints' templates?",
+    "relevant": [
+      {
+        "path": "src/flask/templating.py",
+        "symbol": "flask.templating.DispatchingJinjaLoader._get_source_fast",
+        "line": 91
+      },
+      {
+        "path": "src/flask/templating.py",
+        "symbol": "flask.templating.DispatchingJinjaLoader._iter_loaders",
+        "line": 101
+      }
+    ]
+  },
+  {
+    "id": "flask-09",
+    "repo": "flask",
+    "question": "Where do the signals around template rendering get sent?",
+    "relevant": [
+      {
+        "path": "src/flask/templating.py",
+        "symbol": "flask.templating._render",
+        "line": 126
+      }
+    ]
+  },
+  {
+    "id": "flask-10",
+    "repo": "flask",
+    "question": "How are flash messages put in the session and later retrieved without popping them twice in the same request?",
+    "relevant": [
+      {
+        "path": "src/flask/helpers.py",
+        "symbol": "flask.helpers.flash",
+        "line": 318
+      },
+      {
+        "path": "src/flask/helpers.py",
+        "symbol": "flask.helpers.get_flashed_messages",
+        "line": 352
+      }
+    ]
+  },
+  {
+    "id": "httpx-01",
+    "repo": "httpx",
+    "question": "How is a relative request URL combined with the client's base URL?",
+    "relevant": [
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.BaseClient._merge_url",
+        "line": 391
+      }
+    ]
+  },
+  {
+    "id": "httpx-02",
+    "repo": "httpx",
+    "question": "Where do per-request header and cookie values get combined with the client's defaults?",
+    "relevant": [
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.BaseClient._merge_headers",
+        "line": 424
+      },
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.BaseClient._merge_cookies",
+        "line": 413
+      }
+    ]
+  },
+  {
+    "id": "httpx-03",
+    "repo": "httpx",
+    "question": "What rewrites the method to GET for certain redirect status codes?",
+    "relevant": [
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.BaseClient._redirect_method",
+        "line": 494
+      }
+    ]
+  },
+  {
+    "id": "httpx-04",
+    "repo": "httpx",
+    "question": "When are authorization headers removed or the host header changed while following a redirect?",
+    "relevant": [
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.BaseClient._redirect_headers",
+        "line": 546
+      }
+    ]
+  },
+  {
+    "id": "httpx-05",
+    "repo": "httpx",
+    "question": "Where can I see how a synchronous request follows redirects, retaining history and enforcing the redirect limit?",
+    "relevant": [
+      {
+        "path": "httpx/_client.py",
+        "symbol": "httpx._client.Client._send_handling_redirects",
+        "line": 964
+      }
+    ]
+  },
+  {
+    "id": "httpx-06",
+    "repo": "httpx",
+    "question": "How does the ASGI transport turn an HTTP request into an ASGI scope without a network hop?",
+    "relevant": [
+      {
+        "path": "httpx/_transports/asgi.py",
+        "symbol": "httpx._transports.asgi.ASGITransport.handle_async_request",
+        "line": 99
+      }
+    ]
+  },
+  {
+    "id": "httpx-07",
+    "repo": "httpx",
+    "question": "How does the WSGI transport build the application's environ from an HTTP request?",
+    "relevant": [
+      {
+        "path": "httpx/_transports/wsgi.py",
+        "symbol": "httpx._transports.wsgi.WSGITransport.handle_request",
+        "line": 91
+      }
+    ]
+  },
+  {
+    "id": "httpx-08",
+    "repo": "httpx",
+    "question": "Where are decoder classes selected and applied for a compressed response?",
+    "relevant": [
+      {
+        "path": "httpx/_models.py",
+        "symbol": "httpx._models.Response._get_content_decoder",
+        "line": 699
+      },
+      {
+        "path": "httpx/_models.py",
+        "symbol": "httpx._models.Response.iter_bytes",
+        "line": 884
+      }
+    ]
+  },
+  {
+    "id": "httpx-09",
+    "repo": "httpx",
+    "question": "Why does a response need to be read before the cached content property is available, and what populates it?",
+    "relevant": [
+      {
+        "path": "httpx/_models.py",
+        "symbol": "httpx._models.Response.content",
+        "line": 636
+      },
+      {
+        "path": "httpx/_models.py",
+        "symbol": "httpx._models.Response.read",
+        "line": 876
+      }
+    ]
+  },
+  {
+    "id": "httpx-10",
+    "repo": "httpx",
+    "question": "Where can I see how repeated query parameter keys are retained and retrieved?",
+    "relevant": [
+      {
+        "path": "httpx/_urls.py",
+        "symbol": "httpx._urls.QueryParams.get_list",
+        "line": 526
+      },
+      {
+        "path": "httpx/_urls.py",
+        "symbol": "httpx._urls.QueryParams.multi_items",
+        "line": 498
+      }
+    ]
+  },
+  {
+    "id": "zod-01",
+    "repo": "zod",
+    "question": "Where does object validation decide whether extra keys are stripped, copied, or reported as errors?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodObject._parse",
+        "line": 2588
+      }
+    ]
+  },
+  {
+    "id": "zod-02",
+    "repo": "zod",
+    "question": "How does a discriminated union choose the schema to validate against from one property of the input?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodDiscriminatedUnion._parse",
+        "line": 3278
+      }
+    ]
+  },
+  {
+    "id": "zod-03",
+    "repo": "zod",
+    "question": "How are candidate failures accumulated when none of the alternatives in an ordinary union validates?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodUnion._parse",
+        "line": 3093
+      }
+    ]
+  },
+  {
+    "id": "zod-04",
+    "repo": "zod",
+    "question": "How are array bounds checked and individual element issues associated with their indexes?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodArray._parse",
+        "line": 2334
+      }
+    ]
+  },
+  {
+    "id": "zod-05",
+    "repo": "zod",
+    "question": "What code assigns a value when an input is undefined and a schema has a default?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodDefault._parse",
+        "line": 4889
+      }
+    ]
+  },
+  {
+    "id": "zod-06",
+    "repo": "zod",
+    "question": "How does a parser replace an invalid value with a fallback supplied by the caller?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodCatch._parse",
+        "line": 4943
+      }
+    ]
+  },
+  {
+    "id": "zod-07",
+    "repo": "zod",
+    "question": "Where are issues grouped by their first path component for a flat form-error display?",
+    "relevant": [
+      {
+        "path": "src/ZodError.ts",
+        "symbol": "src/ZodError.ZodError.flatten",
+        "line": 304
+      }
+    ]
+  },
+  {
+    "id": "zod-08",
+    "repo": "zod",
+    "question": "How does error formatting keep the nested paths of object and array errors?",
+    "relevant": [
+      {
+        "path": "src/ZodError.ts",
+        "symbol": "src/ZodError.ZodError.format",
+        "line": 223
+      }
+    ]
+  },
+  {
+    "id": "zod-09",
+    "repo": "zod",
+    "question": "Which code merges the built-in, global, schema-level and call-level error message maps?",
+    "relevant": [
+      {
+        "path": "src/helpers/parseUtil.ts",
+        "symbol": "src/helpers/parseUtil.makeIssue",
+        "line": 6
+      },
+      {
+        "path": "src/helpers/parseUtil.ts",
+        "symbol": "src/helpers/parseUtil.addIssueToContext",
+        "line": 72
+      }
+    ]
+  },
+  {
+    "id": "zod-10",
+    "repo": "zod",
+    "question": "Where does synchronous safe parsing create a validation context and turn the parse result into a success or error object?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodType.safeParse",
+        "line": 247
+      },
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.handleResult",
+        "line": 92
+      }
+    ]
+  },
+  {
+    "id": "cobra-01",
+    "repo": "cobra",
+    "question": "How does Cobra descend through command names and aliases to find the command the user asked for?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.Find",
+        "line": 757
+      },
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.findNext",
+        "line": 798
+      }
+    ]
+  },
+  {
+    "id": "cobra-02",
+    "repo": "cobra",
+    "question": "What changes in command resolution when flags are parsed on each traversed parent?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.Traverse",
+        "line": 821
+      }
+    ]
+  },
+  {
+    "id": "cobra-03",
+    "repo": "cobra",
+    "question": "Where are positional arguments validated before Cobra invokes the command's pre-run hooks?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.execute",
+        "line": 905
+      },
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.ValidateArgs",
+        "line": 1172
+      }
+    ]
+  },
+  {
+    "id": "cobra-04",
+    "repo": "cobra",
+    "question": "Where does Cobra find and execute persistent pre-run hooks from ancestor commands?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.execute",
+        "line": 905
+      }
+    ]
+  },
+  {
+    "id": "cobra-05",
+    "repo": "cobra",
+    "question": "How are persistent flags merged in from parent commands, and where does Cobra collect them first?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.mergePersistentFlags",
+        "line": 1893
+      },
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.updateParentsPflags",
+        "line": 1902
+      }
+    ]
+  },
+  {
+    "id": "cobra-06",
+    "repo": "cobra",
+    "question": "How are required flag groups and mutually exclusive groups checked before running a command?",
+    "relevant": [
+      {
+        "path": "flag_groups.go",
+        "symbol": "github.com/spf13/cobra.Command.ValidateFlagGroups",
+        "line": 81
+      },
+      {
+        "path": "flag_groups.go",
+        "symbol": "github.com/spf13/cobra.validateRequiredFlagGroups",
+        "line": 144
+      },
+      {
+        "path": "flag_groups.go",
+        "symbol": "github.com/spf13/cobra.validateExclusiveFlagGroups",
+        "line": 188
+      }
+    ]
+  },
+  {
+    "id": "cobra-07",
+    "repo": "cobra",
+    "question": "Where does Cobra require exactly a given number of positional arguments to be present?",
+    "relevant": [
+      {
+        "path": "args.go",
+        "symbol": "github.com/spf13/cobra.ExactArgs",
+        "line": 94
+      }
+    ]
+  },
+  {
+    "id": "cobra-08",
+    "repo": "cobra",
+    "question": "Where is an argument rejected when it isn't in the command's valid arguments list?",
+    "relevant": [
+      {
+        "path": "args.go",
+        "symbol": "github.com/spf13/cobra.OnlyValidArgs",
+        "line": 51
+      }
+    ]
+  },
+  {
+    "id": "cobra-09",
+    "repo": "cobra",
+    "question": "How is a flag-specific tab-completion function registered and later looked up?",
+    "relevant": [
+      {
+        "path": "completions.go",
+        "symbol": "github.com/spf13/cobra.Command.RegisterFlagCompletionFunc",
+        "line": 163
+      },
+      {
+        "path": "completions.go",
+        "symbol": "github.com/spf13/cobra.Command.GetFlagCompletionFunc",
+        "line": 179
+      }
+    ]
+  },
+  {
+    "id": "cobra-10",
+    "repo": "cobra",
+    "question": "What decides when the default completion subcommand gets added to the command tree?",
+    "relevant": [
+      {
+        "path": "completions.go",
+        "symbol": "github.com/spf13/cobra.Command.InitDefaultCompletionCmd",
+        "line": 730
+      }
+    ]
+  }
+]

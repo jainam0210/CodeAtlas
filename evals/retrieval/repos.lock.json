@@ -1,0 +1,34 @@
+{
+  "retrieval": {
+    "flask": {
+      "repo": "pallets/flask",
+      "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+    },
+    "httpx": {
+      "repo": "encode/httpx",
+      "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+    },
+    "zod": {
+      "repo": "colinhacks/zod",
+      "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+    },
+    "cobra": {
+      "repo": "spf13/cobra",
+      "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+    }
+  },
+  "indexing": {
+    "small": {
+      "repo": "encode/httpx",
+      "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+    },
+    "medium": {
+      "repo": "python-poetry/poetry",
+      "commit": "2950bd6e9a387cea84ecc808a598473443ad9b9c"
+    },
+    "large": {
+      "repo": "django/django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0"
+    }
+  }
+}

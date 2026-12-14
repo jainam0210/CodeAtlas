@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "language": "python",
+  "notes": [
+    "The import from api.py binds its public alias. The edge for that statement points to api.py; the class base resolves through the alias to Middle.",
+    "A complete function precedes the syntax error. Python can recover it through the SPEC \u00a76.1 fallback."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "pkg.base.shared",
+      "kind": "function",
+      "file": "pkg/base.py",
+      "line": 1
+    },
+    {
+      "qualified_name": "pkg.base.Base",
+      "kind": "class",
+      "file": "pkg/base.py",
+      "line": 5
+    },
+    {
+      "qualified_name": "pkg.base.Base.work",
+      "kind": "method",
+      "file": "pkg/base.py",
+      "line": 6
+    },
+    {
+      "qualified_name": "pkg.rival.shared",
+      "kind": "function",
+      "file": "pkg/rival.py",
+      "line": 1
+    },
+    {
+      "qualified_name": "pkg.middle.Middle",
+      "kind": "class",
+      "file": "pkg/middle.py",
+      "line": 4
+    },
+    {
+      "qualified_name": "pkg.use.Leaf",
+      "kind": "class",
+      "file": "pkg/use.py",
+      "line": 5
+    },
+    {
+      "qualified_name": "pkg.use.Leaf.run",
+      "kind": "method",
+      "file": "pkg/use.py",
+      "line": 6
+    },
+    {
+      "qualified_name": "pkg.use.Leaf.run.shared",
+      "kind": "function",
+      "file": "pkg/use.py",
+      "line": 7
+    },
+    {
+      "qualified_name": "pkg.use.cycle_a",
+      "kind": "function",
+      "file": "pkg/use.py",
+      "line": 13
+    },
+    {
+      "qualified_name": "pkg.use.cycle_b",
+      "kind": "function",
+      "file": "pkg/use.py",
+      "line": 17
+    },
+    {
+      "qualified_name": "pkg.use.dynamic",
+      "kind": "function",
+      "file": "pkg/use.py",
+      "line": 21
+    },
+    {
+      "qualified_name": "pkg.malformed.intact",
+      "kind": "function",
+      "file": "pkg/malformed.py",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "pkg/middle.py",
+      "dst": "pkg/base.py",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg/api.py",
+      "dst": "pkg/middle.py",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg/use.py",
+      "dst": "pkg/api.py",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg/use.py",
+      "dst": "pkg/rival.py",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "pkg.base.Base.work",
+      "dst": "pkg.base.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.Leaf.run.shared",
+      "dst": "pkg.base.Base.work",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.Leaf.run",
+      "dst": "pkg.use.Leaf.run.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.Leaf.run",
+      "dst": "pkg.rival.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.cycle_a",
+      "dst": "pkg.use.cycle_b",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.cycle_b",
+      "dst": "pkg.use.cycle_a",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.dynamic",
+      "dst": "callbacks[key]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "pkg.middle.Middle",
+      "dst": "pkg.base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "pkg.use.Leaf",
+      "dst": "pkg.middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:pkg/base.py",
+      "direct": [
+        "file:pkg/middle.py"
+      ],
+      "transitive": [
+        "file:pkg/api.py",
+        "file:pkg/use.py"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:pkg/rival.py",
+      "direct": [
+        "file:pkg/use.py"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:pkg.base.Base",
+      "direct": [
+        "symbol:pkg.middle.Middle",
+        "file:pkg/middle.py"
+      ],
+      "transitive": [
+        "symbol:pkg.use.Leaf",
+        "file:pkg/api.py",
+        "file:pkg/use.py"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:pkg.use.cycle_a",
+      "direct": [
+        "symbol:pkg.use.cycle_b"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:pkg.use.Leaf.run.shared",
+      "direct": [
+        "symbol:pkg.use.Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

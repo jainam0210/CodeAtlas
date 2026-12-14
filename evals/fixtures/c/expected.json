@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "language": "c",
+  "notes": [
+    "C uses composed structs and an explicit receiver parameter. There are no class inheritance edges.",
+    "Header guards make the mutual includes a valid file dependency cycle. The function pointer call stays unresolved."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "include/base.h::Base",
+      "kind": "struct",
+      "file": "include/base.h",
+      "line": 3
+    },
+    {
+      "qualified_name": "include/middle.h::Middle",
+      "kind": "struct",
+      "file": "include/middle.h",
+      "line": 4
+    },
+    {
+      "qualified_name": "include/api.h::Public",
+      "kind": "type",
+      "file": "include/api.h",
+      "line": 4
+    },
+    {
+      "qualified_name": "src/leaf.c::Leaf",
+      "kind": "struct",
+      "file": "src/leaf.c",
+      "line": 4
+    },
+    {
+      "qualified_name": "src/leaf.c::shared",
+      "kind": "function",
+      "file": "src/leaf.c",
+      "line": 6
+    },
+    {
+      "qualified_name": "src/leaf.c::read_leaf",
+      "kind": "function",
+      "file": "src/leaf.c",
+      "line": 10
+    },
+    {
+      "qualified_name": "src/leaf.c::dynamic",
+      "kind": "function",
+      "file": "src/leaf.c",
+      "line": 19
+    },
+    {
+      "qualified_name": "src/rival.c::shared",
+      "kind": "function",
+      "file": "src/rival.c",
+      "line": 1
+    },
+    {
+      "qualified_name": "src/rival.c::read_rival",
+      "kind": "function",
+      "file": "src/rival.c",
+      "line": 3
+    },
+    {
+      "qualified_name": "src/malformed.c::intact",
+      "kind": "function",
+      "file": "src/malformed.c",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "include/middle.h",
+      "dst": "include/base.h",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "include/api.h",
+      "dst": "include/middle.h",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.c",
+      "dst": "include/api.h",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.c",
+      "dst": "include/left.h",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "include/left.h",
+      "dst": "include/right.h",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "include/right.h",
+      "dst": "include/left.h",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "src/leaf.c::read_leaf",
+      "dst": "src/leaf.c::shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/rival.c::read_rival",
+      "dst": "src/rival.c::shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.c::dynamic",
+      "dst": "callbacks[index]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [],
+  "impact": [
+    {
+      "target": "file:include/base.h",
+      "direct": [
+        "file:include/middle.h"
+      ],
+      "transitive": [
+        "file:include/api.h",
+        "file:src/leaf.c"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:include/api.h",
+      "direct": [
+        "file:src/leaf.c"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "file:include/left.h",
+      "direct": [
+        "file:include/right.h",
+        "file:src/leaf.c"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:src/leaf.c::shared",
+      "direct": [
+        "symbol:src/leaf.c::read_leaf"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:src/rival.c::shared",
+      "direct": [
+        "symbol:src/rival.c::read_rival"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

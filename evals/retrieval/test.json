@@ -1,0 +1,267 @@
+[
+  {
+    "id": "flask-11",
+    "repo": "flask",
+    "question": "How does Flask keep request-local values available while a response generator is being iterated?",
+    "relevant": [
+      {
+        "path": "src/flask/helpers.py",
+        "symbol": "flask.helpers.stream_with_context",
+        "line": 63
+      }
+    ]
+  },
+  {
+    "id": "flask-12",
+    "repo": "flask",
+    "question": "Where does Flask translate a coroutine view into a synchronous callback for WSGI?",
+    "relevant": [
+      {
+        "path": "src/flask/app.py",
+        "symbol": "flask.app.Flask.ensure_sync",
+        "line": 966
+      },
+      {
+        "path": "src/flask/app.py",
+        "symbol": "flask.app.Flask.async_to_sync",
+        "line": 980
+      }
+    ]
+  },
+  {
+    "id": "flask-13",
+    "repo": "flask",
+    "question": "What causes the JSON response to be indented rather than compact?",
+    "relevant": [
+      {
+        "path": "src/flask/json/provider.py",
+        "symbol": "flask.json.provider.DefaultJSONProvider.response",
+        "line": 189
+      }
+    ]
+  },
+  {
+    "id": "flask-14",
+    "repo": "flask",
+    "question": "Where does Flask choose between a numeric HTTP error handler and one registered by exception class?",
+    "relevant": [
+      {
+        "path": "src/flask/sansio/app.py",
+        "symbol": "flask.sansio.app.App._find_error_handler",
+        "line": 823
+      }
+    ]
+  },
+  {
+    "id": "flask-15",
+    "repo": "flask",
+    "question": "How does a Flask test client defer tearing down its request contexts across calls inside a with block?",
+    "relevant": [
+      {
+        "path": "src/flask/testing.py",
+        "symbol": "flask.testing.FlaskClient.open",
+        "line": 204
+      },
+      {
+        "path": "src/flask/testing.py",
+        "symbol": "flask.testing.FlaskClient.__enter__",
+        "line": 249
+      },
+      {
+        "path": "src/flask/testing.py",
+        "symbol": "flask.testing.FlaskClient.__exit__",
+        "line": 255
+      }
+    ]
+  },
+  {
+    "id": "httpx-11",
+    "repo": "httpx",
+    "question": "What makes a multipart upload use chunked transfer encoding instead of a Content-Length?",
+    "relevant": [
+      {
+        "path": "httpx/_multipart.py",
+        "symbol": "httpx._multipart.MultipartStream.get_content_length",
+        "line": 265
+      },
+      {
+        "path": "httpx/_multipart.py",
+        "symbol": "httpx._multipart.MultipartStream.get_headers",
+        "line": 287
+      }
+    ]
+  },
+  {
+    "id": "httpx-12",
+    "repo": "httpx",
+    "question": "How does the digest auth flow react to a 401 challenge and then retry with an authorization header?",
+    "relevant": [
+      {
+        "path": "httpx/_auth.py",
+        "symbol": "httpx._auth.DigestAuth.auth_flow",
+        "line": 193
+      }
+    ]
+  },
+  {
+    "id": "httpx-13",
+    "repo": "httpx",
+    "question": "Where is the fallback for servers that send raw deflate without a zlib wrapper?",
+    "relevant": [
+      {
+        "path": "httpx/_decoders.py",
+        "symbol": "httpx._decoders.DeflateDecoder.decode",
+        "line": 67
+      }
+    ]
+  },
+  {
+    "id": "httpx-14",
+    "repo": "httpx",
+    "question": "How does a single timeout setting turn into separate connect, read, write, and pool timeouts?",
+    "relevant": [
+      {
+        "path": "httpx/_config.py",
+        "symbol": "httpx._config.Timeout.__init__",
+        "line": 86
+      }
+    ]
+  },
+  {
+    "id": "httpx-15",
+    "repo": "httpx",
+    "question": "Where does HTTPX build the raw request target from the URL path and query string?",
+    "relevant": [
+      {
+        "path": "httpx/_urls.py",
+        "symbol": "httpx._urls.URL.raw_path",
+        "line": 283
+      }
+    ]
+  },
+  {
+    "id": "zod-11",
+    "repo": "zod",
+    "question": "Where does Zod recursively turn fields optional inside nested objects, arrays and tuples?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.deepPartialify",
+        "line": 2542
+      }
+    ]
+  },
+  {
+    "id": "zod-12",
+    "repo": "zod",
+    "question": "How are the two parsed outputs of an intersection combined, and what happens if their values conflict?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodIntersection._parse",
+        "line": 3468
+      },
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.mergeValues",
+        "line": 3405
+      }
+    ]
+  },
+  {
+    "id": "zod-13",
+    "repo": "zod",
+    "question": "Where does a lazy schema get the actual schema to use when validation runs?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodLazy._parse",
+        "line": 4232
+      }
+    ]
+  },
+  {
+    "id": "zod-14",
+    "repo": "zod",
+    "question": "Where do promise schemas decide whether to wrap a non-promise input, and when is the resolved value validated?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodPromise._parse",
+        "line": 4534
+      }
+    ]
+  },
+  {
+    "id": "zod-15",
+    "repo": "zod",
+    "question": "Where are refinements and transforms dispatched, and what happens when a synchronous parse encounters an async transform?",
+    "relevant": [
+      {
+        "path": "src/types.ts",
+        "symbol": "src/types.ZodEffects._parse",
+        "line": 4628
+      }
+    ]
+  },
+  {
+    "id": "cobra-11",
+    "repo": "cobra",
+    "question": "Where does the default usage text list available subcommands, local flags, and inherited flags?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.defaultUsageFunc",
+        "line": 1969
+      }
+    ]
+  },
+  {
+    "id": "cobra-12",
+    "repo": "cobra",
+    "question": "How does Cobra decide whether a subcommand is available to show, based on help, visibility, and deprecation?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.IsAvailableCommand",
+        "line": 1602
+      }
+    ]
+  },
+  {
+    "id": "cobra-13",
+    "repo": "cobra",
+    "question": "Where is the name of the executable subcommand derived from its usage string?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.Name",
+        "line": 1536
+      }
+    ]
+  },
+  {
+    "id": "cobra-14",
+    "repo": "cobra",
+    "question": "How does Cobra attach child commands and assign their parent pointers?",
+    "relevant": [
+      {
+        "path": "command.go",
+        "symbol": "github.com/spf13/cobra.Command.AddCommand",
+        "line": 1337
+      }
+    ]
+  },
+  {
+    "id": "cobra-15",
+    "repo": "cobra",
+    "question": "Where does Cobra reject an invalid flag name while processing shell-completion input?",
+    "relevant": [
+      {
+        "path": "completions.go",
+        "symbol": "github.com/spf13/cobra.checkIfFlagCompletion",
+        "line": 639
+      }
+    ]
+  }
+]

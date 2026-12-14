@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "language": "java",
+  "notes": [
+    "Java lacks alias imports and source-level re-exports. A single-member static import and a public subclass facade cover those binding and API exposure patterns."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "fixture.base.Base",
+      "kind": "class",
+      "file": "fixture/base/Base.java",
+      "line": 3
+    },
+    {
+      "qualified_name": "fixture.base.Base.shared",
+      "kind": "method",
+      "file": "fixture/base/Base.java",
+      "line": 4
+    },
+    {
+      "qualified_name": "fixture.base.Base.work",
+      "kind": "method",
+      "file": "fixture/base/Base.java",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture.rival.Rival",
+      "kind": "class",
+      "file": "fixture/rival/Rival.java",
+      "line": 3
+    },
+    {
+      "qualified_name": "fixture.rival.Rival.shared",
+      "kind": "method",
+      "file": "fixture/rival/Rival.java",
+      "line": 4
+    },
+    {
+      "qualified_name": "fixture.middle.Middle",
+      "kind": "class",
+      "file": "fixture/middle/Middle.java",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture.api.Public",
+      "kind": "class",
+      "file": "fixture/api/Public.java",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf",
+      "kind": "class",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 6
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.run",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 7
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.run.Local",
+      "kind": "class",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 8
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.run.Local.nested",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 9
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.local",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 14
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.cycleA",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 16
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.cycleB",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 18
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.dynamic",
+      "kind": "method",
+      "file": "fixture/leaf/Leaf.java",
+      "line": 20
+    },
+    {
+      "qualified_name": "fixture.broken.Intact",
+      "kind": "class",
+      "file": "fixture/broken/Intact.java",
+      "line": 3
+    }
+  ],
+  "imports": [
+    {
+      "src": "fixture/middle/Middle.java",
+      "dst": "fixture/base/Base.java",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture/api/Public.java",
+      "dst": "fixture/middle/Middle.java",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture/leaf/Leaf.java",
+      "dst": "fixture/api/Public.java",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture/leaf/Leaf.java",
+      "dst": "fixture/rival/Rival.java",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.rival.Rival.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.dynamic",
+      "dst": "callbacks[index].getAsInt",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "fixture.middle.Middle",
+      "dst": "fixture.base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture.api.Public",
+      "dst": "fixture.middle.Middle",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture.leaf.Leaf",
+      "dst": "fixture.api.Public",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:fixture/base/Base.java",
+      "direct": [
+        "file:fixture/middle/Middle.java"
+      ],
+      "transitive": [
+        "file:fixture/api/Public.java",
+        "file:fixture/leaf/Leaf.java"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:fixture/rival/Rival.java",
+      "direct": [
+        "file:fixture/leaf/Leaf.java"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture.base.Base",
+      "direct": [
+        "symbol:fixture.middle.Middle",
+        "file:fixture/middle/Middle.java"
+      ],
+      "transitive": [
+        "symbol:fixture.api.Public",
+        "symbol:fixture.leaf.Leaf",
+        "file:fixture/api/Public.java",
+        "file:fixture/leaf/Leaf.java"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture.leaf.Leaf.cycleA",
+      "direct": [
+        "symbol:fixture.leaf.Leaf.cycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:fixture.leaf.Leaf.local",
+      "direct": [
+        "symbol:fixture.leaf.Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

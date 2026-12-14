@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "language": "go",
+  "notes": [
+    "Go uses struct embedding and an exported type alias to exercise the closest language equivalents to an inheritance chain and a re-export.",
+    "Struct embedding yields no inherits edge. The inner block shadows result, a local binding outside the scored declaration kinds."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "eval.example/fixture/base.Base",
+      "kind": "struct",
+      "file": "base/base.go",
+      "line": 3
+    },
+    {
+      "qualified_name": "eval.example/fixture/base.Shared",
+      "kind": "function",
+      "file": "base/base.go",
+      "line": 5
+    },
+    {
+      "qualified_name": "eval.example/fixture/rival.Shared",
+      "kind": "function",
+      "file": "rival/rival.go",
+      "line": 3
+    },
+    {
+      "qualified_name": "eval.example/fixture/middle.Middle",
+      "kind": "struct",
+      "file": "middle/middle.go",
+      "line": 5
+    },
+    {
+      "qualified_name": "eval.example/fixture/middle.Value",
+      "kind": "function",
+      "file": "middle/middle.go",
+      "line": 7
+    },
+    {
+      "qualified_name": "eval.example/fixture/api.Public",
+      "kind": "type",
+      "file": "api/api.go",
+      "line": 5
+    },
+    {
+      "qualified_name": "eval.example/fixture/api.Value",
+      "kind": "function",
+      "file": "api/api.go",
+      "line": 7
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Leaf",
+      "kind": "struct",
+      "file": "leaf/leaf.go",
+      "line": 8
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Leaf.Local",
+      "kind": "method",
+      "file": "leaf/leaf.go",
+      "line": 10
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Leaf.Run",
+      "kind": "method",
+      "file": "leaf/leaf.go",
+      "line": 12
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Leaf.CycleA",
+      "kind": "method",
+      "file": "leaf/leaf.go",
+      "line": 23
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Leaf.CycleB",
+      "kind": "method",
+      "file": "leaf/leaf.go",
+      "line": 30
+    },
+    {
+      "qualified_name": "eval.example/fixture/leaf.Dynamic",
+      "kind": "function",
+      "file": "leaf/leaf.go",
+      "line": 37
+    },
+    {
+      "qualified_name": "eval.example/fixture/malformed.Intact",
+      "kind": "function",
+      "file": "malformed/broken.go",
+      "line": 3
+    }
+  ],
+  "imports": [
+    {
+      "src": "middle/middle.go",
+      "dst": "base/base.go",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "api/api.go",
+      "dst": "middle/middle.go",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "leaf/leaf.go",
+      "dst": "api/api.go",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "leaf/leaf.go",
+      "dst": "rival/rival.go",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "eval.example/fixture/middle.Value",
+      "dst": "eval.example/fixture/base.Shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "eval.example/fixture/api.Value",
+      "dst": "eval.example/fixture/middle.Value",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Leaf.Run",
+      "dst": "eval.example/fixture/leaf.Leaf.Local",
+      "confidence": "inferred"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Leaf.Run",
+      "dst": "eval.example/fixture/api.Value",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Leaf.Run",
+      "dst": "eval.example/fixture/rival.Shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Leaf.CycleA",
+      "dst": "eval.example/fixture/leaf.Leaf.CycleB",
+      "confidence": "inferred"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Leaf.CycleB",
+      "dst": "eval.example/fixture/leaf.Leaf.CycleA",
+      "confidence": "inferred"
+    },
+    {
+      "src": "eval.example/fixture/leaf.Dynamic",
+      "dst": "callbacks[key]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [],
+  "impact": [
+    {
+      "target": "file:base/base.go",
+      "direct": [
+        "file:middle/middle.go"
+      ],
+      "transitive": [
+        "file:api/api.go",
+        "file:leaf/leaf.go"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:rival/rival.go",
+      "direct": [
+        "file:leaf/leaf.go"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:eval.example/fixture/base.Shared",
+      "direct": [
+        "symbol:eval.example/fixture/middle.Value",
+        "file:middle/middle.go"
+      ],
+      "transitive": [
+        "symbol:eval.example/fixture/api.Value",
+        "symbol:eval.example/fixture/leaf.Leaf.Run",
+        "file:api/api.go",
+        "file:leaf/leaf.go"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:eval.example/fixture/leaf.Leaf.CycleA",
+      "direct": [
+        "symbol:eval.example/fixture/leaf.Leaf.CycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:eval.example/fixture/leaf.Leaf.Local",
+      "direct": [
+        "symbol:eval.example/fixture/leaf.Leaf.Run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

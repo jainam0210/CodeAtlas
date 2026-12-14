@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "language": "kotlin",
+  "notes": [
+    "Superclass syntax is scored as inheritance. The parentheses in the superclass clauses belong to those clauses."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "fixture.base.Base",
+      "kind": "class",
+      "file": "src/base/Base.kt",
+      "line": 3
+    },
+    {
+      "qualified_name": "fixture.base.Base.work",
+      "kind": "method",
+      "file": "src/base/Base.kt",
+      "line": 4
+    },
+    {
+      "qualified_name": "fixture.base.shared",
+      "kind": "function",
+      "file": "src/base/Base.kt",
+      "line": 7
+    },
+    {
+      "qualified_name": "fixture.rival.shared",
+      "kind": "function",
+      "file": "src/rival/Rival.kt",
+      "line": 3
+    },
+    {
+      "qualified_name": "fixture.middle.Middle",
+      "kind": "class",
+      "file": "src/middle/Middle.kt",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture.api.Public",
+      "kind": "type",
+      "file": "src/api/Public.kt",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf",
+      "kind": "class",
+      "file": "src/leaf/Leaf.kt",
+      "line": 6
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.run",
+      "kind": "method",
+      "file": "src/leaf/Leaf.kt",
+      "line": 7
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.run.shared",
+      "kind": "function",
+      "file": "src/leaf/Leaf.kt",
+      "line": 8
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.local",
+      "kind": "method",
+      "file": "src/leaf/Leaf.kt",
+      "line": 12
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.cycleA",
+      "kind": "method",
+      "file": "src/leaf/Leaf.kt",
+      "line": 14
+    },
+    {
+      "qualified_name": "fixture.leaf.Leaf.cycleB",
+      "kind": "method",
+      "file": "src/leaf/Leaf.kt",
+      "line": 16
+    },
+    {
+      "qualified_name": "fixture.leaf.dynamic",
+      "kind": "function",
+      "file": "src/leaf/Leaf.kt",
+      "line": 19
+    },
+    {
+      "qualified_name": "fixture.malformed.intact",
+      "kind": "function",
+      "file": "src/malformed/Broken.kt",
+      "line": 3
+    }
+  ],
+  "imports": [
+    {
+      "src": "src/middle/Middle.kt",
+      "dst": "src/base/Base.kt",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/api/Public.kt",
+      "dst": "src/middle/Middle.kt",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf/Leaf.kt",
+      "dst": "src/api/Public.kt",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf/Leaf.kt",
+      "dst": "src/rival/Rival.kt",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.run.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.rival.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture.leaf.dynamic",
+      "dst": "callbacks[index]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "fixture.middle.Middle",
+      "dst": "fixture.base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture.leaf.Leaf",
+      "dst": "fixture.middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:src/base/Base.kt",
+      "direct": [
+        "file:src/middle/Middle.kt"
+      ],
+      "transitive": [
+        "file:src/api/Public.kt",
+        "file:src/leaf/Leaf.kt"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:src/rival/Rival.kt",
+      "direct": [
+        "file:src/leaf/Leaf.kt"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture.base.Base",
+      "direct": [
+        "symbol:fixture.middle.Middle",
+        "file:src/middle/Middle.kt"
+      ],
+      "transitive": [
+        "symbol:fixture.leaf.Leaf",
+        "file:src/api/Public.kt",
+        "file:src/leaf/Leaf.kt"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture.leaf.Leaf.cycleA",
+      "direct": [
+        "symbol:fixture.leaf.Leaf.cycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:fixture.leaf.Leaf.local",
+      "direct": [
+        "symbol:fixture.leaf.Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}
