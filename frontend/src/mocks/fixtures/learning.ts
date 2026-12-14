@@ -55,7 +55,7 @@ function quiz(stage: string): Schema<'QuizQuestion'>[] {
   return []
 }
 
-export function learningResponse(level: Schema<'Level'>): Schema<'LearningResponse'> {
+export function learningResponse(level: Schema<'Level'>, withAi = false): Schema<'LearningResponse'> {
   const stages: Schema<'Stage'>[] = STAGES.map(([key, title, objectives], i) => ({
     id: key,
     key,
@@ -91,7 +91,11 @@ export function learningResponse(level: Schema<'Level'>): Schema<'LearningRespon
         : key === 'entry_points'
           ? [{ id: 'exercise:entry_points:locate', kind: 'locate', prompt: 'Locate the function that builds the FastAPI app.', target: null, answer_format: 'node', deterministic_check: true, hint: 'It is called at import time.' }]
           : [],
-    quizzes: quiz(key),
+    quizzes: withAi && key === 'major_components' ? [...quiz(key), {
+      id: 'quiz:major_components:ai', origin: 'ai', question: 'Which class persists task records?',
+      options: [{ id: 'a', text: 'TaskService' }, { id: 'b', text: 'TaskCreate' }], multiple: false,
+      evidence: [citation('E1', 'backend/taskboard/services/tasks.py', 26, 34, null)],
+    }] : quiz(key),
     status: i === 0 ? 'completed' : i === 1 ? 'in_progress' : 'not_started',
     walkthrough_cached: { beginner: i === 0, technical: false },
   }))
@@ -101,14 +105,15 @@ export function learningResponse(level: Schema<'Level'>): Schema<'LearningRespon
     level,
     stages,
     completed_items: 1,
-    total_items: stages.length + 5,
-    ai_status: 'not_requested',
+    total_items: stages.reduce((total, stage) => total + 1 + stage.quizzes.length + stage.exercises.length, 0),
+    ai_status: withAi ? 'ready' : 'not_requested',
     ai_error: null,
   }
 }
 
 const ANSWERS: Record<string, string[]> = {
   'quiz:major_components:1': ['a'],
+  'quiz:major_components:ai': ['a'],
   'quiz:execution_paths:1': ['b'],
   'exercise:entry_points:locate': ['symbol:1'],
   'exercise:execution_paths:trace': ['symbol:3', 'symbol:8', 'symbol:10'],
@@ -117,7 +122,7 @@ const ANSWERS: Record<string, string[]> = {
 
 export function progressResponse(body: Schema<'ProgressRequest'>): Schema<'ProgressResponse'> {
   const expected = ANSWERS[body.item_id] ?? null
-  if (!body.answer) {
+  if (!body.answer || body.status === "completed") {
     return {
       item_id: body.item_id,
       kind: body.kind,
@@ -198,24 +203,28 @@ const QUESTIONS: Schema<'InterviewQuestion'>[] = [
 export function interviewResponse(
   category: Schema<'InterviewCategory'> | null,
   withAi: boolean,
+  ratings?: Map<string, number>,
 ): Schema<'InterviewResponse'> {
-  const questions = QUESTIONS.filter((q) => !category || q.category === category).map((q) =>
+  const rated = QUESTIONS.map((question) => ({ ...question, last_rating: ratings?.get(question.id) ?? question.last_rating }))
+  const questions = rated.filter((q) => !category || q.category === category).map((q) =>
     withAi && q.established ? { ...q, answer: { ...groundedAnswer, cached: true } } : q,
   )
+  const weakAreas = Array.from(new Set(rated.map((item) => item.category))).flatMap((group) => {
+    const items = rated.filter((item) => item.category === group && item.last_rating != null)
+    const average = items.reduce((total, item) => total + (item.last_rating ?? 0), 0) / (items.length || 1)
+    if (average > 3 || !items.length) return []
+    return [{
+      category: group, average_rating: average, ratings: items.length,
+      related_stages: [...new Set(items.flatMap((item) => item.related_stage ? [item.related_stage] : []))],
+      related_files: [...new Set(items.flatMap((item) => item.evidence.map((evidence) => evidence.path)))],
+    }]
+  })
   return {
     repo_id: REPO_ID,
     commit: SHORT_COMMIT,
     category,
     questions,
-    weak_areas: [
-      {
-        category: 'architecture',
-        average_rating: 2,
-        ratings: 1,
-        related_stages: ['major_components', 'execution_paths'],
-        related_files: ['backend/taskboard/api/routes.py', 'backend/taskboard/services/tasks.py'],
-      },
-    ],
+    weak_areas: weakAreas,
     ai_status: withAi ? 'ready' : 'not_requested',
     ai_error: null,
   }

@@ -9,11 +9,21 @@ export function searchResults(
   mode: Schema<'SearchMode'>,
   page: number,
   pageSize: number,
+  languages: string[] = [],
+  path: string | null = null,
 ): Schema<'SearchPage'> {
   const needle = q.toLowerCase()
   const hits: Schema<'SearchResult'>[] = []
+  const pathPattern = path ? new RegExp('^' + path.split(/(\*\*|\*|\?)/).map((part) => {
+    if (part === '**') return '.*'
+    if (part === '*') return '[^/]*'
+    if (part === '?') return '[^/]'
+    return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }).join('') + '$') : null
+  const files = FILES.filter((file) => (!languages.length || languages.includes(file.language ?? '')) && (!pathPattern || pathPattern.test(file.path)))
+  const fileIds = new Set(files.map((file) => file.id))
   if (mode === 'symbol') {
-    for (const s of SYMBOLS.filter((x) => x.qualifiedName.toLowerCase().includes(needle))) {
+    for (const s of SYMBOLS.filter((x) => fileIds.has(x.fileId) && x.qualifiedName.toLowerCase().includes(needle))) {
       hits.push({
         kind: 'symbol',
         path: fileById(s.fileId).path,
@@ -40,7 +50,7 @@ export function searchResults(
       })
     }
   } else {
-    for (const f of FILES) {
+    for (const f of files) {
       const lines = f.text?.split('\n') ?? []
       lines.forEach((line, i) => {
         const col = line.toLowerCase().indexOf(needle)

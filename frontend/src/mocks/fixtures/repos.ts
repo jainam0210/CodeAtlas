@@ -161,7 +161,7 @@ export const finishedJob = makeJob(7, REPO_ID, {
 })
 
 /** A complete event sequence for one full index job (streamed with delays by MSW). */
-export function jobEventSequence(jobId: number, repoId: string): JobEvent[] {
+export function jobEventSequence(jobId: number, repoId: string, kind: Schema<'RunKind'> = 'full', clone = true): JobEvent[] {
   const events: JobEvent[] = []
   const totals: Record<Schema<'JobPhase'>, number> = {
     clone: 1,
@@ -173,7 +173,8 @@ export function jobEventSequence(jobId: number, repoId: string): JobEvent[] {
     embed: 31,
     git: 48,
   }
-  for (const phase of PHASES) {
+  const phases = PHASES.filter((phase) => clone || phase !== 'clone')
+  for (const phase of phases) {
     const total = totals[phase]
     events.push({ type: 'phase', job_id: jobId, phase, progress: { phase, done: 0, total } })
     events.push({
@@ -197,6 +198,8 @@ export function jobEventSequence(jobId: number, repoId: string): JobEvent[] {
   events.push({
     type: 'done',
     job: makeJob(jobId, repoId, {
+      kind,
+      phases,
       status: 'succeeded',
       phase: null,
       progress: { phase: null, done: 48, total: 48 },
