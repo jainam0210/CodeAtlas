@@ -170,6 +170,36 @@ SPEC defines R by edges into changed files and by unresolved names. That set mis
 - **Decision:** `S101` (assert) is allowed in `codeatlas/resolve/`, where asserts only narrow the types of invariants the caller guarantees. Tests may use seeded `random` (`S311`) and literal hostile paths (`S108`).
 - **Fixtures:** `tests/fixtures/` is data. It is excluded from ruff and from pytest collection.
 
+## Integration round 1
+
+### Additive API fields from frontend requests
+- **`TreeNode.file_id`:** the index file id for `kind = "file"`, `null` for directories and symlinks. `file:<file_id>` is the graph and impact node id, so the Impact page sends it directly instead of looking the path up in a capped file graph.
+- **`LearningResponse.item_progress`:** a map from quiz or exercise id to `ItemProgress {kind, status, score, updated_at}`. Unanswered items are absent.
+- **Map, not a field on each item:** the request asked for progress "keyed by item ID". A map leaves `QuizQuestion` and `Exercise` unchanged, and the export payloads that embed them too.
+- **Phase 1 scope:** `codeatlas.learning.progress.item_progress` reads the map from `learning_progress`. `GET /learning` still answers 501 until Phase 2, which fills the field from that function.
+- **Output schemas:** as for every API model, fields with defaults are required in output schemas. TypeScript sees `file_id: number | null` and an always-present `item_progress`.
+
+### Terminal job state is one transaction
+- **Problem:** a finished run recorded `succeeded` (or `failed`) and then, in a separate commit, the repository's `ready` (or `error`) status and statistics. The job event stream polls the run row, so it could publish `done` while a refetch of the repository still showed `indexing` with an active job.
+- **Decision:** `app_store.finish_run` writes the repository row and the run row in one transaction, on both the success and failure paths. A reader that sees the terminal run status also sees the committed repository state.
+- **Test:** `tests/test_jobs.py`.
+
+### MSW and the real backend
+- **Decision:** the app never uses MSW against the real backend. MSW runs only in Vitest, `make dev-mock` and the Playwright `mock` project.
+- **Phase 2 endpoints:** endpoints that still answer 501 show the backend's detail as a neutral "Not available yet." notice, not an error.
+- **Why:** mocked AI, learning or overview data shown next to a real repository would be fake data in a shipped path (CLAUDE.md §3.2).
+- **Marking:** `frontend/src/mocks/phase2-operations.json` lists the operations whose real backend answers 501. Their handlers carry a `// Phase 2 mock (backend 501): <operationId>` comment. `tests/test_api_contract.py` and `handlers.test.ts` fail if the list, the markers and the backend stubs drift apart.
+- **Settings without providers:** `GET /providers` is Phase 2, so the settings form renders without provider data. In that case it saves only the search settings.
+- **Rejected:** falling back to MSW per endpoint in the real app.
+
+### End-to-end test against the real backend
+- **Projects:** Playwright has two projects:
+  - `mock`: the Vite dev server on MSW.
+  - `real-backend`: the built SPA served by the real FastAPI app.
+- **Real-backend server:** it uses the `dev_app` factory, so the test knows the session token. Each run gets a temporary `CODEATLAS_HOME`, and the test signs in through the same `/?token=` exchange that `codeatlas serve` prints.
+- **Fixture:** global setup copies `evals/fixtures/python` into a temporary directory and makes two commits there with the SPEC §5.2 sandbox flags. Git insights therefore have real history. The fixture is never executed.
+- **What it checks:** each Phase 1 page against the API response for the same request. Any API error fails the test, except a 501 from an operation in the Phase 2 list.
+
 ## Tooling
 
 ### Frontend toolchain
@@ -189,3 +219,4 @@ These deviate from the original plan:
 
 ### E2E in Phase 0
 - **Decision:** Playwright runs against the frontend dev server on MSW fixtures. A project that runs against `codeatlas serve` with fixture repositories is added once the backend works (Phase 2, SPEC §21.3).
+- **Update (integration round 1):** the `real-backend` project now exists (see "End-to-end test against the real backend").
