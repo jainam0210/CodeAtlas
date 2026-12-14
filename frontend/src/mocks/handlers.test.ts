@@ -69,6 +69,11 @@ function buildUrl(path: string, op: Operation): string {
 }
 
 async function grantConsent() {
+  await fetch(`${ORIGIN}/api/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ai: { provider: 'gemini' } }),
+  })
   await fetch(`${ORIGIN}/api/repos/${REPO}/consent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

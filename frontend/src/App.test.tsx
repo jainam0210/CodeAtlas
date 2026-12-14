@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HttpResponse, http } from 'msw'
+import { delay, HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import App from '@/App'
@@ -28,12 +28,23 @@ describe('Repository dashboard', () => {
   })
 
   it('shows the problem detail when the request fails', async () => {
-    server.use(http.get('*/api/repos', () => HttpResponse.json(
-      { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Missing or invalid session.', instance: null },
-      { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
-    )))
+    const user = userEvent.setup()
+    server.use(http.get('*/api/repos', async () => {
+      await delay(100)
+      return HttpResponse.json(
+        { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Missing or invalid session.', instance: null },
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+      )
+    }))
     renderApp()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Missing or invalid session.')
+    const repositories = within(screen.getByRole('region', { name: 'Your repositories' }))
+    expect(repositories.getByRole('status')).toHaveTextContent('Loading…')
+    expect(await repositories.findByRole('alert')).toHaveTextContent('Missing or invalid session.')
+    const notifications = within(screen.getByLabelText(/Request notifications/))
+    expect(await notifications.findByText('Missing or invalid session.')).toBeVisible()
+    await user.hover(notifications.getByRole('dialog'))
+    await user.click(notifications.getByRole('button', { name: 'Dismiss notification' }))
+    expect(repositories.getByRole('alert')).toHaveTextContent('Missing or invalid session.')
   })
 
   it('renders an empty state', async () => {
@@ -94,6 +105,39 @@ describe('Workspace', () => {
     await user.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
   })
+
+  it('jumps with G then a page shortcut, ignores typing, and closes the context panel with Escape', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/#/repos/taskboard-3f9a1c2e/overview')
+    renderApp()
+    await screen.findByRole('heading', { name: 'taskboard' })
+    await user.keyboard('gf')
+    const input = await screen.findByRole('textbox', { name: 'Search repository' })
+    await user.type(input, 'go')
+    expect(input).toHaveValue('go')
+    expect(screen.getByRole('heading', { name: 'Search' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Toggle context panel' }))
+    expect(screen.getByRole('complementary', { name: 'File outline' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: 'File outline' })).not.toBeInTheDocument()
+  })
+
+  it('uses None when the AI provider is unset and saves the nullable provider value', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/#/settings')
+    renderApp()
+    const provider = await screen.findByRole('combobox', { name: 'Active provider' })
+    expect(provider).toHaveDisplayValue('None')
+    expect(screen.queryByRole('textbox', { name: 'Answer model' })).not.toBeInTheDocument()
+    await user.selectOptions(provider, 'mock')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    expect(await screen.findByText('Settings saved')).toBeVisible()
+    await user.selectOptions(provider, '')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    expect(await screen.findByText('Settings saved')).toBeVisible()
+    const response = await fetch('http://127.0.0.1:8765/api/settings')
+    expect(await response.json()).toMatchObject({ ai: { provider: null } })
+  })
 })
 
 describe('Additive API fields', () => {
@@ -144,7 +188,9 @@ describe('Endpoints that the backend has not implemented yet', () => {
     expect(await screen.findByText('get_overview is not implemented yet (planned for Phase 2).')).toBeInTheDocument()
     expect(screen.getByText('Not available yet.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Request failed')).not.toBeInTheDocument()
     expect(screen.getByText('Files indexed')).toBeInTheDocument()
+    expect(await screen.findByRole('rowheader', { name: 'python' })).toBeVisible()
   })
 
   it('keeps search settings editable when provider information is not available', async () => {

@@ -67,3 +67,30 @@ progress POST. The backend can supply status and score from its existing
 - Export uses the endpoint's Markdown or JSON body. The mock response is sample
   data. The backend is responsible for actual exported facts, repository
   metadata, and retained citation locations.
+
+## 2026-12-14 · Deterministic repository overview
+
+The complete `GET /repos/{id}/overview` operation currently returns 501, even
+when `ai` is omitted or false. The frontend shows real stats and language
+support from the repository detail and languages endpoints in the meantime.
+The overview facts and optional interpretation use the existing typed
+endpoint. When the backend implements it, return deterministic facts without
+requiring a provider or consent.
+
+## 2026-12-14 · Disable a configured AI provider
+
+`Settings.ai.provider` is nullable and the UI serializes “None” as
+`{"ai":{"provider":null}}`. The current Settings write path drops explicit nulls.
+Once provider management is enabled, preserve explicit null for this field
+so that it disables the provider. An omitted field should preserve the current
+provider. Settings saves only search preferences while `GET /providers`
+returns 501, as agreed in integration round 1.
+
+## 2026-12-14 · Architecture graph focus and grouping (Step 3A)
+
+The current architecture graph request sends the documented `focus` when a
+subsystem is selected. The server currently renders the repository-wide
+graph and returns `focus: null`. The grouping control sends `group_depth`
+to `/architecture` only. The frontend constructs the `/graph` scope as one
+typed request object and can pass the new optional grouping field there
+when the backend contract is regenerated.

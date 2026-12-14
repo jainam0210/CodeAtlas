@@ -33,17 +33,17 @@ export function SearchPage({ repo, open, inspect }: { repo: RepoDetail; open: Op
   const [path, setPath] = useState('')
   const [request, setRequest] = useState({ q: '', lang: '', path: '', page: 1 })
   const results = useQuery({
-    queryKey: ['data', id, 'search', mode, request],
+    queryKey: ['data', id, 'search', preferredMode, request],
     enabled: !!request.q,
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/search', { params: { path: repoParams(id), query: { q: request.q, mode, lang: request.lang ? [request.lang] : undefined, path: request.path || undefined, page: request.page, page_size: 20 } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/search', { params: { path: repoParams(id), query: { q: request.q, mode: preferredMode, lang: request.lang ? [request.lang] : undefined, path: request.path || undefined, page: request.page, page_size: 20 } }, signal })),
   })
   return <Pane>
     <PageTitle title="Search" detail="Find indexed code, identifiers, and related implementations." />
     <div className="segmented" aria-label="Search mode">{searchModes.map(([value, label]) => <button key={value} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => { setMode(value); setRequest({ ...request, page: 1 }) }}>{label}</button>)}</div>
     {mode !== 'keyword' && mode !== 'symbol' && !repo.capabilities.semantic_search && <Notice>{repo.capabilities.semantic_reason ?? 'Semantic search is unavailable for this index.'}</Notice>}
     <form className="flow" onSubmit={(event) => { event.preventDefault(); setRequest({ q: input.trim(), lang, path: path.trim(), page: 1 }) }}>
-      <div className="search-form"><label className="field-with-icon"><SearchIcon size={18} /><input aria-label="Search repository" placeholder={mode === 'symbol' ? 'Search for a symbol…' : 'Search the repository…'} value={input} onChange={(event) => setInput(event.target.value)} required /></label><button className="btn primary">Search <ArrowRight size={15} /></button></div>
-      <div className="filter-row"><label>Language<select value={lang} onChange={(event) => setLang(event.target.value)}><option value="">All languages</option>{repo.stats?.languages.map((item) => <option key={item.language}>{item.language}</option>)}</select></label><label>Path glob<input value={path} onChange={(event) => setPath(event.target.value)} placeholder="e.g. backend/**" /></label></div>
+      <div className="search-form"><label className="field-with-icon"><SearchIcon size={18} /><input aria-label="Search repository" placeholder={mode === 'symbol' ? 'Search for a symbol…' : 'Search the repository…'} value={input} onChange={(event) => setInput(event.target.value)} maxLength={500} required /></label><button className="btn primary">Search <ArrowRight size={15} /></button></div>
+      <div className="filter-row"><label>Language<select value={lang} onChange={(event) => setLang(event.target.value)}><option value="">All languages</option>{repo.stats?.languages.map((item) => <option key={item.language}>{item.language}</option>)}</select></label><label>Path glob<input value={path} onChange={(event) => setPath(event.target.value)} maxLength={4096} placeholder="e.g. backend/**" /></label></div>
     </form>
     {request.q ? <QueryState query={results}>{results.data && <>
       {results.data.notice && <Notice>{results.data.notice}</Notice>}
@@ -52,7 +52,7 @@ export function SearchPage({ repo, open, inspect }: { repo: RepoDetail; open: Op
       <div className="flow">{results.data.items.map((item, index) => <article className="result-card" key={index}>
         <div className="result-head"><FileLink path={item.path} start={item.start_line ?? undefined} end={item.end_line ?? undefined} open={open} /><span className="pill">{item.language}</span></div>
         {item.symbol && <SymbolLink symbol={item.symbol} inspect={inspect} />}
-        <Snippet item={item} />
+        {item.snippet != null && <Snippet item={item} />}
         <details><summary>Ranking signals</summary><div className="actions">{Object.entries(item.signals).filter(([, value]) => value != null).map(([signal, value]) => <span className="pill" key={signal}>{words(signal)} {typeof value === 'number' ? Number(value.toPrecision(4)) : value}</span>)}</div></details>
       </article>)}</div>
       {results.data.total > results.data.page_size && <div className="actions"><button className="btn" disabled={request.page === 1} onClick={() => setRequest({ ...request, page: request.page - 1 })}>Previous</button><span className="muted">Page {request.page}</span><button className="btn" disabled={request.page * results.data.page_size >= results.data.total} onClick={() => setRequest({ ...request, page: request.page + 1 })}>Next</button></div>}

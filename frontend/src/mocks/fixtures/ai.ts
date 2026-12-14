@@ -102,8 +102,8 @@ function tokensOf(c: Schema<'Citation'>): number {
 }
 
 /** Streamed sequence for POST /ask. Questions mentioning "rate limit" get no evidence. */
-export function askEvents(question: string): AskEvent[] {
-  const answer = /rate.?limit/i.test(question) ? insufficientAnswer : groundedAnswer
+export function askEvents(question: string, provider: Schema<'ProviderName'>, model: string): AskEvent[] {
+  const answer = { ...(/rate.?limit/i.test(question) ? insufficientAnswer : groundedAnswer), provider, model }
   const context: AskEvent = {
     type: 'context',
     question_kind: 'symbol',

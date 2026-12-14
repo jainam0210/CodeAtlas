@@ -5,7 +5,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 
 import { api, unwrap } from '@/api/client'
 import type { Schema } from '@/api/types'
-import { Answer, Confidence, FileLink, Notice, Pending, QueryState, Section, SymbolLink } from './ui'
+import { Answer, Confidence, FileLink, Notice, Pending, QueryState, RequestError, Section, SymbolLink } from './ui'
 import { basename, repoParams } from './common'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
 import { fileQuery } from './queries'
@@ -81,7 +81,7 @@ export function SourceContext({ id, location, view, inspect, open, consent }: { 
     <p className="muted">Generate a cited explanation of this file.</p>
     <div className="actions"><label>Level <select value={level} onChange={(event) => setLevel(event.target.value as Schema<'Level'>)}><option value="beginner">Beginner</option><option value="technical">Technical</option></select></label><button className="btn primary" disabled={!consent || explanation.isPending} onClick={() => explanation.mutate()}><Sparkles size={15} />{explanation.isPending ? 'Explaining…' : 'Explain'}</button></div>
     {!consent && <Notice>Enable AI consent in repository Settings.</Notice>}
-    {explanation.error && <Notice error>{explanation.error.message}</Notice>}
+    {explanation.error && <RequestError error={explanation.error} />}
     {explanation.data && (explanation.data.answer ? <Answer answer={explanation.data.answer} open={open} /> : <Notice>{explanation.data.ai_error ?? explanation.data.ai_status.replaceAll('_', ' ')}</Notice>)}
   </div>
   return <QueryState query={file}><p className="mono muted">{basename(location.path)}</p>{file.data?.outline.length ? <Outline symbols={file.data.outline} inspect={inspect} /> : <p className="muted">No symbols are indexed for this file.</p>}</QueryState>

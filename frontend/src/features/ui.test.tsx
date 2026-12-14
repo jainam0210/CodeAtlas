@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { Citations, Markdown } from './ui'
 import { graphResponse, impactResponse } from '@/mocks/fixtures/graph'
-import { impactGraph, limitGraph } from './graph-data'
+import { capGraph, CAP, impactGraph, limitGraph, MAX_GRAPH_ELEMENTS } from './graph-data'
 
 describe('untrusted text and citations', () => {
   it('disables raw HTML, images, and non-HTTP links', () => {
@@ -45,5 +45,23 @@ describe('graph views', () => {
     expect(selected?.has('file:3')).toBe(true)
     expect(graph.edges.filter((edge) => selected?.has(edge.id))).toMatchObject([{ source: 'file:3', target: 'file:4', confidence: 'confirmed' }])
     expect(impactResponse('file:8', 5).direct).toEqual([])
+  })
+
+  it('caps a dense graph before layout and keeps selected impact paths inside the cap', () => {
+    const impact = impactGraph(impactResponse('file:4', 5))
+    const [first, second] = impact.nodes
+    const sampleEdge = impact.edges[0]!
+    const nodes = Array.from({ length: CAP + 10 }, (_, index) => ({ ...first!, id: `file:${index}` }))
+    nodes.push({ ...second!, id: 'file:9000' })
+    const edges = Array.from({ length: MAX_GRAPH_ELEMENTS + 100 }, (_, index) => ({ ...sampleEdge, id: `edge:${index}`, source: 'file:0', target: 'file:1' }))
+    edges.push({ ...sampleEdge, id: 'selected-edge', source: 'file:9000', target: 'file:1' })
+    edges.push({ ...sampleEdge, id: 'orphan-edge', source: 'file:9001', target: 'file:1' })
+    const visible = capGraph(nodes, edges, new Set(['file:9000', 'file:1', 'selected-edge', 'orphan-edge']))
+    expect(visible.capped).toBe(true)
+    expect(visible.nodes.length).toBe(CAP)
+    expect(visible.nodes.length + visible.edges.length).toBe(MAX_GRAPH_ELEMENTS)
+    expect(visible.edges.some((edge) => edge.id === 'selected-edge')).toBe(true)
+    const ids = new Set(visible.nodes.map((node) => node.id))
+    expect(visible.edges.every((edge) => ids.has(edge.source) && ids.has(edge.target))).toBe(true)
   })
 })

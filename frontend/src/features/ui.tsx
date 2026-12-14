@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 
 import type { Citation, GroundedAnswer, Schema } from '@/api/types'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
 import { notImplemented, words } from './common'
 import { confidences } from './graph-data'
@@ -16,16 +17,26 @@ export function Pending({ label = 'Loading…' }: { label?: string }) {
   return <output className="pending"><LoaderCircle size={16} className="spin" /> {label}</output>
 }
 
+export function LoadingSkeleton({ label = 'Loading…' }: { label?: string }) {
+  return <div className="loading-skeleton">
+    <output className="sr-only">{label}</output>
+    <div aria-hidden="true"><Skeleton /><Skeleton /><Skeleton /></div>
+  </div>
+}
+
 /** A 501 is an announced gap, not a failure: show it as a neutral, labelled notice. */
 export function Unavailable({ detail }: { detail: string }) {
   return <Notice><strong>Not available yet.</strong> {detail}</Notice>
 }
 
+export function RequestError({ error }: { error: Error }) {
+  const detail = notImplemented(error)
+  return detail ? <Unavailable detail={detail} /> : <Notice error>{error.message}</Notice>
+}
+
 export function QueryState({ query, children }: { query: { isPending: boolean; error: Error | null }; children: ReactNode }) {
-  if (query.isPending) return <Pending />
-  const pending = notImplemented(query.error)
-  if (pending) return <Unavailable detail={pending} />
-  if (query.error) return <Notice error>{query.error.message}</Notice>
+  if (query.isPending) return <LoadingSkeleton />
+  if (query.error) return <RequestError error={query.error} />
   return children
 }
 
@@ -101,8 +112,9 @@ export function Answer({ answer, open, follow }: { answer: GroundedAnswer; open:
 }
 
 export function LanguageMatrix({ languages }: { languages: Schema<'LanguageSupport'>[] }) {
+  if (languages.length === 0) return <p className="muted">No matching languages in the support matrix.</p>
   return <div className="table-scroll"><table><thead><tr><th>Language</th><th>Tier</th><th>Symbols</th><th>Imports</th><th>Calls</th><th>Inheritance</th><th>Endpoints</th><th>Semantic search</th></tr></thead><tbody>
-    {languages.map(({ language, tier, features, notes }) => <tr key={language} title={notes.join(" · ") || undefined}><th>{language}</th><td><span className="pill">{tier}</span></td><td>{features.symbols}</td><td>{features.imports}</td><td>{features.calls}</td><td>{features.inheritance}</td><td>{features.endpoints}</td><td>{features.semantic_search}</td></tr>)}
+    {languages.map(({ language, tier, features, notes }) => <tr key={language} title={notes.join(" · ") || undefined}><th scope="row">{language}</th><td><span className="pill">{tier}</span></td><td>{features.symbols}</td><td>{features.imports}</td><td>{features.calls}</td><td>{features.inheritance}</td><td>{features.endpoints}</td><td>{features.semantic_search}</td></tr>)}
   </tbody></table></div>
 }
 

@@ -4,7 +4,7 @@ import { REPO_ID } from './base'
 
 export const settings: Schema<'Settings'> = {
   ai: {
-    provider: 'gemini',
+    provider: null,
     models: {
       gemini: { answer: 'gemini-2.5-flash', fast: 'gemini-2.5-flash-lite' },
       groq: { answer: 'llama-3.3-70b-versatile', fast: 'llama-3.1-8b-instant' },
@@ -45,6 +45,7 @@ export function applySettingsUpdate(
   return {
     ai: {
       ...pick(current.ai, update.ai),
+      provider: update.ai?.provider === undefined ? current.ai.provider : update.ai.provider,
       models: pick(current.ai.models, models),
     },
     embeddings: pick(current.embeddings, update.embeddings),
@@ -95,7 +96,7 @@ export const providers: Schema<'ProvidersResponse'> = {
     },
     { name: 'gemini', available: true, models: ['gemini-embedding-2'], external: true },
   ],
-  active_provider: 'gemini',
+  active_provider: null,
 }
 
 type Support = Schema<'FeatureSupport'>

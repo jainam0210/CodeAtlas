@@ -115,6 +115,12 @@ function repoOr404(repoId: string) {
   return detail ?? problem(404, `Repository '${repoId}' was not found.`, 'repo-not-found')
 }
 
+function aiStatus(repo: Schema<'RepoDetail'>, requested: boolean): Schema<'AiStatus'> {
+  if (!requested) return 'not_requested'
+  if (!repo.ai_consent) return 'no_consent'
+  return state.settings.ai.provider ? 'ready' : 'no_provider'
+}
+
 function sse(events: (JobEvent | AskEvent)[], onEvent?: (event: JobEvent | AskEvent) => void): HttpResponse<ReadableStream> {
   const encoder = new TextEncoder()
   const iterator = events.values()
@@ -460,13 +466,17 @@ export const handlers = [
       return problem(403, 'AI consent has not been granted for this repository.', 'ai-consent-required')
     }
     const body = (await request.json()) as Schema<'AskRequest'>
-    return sse(askEvents(body.question))
+    const provider = state.settings.ai.provider
+    if (!provider) return problem(503, 'Choose an AI provider in Settings.', 'ai-provider-required')
+    if (!body.question?.trim() || body.question.length > 4000) return problem(422, 'Question must contain between 1 and 4,000 characters.', 'validation')
+    return sse(askEvents(body.question, provider, state.settings.ai.models[provider].answer))
   }),
 
   http.post(`${API}/repos/:repo_id/consent`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'ConsentRequest'>
+    if (body.granted && !body.provider) return problem(422, 'Provider is required when granting consent.', 'validation')
     detail.ai_consent = body.granted
     return HttpResponse.json({ ...consentResponse(body), repo_id: detail.id })
   }),
@@ -476,10 +486,11 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'ExplainRequest'>
-    if (!detail.ai_consent) {
+    const status = aiStatus(detail, true)
+    if (status !== 'ready') {
       return HttpResponse.json({
         ...explainResponse(body),
-        ai_status: 'no_consent',
+        ai_status: status,
         answer: null,
       } satisfies Schema<'ExplainResponse'>)
     }
@@ -524,9 +535,8 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const ai = new URL(request.url).searchParams.get('ai') === 'true'
-    const body = overviewResponse(ai && detail.ai_consent)
-    if (ai && !detail.ai_consent) body.ai_status = 'no_consent'
-    return HttpResponse.json({ ...body, repo_id: detail.id })
+    const status = aiStatus(detail, ai)
+    return HttpResponse.json({ ...overviewResponse(status === 'ready'), repo_id: detail.id, ai_status: status })
   }),
 
   http.get(`${API}/repos/:repo_id/architecture`, ({ params, request }) => {
@@ -534,9 +544,9 @@ export const handlers = [
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
     const ai = url.searchParams.get('ai') === 'true'
-    const body = architectureResponse(ai && detail.ai_consent)
-    if (ai && !detail.ai_consent) body.ai_status = 'no_consent'
-    return HttpResponse.json({ ...body, repo_id: detail.id, group_depth: intParam(url, 'group_depth', body.group_depth) })
+    const status = aiStatus(detail, ai)
+    const body = architectureResponse(status === 'ready')
+    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: status, group_depth: intParam(url, 'group_depth', body.group_depth) })
   }),
 
   ...(
@@ -564,7 +574,8 @@ export const handlers = [
     const url = new URL(request.url)
     const level = (url.searchParams.get('level') ?? 'beginner') as Schema<'Level'>
     const wantsAi = url.searchParams.get('ai') === 'true'
-    const result = learningResponse(level, wantsAi && detail.ai_consent)
+    const status = aiStatus(detail, wantsAi)
+    const result = learningResponse(level, status === 'ready')
     const progress = state.progress.get(detail.id)
     const stages = result.stages.map((stage) => ({ ...stage, status: progress?.get(stage.id)?.status ?? stage.status }))
     const completed = stages.filter((stage) => stage.status === 'completed').length +
@@ -575,7 +586,7 @@ export const handlers = [
         itemProgress[entry.item_id] = { kind: entry.kind, status: entry.status, score: entry.score, updated_at: entry.updated_at }
       }
     }
-    return HttpResponse.json({ ...result, repo_id: detail.id, stages, completed_items: completed, item_progress: itemProgress, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : result.ai_status })
+    return HttpResponse.json({ ...result, repo_id: detail.id, stages, completed_items: completed, item_progress: itemProgress, ai_status: status })
   }),
 
   http.post(`${API}/repos/:repo_id/learning/progress`, async ({ params, request }) => {
@@ -594,8 +605,9 @@ export const handlers = [
     const url = new URL(request.url)
     const category = url.searchParams.get('category') as Schema<'InterviewCategory'> | null
     const wantsAi = url.searchParams.get('ai') === 'true'
-    const body = interviewResponse(category, wantsAi && detail.ai_consent, state.ratings.get(detail.id))
-    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : body.ai_status })
+    const status = aiStatus(detail, wantsAi)
+    const body = interviewResponse(category, status === 'ready', state.ratings.get(detail.id))
+    return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: status })
   }),
 
   http.post(`${API}/repos/:repo_id/interview/rating`, async ({ params, request }) => {
@@ -615,6 +627,7 @@ export const handlers = [
     if (!detail.ai_consent) {
       return problem(403, 'AI consent has not been granted for this repository.', 'ai-consent-required')
     }
+    if (!state.settings.ai.provider) return problem(503, 'Choose an AI provider in Settings.', 'ai-provider-required')
     return HttpResponse.json(gradeResponse((await request.json()) as Schema<'GradeRequest'>))
   }),
 
@@ -624,13 +637,18 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const url = new URL(request.url)
-    const kind = (url.searchParams.get('kind') ?? 'overview') as ExportEnvelope['kind']
+    const kind = url.searchParams.get('kind') as ExportEnvelope['kind'] | null
     const format = url.searchParams.get('format') ?? 'md'
-    const filename = `${detail.name}-${kind}.${format}`
+    if (!kind || !['overview', 'architecture', 'dependencies', 'learning', 'interview', 'saved_answers', 'normalized'].includes(kind) ||
+      !['md', 'json'].includes(format) || (kind === 'normalized' && format === 'md')) {
+      return problem(422, 'Choose a supported export kind and format.', 'validation')
+    }
+    const filename = `${detail.id}-${kind}.${format}`
     const headers = { 'Content-Disposition': `attachment; filename="${filename}"` }
+    const body = exportJson(kind, detail, state.saved.get(detail.id) ?? [], state.ratings.get(detail.id))
     return format === 'json'
-      ? HttpResponse.json(exportJson(kind), { headers })
-      : HttpResponse.text(exportMarkdown(kind), { headers: { ...headers, 'Content-Type': 'text/markdown' } })
+      ? HttpResponse.json(body, { headers })
+      : HttpResponse.text(exportMarkdown(body), { headers: { ...headers, 'Content-Type': 'text/markdown' } })
   }),
 
   // Settings & meta ------------------------------------------------------------------------

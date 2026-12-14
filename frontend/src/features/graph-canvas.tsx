@@ -3,7 +3,7 @@ import type { Core, ElementDefinition } from 'cytoscape'
 import dagre from 'cytoscape-dagre'
 import fcose from 'cytoscape-fcose'
 import { Download, Maximize2, Minus, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { download } from './common'
 import type { Edge, GraphCanvasProps, Node } from './graph-data'
@@ -11,6 +11,38 @@ import { Confidence, Legend } from './ui'
 
 cytoscape.use(fcose)
 cytoscape.use(dagre)
+
+const BROWSE_PAGE_SIZE = 40
+
+function BrowseGraph({ nodes, edges, term, select, expand, center }: Omit<GraphCanvasProps, 'layout'> & { center: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [pagination, setPagination] = useState({ term, page: 0 })
+  const nodesById = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
+  const query = term?.trim().toLowerCase()
+  const matches = (node?: Node) => !query || !!node && [node.label, node.path].some((value) => value?.toLowerCase().includes(query))
+  const matchingNodes = open ? nodes.filter(matches) : []
+  const matchingEdges = open && select ? edges.filter((edge) => matches(nodesById.get(edge.source)) || matches(nodesById.get(edge.target))) : []
+  const pages = Math.ceil((matchingNodes.length + matchingEdges.length) / BROWSE_PAGE_SIZE)
+  const page = pagination.term === term ? Math.min(pagination.page, Math.max(0, pages - 1)) : 0
+  const start = page * BROWSE_PAGE_SIZE
+  const end = start + BROWSE_PAGE_SIZE
+  return <details className="graph-node-list" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Browse nodes and edges</summary>
+    {open && <>
+      {pages === 0 && <p className="muted">No nodes or relationships match this search.</p>}
+      <ul className="rows">{matchingNodes.slice(start, end).map((node) => <li key={node.id}>
+        <button className="text-link mono" onClick={() => { select?.({ node }); center(node.id) }}>{node.label}</button>
+        {expand && <button className="btn" aria-label={`Expand ${node.label}`} onClick={() => expand(node.id)}>Expand</button>}
+      </li>)}</ul>
+      {select && end > matchingNodes.length && <ul className="rows">{matchingEdges.slice(Math.max(0, start - matchingNodes.length), end - matchingNodes.length).map((edge) => {
+        const source = nodesById.get(edge.source)
+        const target = nodesById.get(edge.target)
+        return <li key={edge.id}><button className="text-link mono" onClick={() => select({ edge, source, target })}>{source?.label ?? edge.source} → {target?.label ?? edge.target}</button><Confidence value={edge.confidence} /></li>
+      })}</ul>}
+      {pages > 1 && <div className="actions"><button className="btn" disabled={page === 0} onClick={() => setPagination({ page: page - 1, term })}>Previous graph items</button><span className="muted">Page {page + 1} of {pages}</span><button className="btn" disabled={page === pages - 1} onClick={() => setPagination({ page: page + 1, term })}>Next graph items</button></div>}
+    </>}
+  </details>
+}
 
 export default function GraphCanvas({ nodes, edges, layout, term, highlighted, select, expand }: GraphCanvasProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -30,8 +62,9 @@ export default function GraphCanvas({ nodes, edges, layout, term, highlighted, s
     if (!host.current) return
     const surface = host.current
     const token = (name: string) => getComputedStyle(surface).getPropertyValue(name).trim()
+    const dense = edges.length > 750
     const graph = cytoscape({
-      container: surface, elements, minZoom: 0.18, maxZoom: 3,
+      container: surface, elements, minZoom: 0.18, maxZoom: 3, hideEdgesOnViewport: dense,
       style: [
         { selector: 'node', style: {
           shape: 'roundrectangle', width: 126, height: 34, label: 'data(label)', 'font-size': 10, 'font-family': 'monospace',
@@ -56,7 +89,10 @@ export default function GraphCanvas({ nodes, edges, layout, term, highlighted, s
     cy.current = graph
     if (elements.length) {
       graph.layout(layout === 'fcose'
-        ? { name: 'fcose', animate: false, padding: 34, idealEdgeLength: 125, nodeSeparation: 90 } as cytoscape.LayoutOptions
+        ? {
+          name: 'fcose', animate: false, padding: 34, idealEdgeLength: 125, nodeSeparation: 90,
+          ...(dense ? { numIter: 750, spacingFactor: 2, nodeRepulsion: 10_000, edgeElasticity: 0.08 } : {}),
+        } as cytoscape.LayoutOptions
         : { name: 'dagre', animate: false, padding: 34, rankDir: 'LR', nodeSep: 32, rankSep: 75 } as cytoscape.LayoutOptions).run()
     }
     graph.on('tap', 'node', (event) => handlers.current.select?.({ node: event.target.data() as Node }))
@@ -79,7 +115,7 @@ export default function GraphCanvas({ nodes, edges, layout, term, highlighted, s
     })
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => { observer.disconnect(); themeObserver.disconnect(); graph.destroy(); cy.current = null }
-  }, [elements, layout])
+  }, [elements, edges.length, layout])
 
   useEffect(() => {
     const graph = cy.current
@@ -120,13 +156,14 @@ export default function GraphCanvas({ nodes, edges, layout, term, highlighted, s
       <div className="graph-count mono">{nodes.length} nodes · {edges.length} edges</div>
     </div>
     <div className="graph-foot"><Legend />{expand && <span>Double-click a node to expand its neighbourhood</span>}</div>
-    {(select || expand) && nodes.length > 0 && <details className="graph-node-list"><summary>Browse nodes and edges</summary><ul className="rows">{nodes.filter((node) => !term || [node.label, node.path].some((value) => value?.toLowerCase().includes(term.trim().toLowerCase()))).map((node) => <li key={node.id}><button className="text-link mono" onClick={() => { select?.({ node }); const item = cy.current?.getElementById(node.id); if (item) { cy.current?.elements().unselect(); item.select(); cy.current?.center(item) } }}>{node.label}</button>{expand && <button className="btn" onClick={() => expand(node.id)}>Expand</button>}</li>)}</ul>
-      {select && edges.length > 0 && <ul className="rows">{edges.map((edge) => {
-        const source = nodes.find((node) => node.id === edge.source)
-        const target = nodes.find((node) => node.id === edge.target)
-        return <li key={edge.id}><button className="text-link mono" onClick={() => select({ edge, source, target })}>{source?.label ?? edge.source} → {target?.label ?? edge.target}</button><Confidence value={edge.confidence} /></li>
-      })}</ul>}
-    </details>}
+    {(select || expand) && nodes.length > 0 && <BrowseGraph nodes={nodes} edges={edges} term={term} select={select} expand={expand} center={(id) => {
+      const graph = cy.current
+      if (!graph) return
+      const item = graph.getElementById(id)
+      graph.elements(':selected').unselect()
+      item.select()
+      graph.center(item)
+    }} />}
   </div>
 }
 
