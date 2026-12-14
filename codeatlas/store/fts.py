@@ -63,9 +63,10 @@ class KeywordHit:
     bm25: float | None
     rank: int
     score: float
+    chunk_id: int | None = None
 
 
-def _filters(
+def sql_filters(
     langs: Sequence[str] | None, path_glob: str | None, exclude_secrets: bool
 ) -> tuple[str, list[object]]:
     clauses: list[str] = []
@@ -81,7 +82,7 @@ def _filters(
     return (" AND " + " AND ".join(clauses)) if clauses else "", args
 
 
-def _snippet(text: str, start_line: int, words: list[str]) -> tuple[str, int, list[Highlight]]:
+def make_snippet(text: str, start_line: int, words: list[str]) -> tuple[str, int, list[Highlight]]:
     lines = text.split("\n")
     lowered = [ln.lower() for ln in lines]
     first = next((i for i, ln in enumerate(lowered) if any(w in ln for w in words)), 0)
@@ -113,7 +114,7 @@ def keyword_search(
     words = query_terms(q)
     if not words:
         return [], 0
-    where, args = _filters(langs, path_glob, exclude_secrets)
+    where, args = sql_filters(langs, path_glob, exclude_secrets)
 
     path_words = [m.group(0).lower() for m in _WORD.finditer(q)]
     files: list[KeywordHit] = []
@@ -150,8 +151,8 @@ def keyword_search(
     ]
     rows.sort(key=lambda r: (-sum(1 for rx in exact if rx.search(r[5])), r[7], r[1], r[3]))
     chunks: list[KeywordHit] = []
-    for i, (_cid, path, language, start, end, text, sym_id, score) in enumerate(rows, 1):
-        snippet, snippet_start, highlights = _snippet(text, start, words)
+    for i, (cid, path, language, start, end, text, sym_id, score) in enumerate(rows, 1):
+        snippet, snippet_start, highlights = make_snippet(text, start, words)
         chunks.append(
             KeywordHit(
                 "chunk",
@@ -166,6 +167,7 @@ def keyword_search(
                 float(score),
                 i,
                 -float(score),
+                cid,
             )
         )
     for f in files:  # a path match ranks with the best chunk

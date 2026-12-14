@@ -6,8 +6,9 @@ import os
 import shutil
 import sqlite3
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import Any
 
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo.runner import SANDBOX_FLAGS
@@ -139,3 +140,48 @@ def edge_set(conn: sqlite3.Connection, types: Iterable[str] | None = None) -> se
         (str(e["type"]), str(e["src"]), str(e["dst"]), str(e["confidence"]))
         for e in edges(conn, types)
     }
+
+
+class HashEmbedder:
+    """Test-only embedder: a deterministic bag of split identifiers hashed into 256 buckets.
+
+    Stands in for fastembed in tests so no model is downloaded (CLAUDE.md §3: fixtures and
+    test doubles only). Texts sharing identifiers get similar vectors, which is enough to
+    exercise caching, ranking and fusion.
+    """
+
+    external = False
+
+    def __init__(self, model_id: str = "test-hash-256", dim: int = 256) -> None:
+        self._model_id = model_id
+        self.dim = dim
+        self.calls: list[int] = []  # batch sizes, to assert what was (not) re-embedded
+
+    @property
+    def model_id(self) -> str:
+        return self._model_id
+
+    def _vector(self, text: str) -> Any:
+        import hashlib
+        import re
+
+        import numpy as np
+
+        from codeatlas.indexing.chunking import split_identifier
+
+        vec = np.zeros(self.dim, dtype=np.float32)
+        for word in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text):
+            for part in {word.lower(), *split_identifier(word)}:
+                digest = hashlib.blake2b(part.encode(), digest_size=4).digest()
+                vec[int.from_bytes(digest, "little") % self.dim] += 1.0
+        norm = float(np.linalg.norm(vec))
+        return vec / norm if norm else vec
+
+    def embed_documents(self, texts: Sequence[str]) -> Any:
+        import numpy as np
+
+        self.calls.append(len(texts))
+        return np.vstack([self._vector(t) for t in texts]).astype(np.float32)
+
+    def embed_query(self, text: str) -> Any:
+        return self._vector(text)

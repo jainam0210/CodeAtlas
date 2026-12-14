@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from codeatlas.graph.model import GRAPHS
 from codeatlas.indexing.jobs import register_repo
 from codeatlas.ingest.sources import Route, SourceRejectedError
+from codeatlas.search.semantic import SemanticStatus, semantic_status
 from codeatlas.server.models.common import Problem
 from codeatlas.server.models.events import JobEvent
 from codeatlas.server.models.repos import (
@@ -39,6 +40,7 @@ from codeatlas.server.services import (
     services,
 )
 from codeatlas.store import app_store
+from codeatlas.store.index_store import open_index
 
 SSE_POLL_S = 0.25
 
@@ -107,6 +109,7 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
         active = app_store.active_run(conn, repo.id)
     stats = repo.stats or {}
     has_stats = "files" in stats
+    semantic = _semantic(request, repo)
     git_ok = bool(stats.get("git"))
     summary = repo_summary(repo)
     return RepoDetail(
@@ -123,12 +126,23 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
             git_reason=None
             if git_ok
             else (stats.get("git_reason") or "The repository has not been indexed yet."),
-            semantic_search=False,
-            semantic_reason="Semantic search is not implemented yet (planned for Phase 2).",
+            semantic_search=semantic.available,
+            semantic_reason=semantic.reason,
         ),
         last_run=None if last is None else _run_summary(last),
         active_job_id=active.id if active else None,
     )
+
+
+def _semantic(request: Request, repo: app_store.RepoRow) -> SemanticStatus:
+    db = services(request).config.index_db(repo.id)
+    if not db.exists():
+        return SemanticStatus(False, None, "The repository has not been indexed yet.")
+    conn = open_index(db, read_only=True)
+    try:
+        return semantic_status(conn)
+    finally:
+        conn.close()
 
 
 def _run_summary(run: app_store.RunRow) -> IndexRunSummary:

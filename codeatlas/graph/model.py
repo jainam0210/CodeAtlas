@@ -235,6 +235,10 @@ class RepoGraph:
         n = self.nodes.get(node_id)
         return ((n.path or "") if n else "", (n.qualified_name or n.label) if n else node_id)
 
+    def memo(self, key: str, build: Callable[[], T]) -> T:
+        """Cache a value derived from this graph revision (e.g. the learning path)."""
+        return self._memo(key, build)
+
     def _memo(self, key: str, build: Callable[[], T]) -> T:
         with self._lock:
             if key in self._cache:

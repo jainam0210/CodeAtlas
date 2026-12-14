@@ -117,11 +117,21 @@ describe('Phase 2 mock list', () => {
       expect(ids).toContain(id)
       expect(source).toContain(`// Phase 2 mock (backend 501): ${id}\n`)
     }
-    expect(source.match(/\/\/ Phase 2 mock \(backend 501\)/g)).toHaveLength(phase2.operations.length)
+    expect(source.match(/\/\/ Phase 2 mock \(backend 501\)/g) ?? []).toHaveLength(phase2.operations.length)
   })
 })
 
 describe('mock behaviour', () => {
+  it('honours group_depth and a subsystem focus in the architecture graph', async () => {
+    const url = `${ORIGIN}/api/repos/${REPO}/graph?view=architecture&group_depth=1`
+    const coarse = (await (await fetch(url)).json()) as { nodes: { id: string; kind: string }[] }
+    const systems = coarse.nodes.filter((n) => n.kind === 'subsystem').map((n) => n.id)
+    expect(systems).toContain('subsystem:backend')
+    expect(systems).not.toContain('subsystem:backend/taskboard/api')
+    const focused = await fetch(`${url}&focus=subsystem:backend&depth=1`)
+    expect(((await focused.json()) as { focus: string }).focus).toBe('subsystem:backend')
+  })
+
   it('streams a complete job event sequence ending in done', async () => {
     const created = await fetch(`${ORIGIN}/api/repos`, {
       method: 'POST',

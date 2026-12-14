@@ -17,7 +17,7 @@ from typing import cast
 import networkx as nx
 
 from codeatlas.graph.model import RepoGraph
-from codeatlas.graph.views import Aggregate, node_model
+from codeatlas.graph.views import Aggregate, bfs_order, node_model
 from codeatlas.resolve.common import RANK
 from codeatlas.server.models.common import Evidence
 from codeatlas.server.models.graph import GraphResponse
@@ -419,10 +419,27 @@ def architecture(graph: RepoGraph, *, repo_id: str, group_depth: int) -> Archite
     )
 
 
+class UnknownFocusError(LookupError):
+    """The architecture focus names no subsystem or layer of this grouping."""
+
+
 def architecture_graph(
-    graph: RepoGraph, arch: ArchitectureResponse, *, min_confidence: str, max_nodes: int
+    graph: RepoGraph,
+    arch: ArchitectureResponse,
+    *,
+    min_confidence: str,
+    max_nodes: int,
+    focus: str | None = None,
+    depth: int = 1,
+    direction: str = "both",
 ) -> GraphResponse:
-    """The ``architecture`` graph view: layers as compound parents of subsystems."""
+    """The ``architecture`` graph view: layers as compound parents of subsystems.
+
+    With ``focus`` (``subsystem:<name>`` or ``layer:<name>``) only the focused subsystems
+    and those within ``depth`` hops over subsystem imports (``direction`` in/out/both) are
+    returned, with their layers as parents. A focus outside this grouping raises
+    :class:`UnknownFocusError`.
+    """
     layer_node = {s.id: f"layer:{s.layer}" for s in arch.subsystems}
     assign = subsystems_of(graph, arch.group_depth)
     floor = RANK[min_confidence]
@@ -436,21 +453,48 @@ def architecture_graph(
         key = (f"subsystem:{a}", f"subsystem:{b}", "imports")
         agg = aggs.get(key) or aggs.setdefault(key, Aggregate(key[0], key[1], "imports"))
         agg.add(e.confidence, None)
-    layer_ids = [f"layer:{layer.name}" for layer in arch.layers]
-    subs = sorted(arch.subsystems, key=lambda s: -s.pagerank)
+
+    subs = sorted(arch.subsystems, key=lambda s: (-s.pagerank, s.id))
+    if focus is not None:
+        if focus.startswith("layer:"):
+            seeds = [s.id for s in subs if layer_node[s.id] == focus]
+        else:
+            seeds = [s.id for s in subs if s.id == focus]
+        if not seeds:
+            raise UnknownFocusError(focus)
+        adj_out: dict[str, set[str]] = defaultdict(set)
+        adj_in: dict[str, set[str]] = defaultdict(set)
+        for src, dst, _ in aggs:
+            adj_out[src].add(dst)
+            adj_in[dst].add(src)
+        reach: dict[str, int] = {}
+        for seed in seeds:
+            for n in bfs_order(adj_out, adj_in, seed, depth, direction):
+                reach.setdefault(n, len(reach))
+        # Seeds first, then by BFS discovery order, so truncation keeps the focus.
+        subs = sorted((s for s in subs if s.id in reach), key=lambda s: reach[s.id])
+    used_layers = {layer_node[s.id] for s in subs}
+    layer_ids = [
+        f"layer:{layer.name}" for layer in arch.layers if f"layer:{layer.name}" in used_layers
+    ]
     keep_subs = subs[: max(0, max_nodes - len(layer_ids))]
     keep = {s.id for s in keep_subs}
+    kept_layers = {layer_node[s.id] for s in keep_subs}
+    layer_ids = [lid for lid in layer_ids if lid in kept_layers or focus is None]
     nodes = [node_model(graph, lid, label=lid.split(":", 1)[1]) for lid in layer_ids]
     nodes += [node_model(graph, s.id, parent=layer_node[s.id], label=s.name) for s in keep_subs]
+    candidates = {s.id for s in subs}
     edges = [a.model() for k, a in sorted(aggs.items()) if a.source in keep and a.target in keep]
     return GraphResponse(
         view="architecture",
-        focus=None,
-        depth=1,
+        focus=focus,
+        depth=depth if focus is not None else 1,
         nodes=nodes,
         edges=edges,
         truncated=len(keep_subs) < len(subs),
-        total_nodes=len(subs) + len(layer_ids),
-        total_edges=len(aggs),
+        total_nodes=len(subs) + len(used_layers),
+        total_edges=sum(
+            1 for a in aggs.values() if a.source in candidates and a.target in candidates
+        ),
         commit=graph.commit,
     )

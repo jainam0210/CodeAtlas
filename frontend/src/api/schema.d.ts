@@ -344,7 +344,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Explain a file, symbol or learning stage at a chosen level */
+        /**
+         * Explain a file, symbol or learning stage at a chosen level
+         * @description AI failures (no consent, no provider, quota) are reported in ai_status.
+         */
         post: operations["explain"];
         delete?: never;
         options?: never;
@@ -394,7 +397,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Deterministic overview plus optional, labelled AI interpretation */
+        /**
+         * Deterministic overview plus optional, labelled AI interpretation
+         * @description AI failures (no consent, no provider, quota) are reported in ai_status.
+         */
         get: operations["get_overview"];
         put?: never;
         post?: never;
@@ -496,7 +502,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ten-stage learning path with reading order, exercises and quizzes */
+        /**
+         * Ten-stage learning path with reading order, exercises and quizzes
+         * @description ai=true adds cited AI quiz questions; AI failures are reported in ai_status.
+         */
         get: operations["get_learning"];
         put?: never;
         post?: never;
@@ -530,7 +539,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Interview questions with grounded answers and weak areas */
+        /**
+         * Interview questions with grounded answers and weak areas
+         * @description ai=true adds cited AI answers; AI failures are reported in ai_status.
+         */
         get: operations["get_interview"];
         put?: never;
         post?: never;
@@ -566,7 +578,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** AI grades an explain-back answer against cited evidence */
+        /**
+         * AI grades an explain-back answer against cited evidence
+         * @description 403 without AI consent, 503 without a provider; other AI failures are reported in ai_status.
+         */
         post: operations["post_interview_grade"];
         delete?: never;
         options?: never;
@@ -4471,7 +4486,7 @@ export interface operations {
         parameters: {
             query?: {
                 view?: "file" | "symbol" | "package" | "architecture";
-                /** @description Center node, e.g. file:12 */
+                /** @description Center node, e.g. file:12; in the architecture view subsystem:<name> or layer:<name> */
                 focus?: string | null;
                 depth?: number;
                 direction?: "in" | "out" | "both";
@@ -4481,6 +4496,8 @@ export interface operations {
                 edge_types?: components["schemas"]["EdgeType"][] | null;
                 min_confidence?: "confirmed" | "inferred" | "unresolved";
                 max_nodes?: number;
+                /** @description Architecture view only: directory depth for subsystem grouping. Omitted = settings.architecture.group_depth */
+                group_depth?: number | null;
             };
             header?: never;
             path: {

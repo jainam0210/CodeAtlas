@@ -46,6 +46,7 @@ from codeatlas.parsing.worker import (
 from codeatlas.resolve.common import RANK
 from codeatlas.resolve.context import GlobalIndex, Lookup, file_keys
 from codeatlas.resolve.registry import resolve_file
+from codeatlas.search.embeddings import EmbedderFactory, EmbeddingUnavailableError, embed_missing
 from codeatlas.store import index_store as st
 
 log = logging.getLogger(__name__)
@@ -73,8 +74,13 @@ class IndexReport:
     symbols: int = 0
     edges: int = 0
     commit: str | None = None
+    #: Current branch of a git work tree (None for non-git directories or a detached HEAD).
+    branch: str | None = None
     git_available: bool = False
     git_reason: str | None = None
+    #: Chunks embedded in this run (only missing ``(content_hash, model)`` pairs).
+    embedded: int = 0
+    embedding_model: str | None = None
     errors: list[dict[str, str]] = field(default_factory=list)
     timings_ms: dict[str, int] = field(default_factory=dict)
     duration_ms: int = 0
@@ -160,7 +166,9 @@ class Indexer:
         run_id: int | None = None,
         cancelled: Callable[[], bool] | None = None,
         use_git: bool = True,
+        embedder: EmbedderFactory | None = None,
     ):
+        self.embedder = embedder
         self.conn = conn
         self.root = root.resolve()
         self.config = config
@@ -199,10 +207,11 @@ class Indexer:
                 git_files = gitrepo.ls_files(self.root)
             except GitError as exc:
                 status = gitrepo.GitStatus(False, f"Git could not list files ({exc}).")
-        report.git_available, report.git_reason, report.commit = (
+        report.git_available, report.git_reason, report.commit, report.branch = (
             status.is_git,
             status.reason,
             status.head,
+            status.branch if status.is_git else None,
         )
         limits = Limits(
             self.config.max_file_size_bytes, self.config.max_files, self.config.max_total_text_bytes
@@ -400,7 +409,9 @@ class Indexer:
         lap("chunk")
         with self.conn:
             st.gc_embeddings(self.conn)
-        self.progress("embed", 0, 0)  # semantic embeddings arrive in Phase 2
+        self._embed(report)
+        lap("embed")
+        self._check()
 
         # -- git -------------------------------------------------------------------------
         self.progress("git", 0, 1)
@@ -439,6 +450,40 @@ class Indexer:
         return report
 
     # -- phases ----------------------------------------------------------------------------
+    def _embed(self, report: IndexReport) -> None:
+        """Embed chunks whose ``(content_hash, model)`` pair is missing (SPEC §10.3).
+
+        Failures never fail the run: the reason is a job error and ``meta.embedding_error``,
+        which semantic search reports as the reason it is unavailable.
+        """
+        self.progress("embed", 0, 0)
+        if self.embedder is None:
+            with self.conn:
+                st.set_meta(self.conn, "embedding_error", "Embedding was not requested.")
+            return
+        try:
+            embedder = self.embedder()
+            report.embedded = embed_missing(self.conn, embedder, progress=self.progress)
+        except IndexCancelledError:
+            raise
+        except EmbeddingUnavailableError as exc:
+            reason = str(exc)
+        except Exception as exc:  # model runtime or provider failure: never fatal
+            log.warning("embedding failed: %s", type(exc).__name__)
+            reason = f"Embedding failed ({type(exc).__name__}: {str(exc)[:200]})."
+        else:
+            report.embedding_model = embedder.model_id
+            with self.conn:
+                st.set_meta(self.conn, "embedding_model", embedder.model_id)
+                st.set_meta(
+                    self.conn, "embedding_provider", "gemini" if embedder.external else "local"
+                )
+                st.set_meta(self.conn, "embedding_error", "")
+            return
+        report.errors.append({"path": "", "phase": "embed", "message": reason})
+        with self.conn:
+            st.set_meta(self.conn, "embedding_error", reason)
+
     def _resolve(self, index: GlobalIndex, ids: list[int]) -> int:
         ctx = Lookup(index)
         ext_cache: dict[tuple[str, str], int] = {}
@@ -679,9 +724,17 @@ def index_repository(
     run_id: int | None = None,
     cancelled: Callable[[], bool] | None = None,
     use_git: bool = True,
+    embedder: EmbedderFactory | None = None,
 ) -> IndexReport:
     return Indexer(
-        conn, root, config, progress=progress, run_id=run_id, cancelled=cancelled, use_git=use_git
+        conn,
+        root,
+        config,
+        progress=progress,
+        run_id=run_id,
+        cancelled=cancelled,
+        use_git=use_git,
+        embedder=embedder,
     ).run(full=full)
 
 

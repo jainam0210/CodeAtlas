@@ -31,6 +31,7 @@ from codeatlas.ingest.sources import (
     resolve_local_path,
     validate_branch,
 )
+from codeatlas.search.semantic import embedder_factory
 from codeatlas.store import app_store
 from codeatlas.store.index_store import open_index
 
@@ -201,7 +202,13 @@ def run_job(
             conn = open_index(db)
             try:
                 report = index_repository(
-                    conn, root, cfg, full=run.kind == "full", progress=progress, run_id=run_id
+                    conn,
+                    root,
+                    cfg,
+                    full=run.kind == "full",
+                    progress=progress,
+                    run_id=run_id,
+                    embedder=embedder_factory(config, settings, repo),
                 )
                 stats = repo_stats(conn)
                 stats["git"] = report.git_available
@@ -224,7 +231,14 @@ def run_job(
                     "duration_ms": int((time.perf_counter() - started) * 1000),
                     "peak_rss_mb": peak_rss_mb(),
                 },
-                repo={"status": "ready", "error": None, "head_commit": report.commit},
+                repo={
+                    "status": "ready",
+                    "error": None,
+                    "head_commit": report.commit,
+                    # A local directory is read in place: report the branch that is checked
+                    # out there. URL imports keep the remote default recorded at clone time.
+                    **({"default_branch": report.branch} if repo.source_kind == "local" else {}),
+                },
                 errors=[e for e in report.errors if e.get("phase")][:1000],
                 progress={"phase": "git", "done": 1, "total": 1},
                 stats=stats,

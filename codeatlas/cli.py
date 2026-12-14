@@ -7,7 +7,6 @@ with status 2.
 
 from __future__ import annotations
 
-import json
 import os
 import secrets
 import sys
@@ -252,11 +251,12 @@ def export(
         Path | None, typer.Option(help="Output file; default stdout.", dir_okay=False)
     ] = None,
 ) -> None:
-    """Export Markdown/JSON (overview, architecture, dependencies, learning, ...).
-
-    Phase 1 supports ``--format json`` for architecture, dependencies and normalized."""
-    from codeatlas.export.builders import ExportNotImplementedError, build_export
+    """Export Markdown/JSON (overview, architecture, dependencies, learning, interview,
+    saved answers; normalized symbols and edges as JSON). AI content is included only when
+    it is already cached; export never calls an AI provider."""
+    from codeatlas.export.builders import ExportFormatError, build_export
     from codeatlas.graph.model import GRAPHS
+    from codeatlas.search.service import SearchEnv
     from codeatlas.store import app_store
     from codeatlas.store.index_store import open_index
 
@@ -274,20 +274,19 @@ def export(
         _fail(f"{repo} has not been indexed yet; run `codeatlas index {repo}`")
     index = open_index(db, read_only=True)
     try:
-        envelope = build_export(
+        doc = build_export(
             kind.value,
             format.value,
-            repo_id=row.id,
-            repo_name=row.name,
-            conn=index,
+            env=SearchEnv(index, db, row, cfg, settings),
             graph=GRAPHS.get(db),
             group_depth=settings["architecture"]["group_depth"],
         )
-    except ExportNotImplementedError:
-        _not_implemented(f"export --kind {kind.value} --format {format.value}", "Phase 2")
+    except ExportFormatError as exc:
+        _fail(str(exc))
     finally:
         index.close()
-    text = json.dumps(envelope, indent=2, ensure_ascii=False) + "\n"
+    text = doc.text(indent=2)
+    text = text if text.endswith("\n") else text + "\n"
     if out is None:
         sys.stdout.write(text)
     else:

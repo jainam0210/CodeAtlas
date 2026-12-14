@@ -16,6 +16,10 @@ dependencies = [
     "pathspec>=0.12",
     "numpy>=2.5.5",
     "scipy>=1.18.1",
+    "fastembed>=0.9.1",
+    "google-genai>=3.9.0",
+    "openai>=3.68.0",
+    "keyring>=25.7.0",
 ]
 
 [project.scripts]
@@ -68,5 +72,6 @@ warn_required_dynamic_aliases = true
 testpaths = ["tests"]
 # Fixture repositories are data (CLAUDE.md §3): never collect or import them.
 norecursedirs = [".*", "fixtures", "__pycache__"]
-addopts = "-ra --strict-markers"
+# `slow` tests (real embedding model download) run only on request: pytest -m slow
+addopts = "-ra --strict-markers -m 'not slow'"
 markers = ["slow: tests that need large models or long runtimes"]

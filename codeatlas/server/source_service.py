@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from codeatlas.ingest.safety import UnsafePathError, safe_open_bytes
-from codeatlas.server.models.common import SymbolRef
+from codeatlas.search.refs import SYMBOL_COLS, ref, symbol_ref
 from codeatlas.server.models.source import (
     DefinitionCandidate,
     DefinitionResponse,
@@ -33,27 +33,7 @@ from codeatlas.store.fts import symbol_search
 from codeatlas.store.index_store import get_meta_json
 
 _IDENT = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
-SYMBOL_COLS = "s.id, s.name, s.qualified_name, s.kind, f.path, s.start_line, s.end_line"
-
-
-def _ref(row: sqlite3.Row | tuple[Any, ...]) -> SymbolRef:
-    return SymbolRef(
-        id=row[0],
-        name=row[1],
-        qualified_name=row[2],
-        kind=row[3],
-        path=row[4],
-        start_line=row[5],
-        end_line=row[6],
-    )
-
-
-def symbol_ref(conn: sqlite3.Connection, symbol_id: int) -> SymbolRef | None:
-    row = conn.execute(
-        f"SELECT {SYMBOL_COLS} FROM symbols s JOIN files f ON f.id = s.file_id WHERE s.id = ?",  # noqa: S608
-        (symbol_id,),
-    ).fetchone()
-    return _ref(row) if row else None
+_ref = ref
 
 
 #: Files are re-read at request time; one that grew past this since indexing is not served.

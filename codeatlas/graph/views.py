@@ -115,7 +115,7 @@ def _view_edges(
     return out
 
 
-def _bfs(
+def bfs_order(
     adj_out: dict[str, set[str]],
     adj_in: dict[str, set[str]],
     focus: str,
@@ -173,7 +173,7 @@ def scoped_graph(
         adj_out[e.source].add(e.target)
         adj_in[e.target].add(e.source)
     if focus is not None:
-        ordered = _bfs(adj_out, adj_in, focus, depth, direction)
+        ordered = bfs_order(adj_out, adj_in, focus, depth, direction)
     else:
         candidates = [n.id for n in graph.nodes.values() if n.kind in kinds]
         which = "file" if view == "file" else "symbol"
@@ -245,7 +245,7 @@ def _package_view(
         adj_out[a].add(b)
         adj_in[b].add(a)
     if focus is not None:
-        ordered = _bfs(adj_out, adj_in, focus, depth, direction)
+        ordered = bfs_order(adj_out, adj_in, focus, depth, direction)
         for nid in list(ordered):  # include ancestors so compound nesting stays intact
             anc = parents.get(nid)
             while anc is not None and anc not in ordered:

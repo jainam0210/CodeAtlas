@@ -1487,10 +1487,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Center node, e.g. file:12",
+              "description": "Center node, e.g. file:12; in the architecture view subsystem:<name> or layer:<name>",
               "title": "Focus"
             },
-            "description": "Center node, e.g. file:12"
+            "description": "Center node, e.g. file:12; in the architecture view subsystem:<name> or layer:<name>"
           },
           {
             "name": "depth",
@@ -1587,6 +1587,26 @@
               "default": 300,
               "title": "Max Nodes"
             }
+          },
+          {
+            "name": "group_depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Architecture view only: directory depth for subsystem grouping. Omitted = settings.architecture.group_depth",
+              "title": "Group Depth"
+            },
+            "description": "Architecture view only: directory depth for subsystem grouping. Omitted = settings.architecture.group_depth"
           }
         ],
         "responses": {
@@ -2685,6 +2705,7 @@
           "ai"
         ],
         "summary": "Explain a file, symbol or learning stage at a chosen level",
+        "description": "AI failures (no consent, no provider, quota) are reported in ai_status.",
         "operationId": "explain",
         "security": [
           {
@@ -3116,6 +3137,7 @@
           "overview"
         ],
         "summary": "Deterministic overview plus optional, labelled AI interpretation",
+        "description": "AI failures (no consent, no provider, quota) are reported in ai_status.",
         "operationId": "get_overview",
         "security": [
           {
@@ -3848,6 +3870,7 @@
           "learning"
         ],
         "summary": "Ten-stage learning path with reading order, exercises and quizzes",
+        "description": "ai=true adds cited AI quiz questions; AI failures are reported in ai_status.",
         "operationId": "get_learning",
         "security": [
           {
@@ -4065,6 +4088,7 @@
           "interview"
         ],
         "summary": "Interview questions with grounded answers and weak areas",
+        "description": "ai=true adds cited AI answers; AI failures are reported in ai_status.",
         "operationId": "get_interview",
         "security": [
           {
@@ -4285,6 +4309,7 @@
           "interview"
         ],
         "summary": "AI grades an explain-back answer against cited evidence",
+        "description": "403 without AI consent, 503 without a provider; other AI failures are reported in ai_status.",
         "operationId": "post_interview_grade",
         "security": [
           {
