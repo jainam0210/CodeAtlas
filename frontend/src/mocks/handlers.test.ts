@@ -9,6 +9,7 @@ import openapi from '@/api/openapi.json'
 import { parseSse } from '@/api/sse'
 import type { AskEvent, JobEvent } from '@/api/types'
 import { handlers } from '@/mocks/handlers'
+import phase2 from '@/mocks/phase2-operations.json'
 
 const ORIGIN = 'http://127.0.0.1:8765'
 const REPO = 'taskboard-3f9a1c2e'
@@ -108,6 +109,18 @@ describe('MSW handlers', () => {
   )
 })
 
+describe('Phase 2 mock list', () => {
+  it('names only real operations, each with a marked handler', async () => {
+    const ids = new Set(operations.map(({ op }) => op.operationId))
+    const source = (await import('./handlers.ts?raw')).default
+    for (const id of phase2.operations) {
+      expect(ids).toContain(id)
+      expect(source).toContain(`// Phase 2 mock (backend 501): ${id}\n`)
+    }
+    expect(source.match(/\/\/ Phase 2 mock \(backend 501\)/g)).toHaveLength(phase2.operations.length)
+  })
+})
+
 describe('mock behaviour', () => {
   it('streams a complete job event sequence ending in done', async () => {
     const created = await fetch(`${ORIGIN}/api/repos`, {
@@ -176,6 +189,30 @@ describe('mock behaviour', () => {
       }).then((r) => r.json() as Promise<{ correct: boolean }>)
     expect((await post(['b'])).correct).toBe(true)
     expect((await post(['a'])).correct).toBe(false)
+  })
+
+  it('returns recorded quiz and exercise progress keyed by item id', async () => {
+    await fetch(`${ORIGIN}/api/repos/${REPO}/learning/progress`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_id: 'exercise:entry_points:locate', kind: 'exercise', answer: ['symbol:1'] }),
+    })
+    const learning = (await fetch(`${ORIGIN}/api/repos/${REPO}/learning`).then((r) => r.json())) as {
+      item_progress: Record<string, { kind: string; status: string; score: number | null }>
+    }
+    expect(learning.item_progress['exercise:entry_points:locate']).toMatchObject({ kind: 'exercise', status: 'correct', score: 1 })
+    expect(Object.values(learning.item_progress).every((entry) => entry.kind === 'quiz' || entry.kind === 'exercise')).toBe(true)
+  })
+
+  it('gives file tree entries the file id used by graph and impact targets', async () => {
+    type Tree = { kind: string; path: string; file_id: number | null; children: Tree[] | null }
+    const tree = (await fetch(`${ORIGIN}/api/repos/${REPO}/tree`).then((r) => r.json())) as Tree
+    const files = (node: Tree): Tree[] => node.kind === 'dir' ? (node.children ?? []).flatMap(files) : [node]
+    const models = files(tree).find((node) => node.path === 'backend/taskboard/db/models.py')
+    expect(models?.file_id).toBe(4)
+    expect(tree.file_id).toBeNull()
+    const impact = (await fetch(`${ORIGIN}/api/repos/${REPO}/impact?target=file:${models?.file_id}`).then((r) => r.json())) as { target: { path: string } }
+    expect(impact.target.path).toBe('backend/taskboard/db/models.py')
   })
 
   it('returns 404 problems for unknown repositories', async () => {

@@ -5,7 +5,7 @@ import rehypeSanitize from 'rehype-sanitize'
 
 import type { Citation, GroundedAnswer, Schema } from '@/api/types'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
-import { words } from './common'
+import { notImplemented, words } from './common'
 import { confidences } from './graph-data'
 
 export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
@@ -16,8 +16,15 @@ export function Pending({ label = 'Loading…' }: { label?: string }) {
   return <output className="pending"><LoaderCircle size={16} className="spin" /> {label}</output>
 }
 
+/** A 501 is an announced gap, not a failure: show it as a neutral, labelled notice. */
+export function Unavailable({ detail }: { detail: string }) {
+  return <Notice><strong>Not available yet.</strong> {detail}</Notice>
+}
+
 export function QueryState({ query, children }: { query: { isPending: boolean; error: Error | null }; children: ReactNode }) {
   if (query.isPending) return <Pending />
+  const pending = notImplemented(query.error)
+  if (pending) return <Unavailable detail={pending} />
   if (query.error) return <Notice error>{query.error.message}</Notice>
   return children
 }

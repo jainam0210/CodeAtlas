@@ -1,6 +1,10 @@
 /**
  * MSW request handlers: one per OpenAPI operation, answering from the fixture repository.
  * `handlers.test.ts` fails if an operation in openapi.json has no handler here.
+ *
+ * MSW runs only in tests and `make dev-mock`; the app talks to the real backend otherwise.
+ * Handlers marked "Phase 2 mock" answer operations the real backend still answers with
+ * 501 (listed in `phase2-operations.json`, checked against the backend stubs).
  */
 import { HttpResponse, delay, http } from 'msw'
 
@@ -435,6 +439,7 @@ export const handlers = [
   }),
 
   // Search ---------------------------------------------------------------------------------
+  // Partly Phase 2: semantic/hybrid modes answer 501 on the backend
   http.get(`${API}/repos/:repo_id/search`, async ({ params, request }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
@@ -447,6 +452,7 @@ export const handlers = [
   }),
 
   // AI -------------------------------------------------------------------------------------
+  // Phase 2 mock (backend 501): ask
   http.post(`${API}/repos/:repo_id/ask`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -457,6 +463,7 @@ export const handlers = [
     return sse(askEvents(body.question))
   }),
 
+  // Phase 2 mock (backend 501): set_consent
   http.post(`${API}/repos/:repo_id/consent`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -465,6 +472,7 @@ export const handlers = [
     return HttpResponse.json({ ...consentResponse(body), repo_id: detail.id })
   }),
 
+  // Phase 2 mock (backend 501): explain
   http.post(`${API}/repos/:repo_id/explain`, async ({ params, request }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
@@ -480,6 +488,7 @@ export const handlers = [
     return HttpResponse.json(explainResponse(body))
   }),
 
+  // Phase 2 mock (backend 501): create_saved_answer
   http.post(`${API}/repos/:repo_id/saved-answers`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -495,12 +504,14 @@ export const handlers = [
     return HttpResponse.json(saved, { status: 201 })
   }),
 
+  // Phase 2 mock (backend 501): list_saved_answers
   http.get(`${API}/repos/:repo_id/saved-answers`, ({ params }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     return HttpResponse.json({ items: state.saved.get(detail.id) ?? [] } satisfies Schema<'SavedAnswerList'>)
   }),
 
+  // Phase 2 mock (backend 501): delete_saved_answer
   http.delete(`${API}/repos/:repo_id/saved-answers/:answer_id`, ({ params }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -513,6 +524,7 @@ export const handlers = [
   }),
 
   // Overview, architecture, git ------------------------------------------------------------
+  // Phase 2 mock (backend 501): get_overview
   http.get(`${API}/repos/:repo_id/overview`, async ({ params, request }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
@@ -552,6 +564,7 @@ export const handlers = [
   ),
 
   // Learning & interview -------------------------------------------------------------------
+  // Phase 2 mock (backend 501): get_learning
   http.get(`${API}/repos/:repo_id/learning`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -563,9 +576,16 @@ export const handlers = [
     const stages = result.stages.map((stage) => ({ ...stage, status: progress?.get(stage.id)?.status ?? stage.status }))
     const completed = stages.filter((stage) => stage.status === 'completed').length +
       [...(progress?.values() ?? [])].filter((entry) => entry.kind !== 'stage' && (entry.status === 'correct' || entry.status === 'completed')).length
-    return HttpResponse.json({ ...result, repo_id: detail.id, stages, completed_items: completed, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : result.ai_status })
+    const itemProgress: Schema<'LearningResponse'>['item_progress'] = {}
+    for (const entry of progress?.values() ?? []) {
+      if (entry.kind === 'quiz' || entry.kind === 'exercise') {
+        itemProgress[entry.item_id] = { kind: entry.kind, status: entry.status, score: entry.score, updated_at: entry.updated_at }
+      }
+    }
+    return HttpResponse.json({ ...result, repo_id: detail.id, stages, completed_items: completed, item_progress: itemProgress, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : result.ai_status })
   }),
 
+  // Phase 2 mock (backend 501): post_learning_progress
   http.post(`${API}/repos/:repo_id/learning/progress`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -576,6 +596,7 @@ export const handlers = [
     return HttpResponse.json(result)
   }),
 
+  // Phase 2 mock (backend 501): get_interview
   http.get(`${API}/repos/:repo_id/interview`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -586,6 +607,7 @@ export const handlers = [
     return HttpResponse.json({ ...body, repo_id: detail.id, ai_status: wantsAi && !detail.ai_consent ? 'no_consent' : body.ai_status })
   }),
 
+  // Phase 2 mock (backend 501): post_interview_rating
   http.post(`${API}/repos/:repo_id/interview/rating`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -596,6 +618,7 @@ export const handlers = [
     return HttpResponse.json({ ...body, updated_at: NOW } satisfies Schema<'RatingResponse'>)
   }),
 
+  // Phase 2 mock (backend 501): post_interview_grade
   http.post(`${API}/repos/:repo_id/interview/grade`, async ({ params, request }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
@@ -607,6 +630,7 @@ export const handlers = [
   }),
 
   // Export ---------------------------------------------------------------------------------
+  // Partly Phase 2: Markdown and most kinds answer 501 on the backend
   http.get(`${API}/repos/:repo_id/export`, ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
@@ -628,7 +652,9 @@ export const handlers = [
     return HttpResponse.json(state.settings)
   }),
 
+  // Phase 2 mock (backend 501): get_providers
   http.get(`${API}/providers`, () => HttpResponse.json({ ...providers, active_provider: state.settings.ai.provider })),
   http.get(`${API}/languages`, () => HttpResponse.json(languages)),
+  // Phase 2 mock (backend 501): get_usage
   http.get(`${API}/usage`, ({ request }) => HttpResponse.json(usage(new URL(request.url).searchParams.get('repo_id')))),
 ]

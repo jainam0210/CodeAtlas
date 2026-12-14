@@ -20,6 +20,9 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: 'http://127.0.0.1:8765', changeOrigin: false },
+      // `make dev`: the backend exchanges /?token=… for its HttpOnly session cookie and
+      // redirects to /. Cookies are not port-specific, so the cookie then covers this server.
+      '^/\\?token=': { target: 'http://127.0.0.1:8765', changeOrigin: false },
     },
   },
   build: {

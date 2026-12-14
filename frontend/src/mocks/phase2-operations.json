@@ -1,0 +1,24 @@
+{
+  "description": "Operations whose real backend still answers 501 'not implemented yet (Phase 2)'. The MSW handlers for these exist only for tests and `make dev-mock`; the app never uses MSW against the real backend. tests/test_api_contract.py fails if this list differs from the backend's stubs, so remove an id when its endpoint is implemented.",
+  "operations": [
+    "ask",
+    "create_saved_answer",
+    "delete_saved_answer",
+    "explain",
+    "get_interview",
+    "get_learning",
+    "get_overview",
+    "get_providers",
+    "get_usage",
+    "list_saved_answers",
+    "post_interview_grade",
+    "post_interview_rating",
+    "post_learning_progress",
+    "set_consent"
+  ],
+  "partial": {
+    "search": "mode=semantic, hybrid and hybrid_graph answer 501 (Phase 2); keyword and symbol are real.",
+    "export": "JSON for architecture, dependencies and normalized is real; Markdown and the other kinds answer 501 (Phase 2).",
+    "get_architecture": "ai=true reports ai_status 'error' (Phase 2); the deterministic response is real."
+  }
+}

@@ -8,8 +8,8 @@ import { streamEvents } from '@/api/sse'
 import type { AskEvent, GroundedAnswer, RepoDetail, Schema } from '@/api/types'
 import { languageQuery, settingsQuery } from './queries'
 import { RepositoryActions } from './repositories'
-import { repoParams, searchModes, words } from './common'
-import { Answer, Citations, LanguageMatrix, Notice, PageTitle, Pane, Pending, QueryState, Section } from './ui'
+import { notImplemented, repoParams, searchModes, words } from './common'
+import { Answer, Citations, LanguageMatrix, Notice, PageTitle, Pane, Pending, QueryState, Section, Unavailable } from './ui'
 import type { OpenSource } from './common'
 
 const providersQuery = { queryKey: ['providers'], queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/providers', { signal })) }
@@ -147,8 +147,8 @@ export function Ask({ repo, open }: { repo: RepoDetail; open: OpenSource }) {
   </Pane>
 }
 
-function SettingsForm({ initial, providers }: { initial: Schema<'Settings'>; providers: Schema<'ProvidersResponse'> }) {
-  const [provider, setProvider] = useState(initial.ai.provider ?? providers.active_provider ?? 'mock')
+function SettingsForm({ initial, providers, providersUnavailable }: { initial: Schema<'Settings'>; providers?: Schema<'ProvidersResponse'>; providersUnavailable?: string }) {
+  const [provider, setProvider] = useState(initial.ai.provider ?? providers?.active_provider ?? 'mock')
   const [models, setModels] = useState(initial.ai.models)
   const [embedding, setEmbedding] = useState(initial.embeddings)
   const [search, setSearch] = useState(initial.search)
@@ -160,24 +160,25 @@ function SettingsForm({ initial, providers }: { initial: Schema<'Settings'>; pro
       void client.invalidateQueries({ queryKey: ['providers'] })
     },
   })
-  const modelChoices = providers.providers.find((item) => item.name === provider)?.models ?? []
-  const embeddingChoices = providers.embeddings.find((item) => item.name === embedding.provider)?.models ?? []
-  return <form className="flow" onSubmit={(event) => { event.preventDefault(); update.mutate({ ai: { provider, models }, embeddings: embedding, search }) }}>
-    <Section title="Provider and models">
+  const modelChoices = providers?.providers.find((item) => item.name === provider)?.models ?? []
+  const embeddingChoices = providers?.embeddings.find((item) => item.name === embedding.provider)?.models ?? []
+  // Without provider information (GET /providers not implemented yet) only search settings are saved.
+  return <form className="flow" onSubmit={(event) => { event.preventDefault(); update.mutate(providers ? { ai: { provider, models }, embeddings: embedding, search } : { search }) }}>
+    {providers ? <Section title="Provider and models">
       <div className="filter-row"><label>Active provider<select value={provider} onChange={(event) => setProvider(event.target.value as Schema<'ProviderName'>)}>{providers.providers.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
         {(['answer', 'fast'] as const).map((key) => <label key={key}>{key === 'answer' ? 'Answer model' : 'Fast model'}<input list="available-models" value={models[provider][key]} onChange={(event) => setModels({ ...models, [provider]: { ...models[provider], [key]: event.target.value } })} required /></label>)}
         <datalist id="available-models">{modelChoices.map((model) => <option key={model} value={model}>{model}</option>)}</datalist>
       </div>
       <p className="muted">Set provider keys in the operating system keyring or environment before starting CodeAtlas.</p>
       <ul className="rows">{providers.providers.map((item) => <li key={item.name}><div className="actions"><KeyRound size={15} /><strong>{item.name}</strong>{item.name !== 'mock' && <code>{item.name.toUpperCase()}_API_KEY</code>}</div><span className="pill">{item.configured ? 'Configured' : 'Key required'}{item.key_source ? ' · ' + item.key_source : ''}</span></li>)}</ul>
-    </Section>
+    </Section> : <Section title="Provider and models"><Unavailable detail={providersUnavailable ?? 'Provider information is unavailable.'} /></Section>}
     <Section title="Embeddings and search">
-      <div className="filter-row"><label>Embedding provider<select value={embedding.provider} onChange={(event) => {
+      <div className="filter-row">{providers && <><label>Embedding provider<select value={embedding.provider} onChange={(event) => {
         const value = event.target.value as Schema<'EmbeddingProviderName'>
         setEmbedding({ ...embedding, provider: value, model: providers.embeddings.find((item) => item.name === value)?.models[0] ?? '' })
       }}>{providers.embeddings.map((item) => <option key={item.name} value={item.name} disabled={!item.available}>{item.name}{item.external ? ' · external' : ''}</option>)}</select></label>
         <label>Embedding model<input list="embedding-models" value={embedding.model} onChange={(event) => setEmbedding({ ...embedding, model: event.target.value })} required /></label>
-        <datalist id="embedding-models">{embeddingChoices.map((model) => <option key={model} value={model}>{model}</option>)}</datalist>
+        <datalist id="embedding-models">{embeddingChoices.map((model) => <option key={model} value={model}>{model}</option>)}</datalist></>}
         <label>Default search mode<select value={search.default_mode} onChange={(event) => setSearch({ ...search, default_mode: event.target.value as Schema<'SearchMode'> })}>{searchModes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>
       <label className="check"><input type="checkbox" checked={search.exclude_secrets_from_search} onChange={(event) => setSearch({ ...search, exclude_secrets_from_search: event.target.checked })} /> Exclude secret-like files from local search</label>
@@ -199,7 +200,9 @@ export function Settings({ repo, light, setLight }: { repo?: RepoDetail; light: 
     <PageTitle title="Settings" detail="Appearance, language support, and local AI configuration." />
     <Section title="Appearance"><label className="inline-field">Theme <select value={light ? 'light' : 'dark'} onChange={(event) => setLight(event.target.value === 'light')}><option value="dark">Dark</option><option value="light">Light</option></select></label></Section>
     {repo && <Section title="Repository"><ConsentControl repo={repo} /><RepositoryActions repo={repo.id} name={repo.name} /></Section>}
-    <QueryState query={config}><QueryState query={providers}>{config.data && providers.data && <SettingsForm initial={config.data} providers={providers.data} />}</QueryState></QueryState>
+    <QueryState query={config}>{notImplemented(providers.error)
+      ? config.data && <SettingsForm initial={config.data} providersUnavailable={notImplemented(providers.error) ?? undefined} />
+      : <QueryState query={providers}>{config.data && providers.data && <SettingsForm initial={config.data} providers={providers.data} />}</QueryState>}</QueryState>
     <Section title="Language support"><QueryState query={languages}>{languages.data && <LanguageMatrix languages={languages.data.languages} />}</QueryState></Section>
     <Section title="AI usage"><QueryState query={usage}>{usage.data && <>
       <div className="actions"><span className="pill">{usage.data.totals.requests} requests</span><span className="pill">{usage.data.totals.cached_requests} cached</span><span className="pill">{usage.data.totals.input_tokens} input tokens</span><span className="pill">{usage.data.totals.output_tokens} output tokens</span></div>

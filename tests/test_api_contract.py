@@ -237,6 +237,14 @@ def test_stub_list_is_current() -> None:
     assert set(OP_IDS) >= PHASE2_STUBS
 
 
+def test_frontend_phase2_mock_list_matches_stubs() -> None:
+    """The frontend marks which MSW handlers stand in for 501 endpoints; keep it in step."""
+    import json
+
+    listed = Path(__file__).resolve().parent.parent / "frontend/src/mocks/phase2-operations.json"
+    assert set(json.loads(listed.read_text("utf-8"))["operations"]) == PHASE2_STUBS
+
+
 @pytest.mark.parametrize(
     ("method", "path", "op"), STUB_OPS, ids=[o[2]["operationId"] for o in STUB_OPS]
 )
