@@ -27,7 +27,12 @@ function ProgressFeedback({ result, open }: { result: Schema<'ProgressResponse'>
   </output>
 }
 
-function Quiz({ id, quiz, open }: { id: string; quiz: Schema<'QuizQuestion'>; open: OpenSource }) {
+function LastOutcome({ progress }: { progress?: Schema<'ItemProgress'> }) {
+  if (!progress) return null
+  return <p className="muted">Last result: <strong>{words(progress.status)}</strong>{progress.score != null && <> · score {progress.score}</>} · <time dateTime={progress.updated_at}>{progress.updated_at.slice(0, 10)}</time></p>
+}
+
+function Quiz({ id, quiz, recorded, open }: { id: string; quiz: Schema<'QuizQuestion'>; recorded?: Schema<'ItemProgress'>; open: OpenSource }) {
   const [selected, setSelected] = useState<string[]>([])
   const progress = useProgress(id)
   return <form className="exercise flow" onSubmit={(event) => { event.preventDefault(); progress.mutate({ item_id: quiz.id, kind: 'quiz', answer: selected }) }}>
@@ -37,11 +42,11 @@ function Quiz({ id, quiz, open }: { id: string; quiz: Schema<'QuizQuestion'>; op
     </fieldset>
     <button className="btn" disabled={selected.length === 0 || progress.isPending}>Check answer</button>
     {progress.error && <Notice error>{progress.error.message}</Notice>}
-    {progress.data && <ProgressFeedback result={progress.data} open={open} />}
+    {progress.data ? <ProgressFeedback result={progress.data} open={open} /> : <LastOutcome progress={recorded} />}
   </form>
 }
 
-function Exercise({ id, exercise, open }: { id: string; exercise: Schema<'Exercise'>; open: OpenSource }) {
+function Exercise({ id, exercise, recorded, open }: { id: string; exercise: Schema<'Exercise'>; recorded?: Schema<'ItemProgress'>; open: OpenSource }) {
   const [text, setText] = useState('')
   const progress = useProgress(id)
   return <form className="exercise flow" onSubmit={(event) => {
@@ -53,11 +58,11 @@ function Exercise({ id, exercise, open }: { id: string; exercise: Schema<'Exerci
     {exercise.hint && <details><summary>Hint</summary><p>{exercise.hint}</p></details>}
     <button className="btn" disabled={!text.trim() || progress.isPending}>{exercise.deterministic_check ? 'Check exercise' : 'Record completion'}</button>
     {progress.error && <Notice error>{progress.error.message}</Notice>}
-    {progress.data && <ProgressFeedback result={progress.data} open={open} />}
+    {progress.data ? <ProgressFeedback result={progress.data} open={open} /> : <LastOutcome progress={recorded} />}
   </form>
 }
 
-function Stage({ id, stage, level, consent, open, inspect }: { id: string; stage: Schema<'Stage'>; level: Schema<'Level'>; consent: boolean; open: OpenSource; inspect: InspectSymbol }) {
+function Stage({ id, stage, recorded, level, consent, open, inspect }: { id: string; stage: Schema<'Stage'>; recorded: Schema<'LearningResponse'>['item_progress']; level: Schema<'Level'>; consent: boolean; open: OpenSource; inspect: InspectSymbol }) {
   const progress = useProgress(id)
   const walkthrough = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/repos/{repo_id}/explain', { params: { path: repoParams(id) }, body: { stage_id: stage.id, level, use_cache: true } })),
@@ -71,8 +76,8 @@ function Stage({ id, stage, level, consent, open, inspect }: { id: string; stage
     {stage.key_symbols.length > 0 && <Section title="Key symbols"><div className="actions">{stage.key_symbols.map((symbol) => <SymbolLink key={symbol.id} symbol={symbol} inspect={inspect} />)}</div></Section>}
     {stage.prerequisites.length > 0 && <Section title="Prerequisites">{stage.prerequisites.map((concept) => <details key={concept.name}><summary>{concept.name}{concept.general_knowledge && <span className="pill">General knowledge</span>}</summary><p>{concept.description}</p></details>)}</Section>}
     {stage.call_paths.length > 0 && <Section title="Static paths to trace">{stage.call_paths.map((path, index) => <details key={index}><summary>Path {index + 1} · {path.confidence}</summary><PathEdges edges={path.edges} open={open} /></details>)}</Section>}
-    {stage.exercises.length > 0 && <Section title="Exercises">{stage.exercises.map((exercise) => <Exercise key={exercise.id} id={id} exercise={exercise} open={open} />)}</Section>}
-    {stage.quizzes.length > 0 && <Section title="Quizzes">{stage.quizzes.map((quiz) => <Quiz key={quiz.id} id={id} quiz={quiz} open={open} />)}</Section>}
+    {stage.exercises.length > 0 && <Section title="Exercises">{stage.exercises.map((exercise) => <Exercise key={exercise.id} id={id} exercise={exercise} recorded={recorded[exercise.id]} open={open} />)}</Section>}
+    {stage.quizzes.length > 0 && <Section title="Quizzes">{stage.quizzes.map((quiz) => <Quiz key={quiz.id} id={id} quiz={quiz} recorded={recorded[quiz.id]} open={open} />)}</Section>}
     <Section title="AI walkthrough" action={<button className="btn" disabled={!consent || walkthrough.isPending} onClick={() => walkthrough.mutate()}><Sparkles size={15} />{walkthrough.isPending ? 'Generating…' : stage.walkthrough_cached[level] ? 'Load walkthrough' : 'Generate walkthrough'}</button>}>
       {!consent && <p className="muted">Enable AI consent in repository Settings.</p>}
       {walkthrough.error && <Notice error>{walkthrough.error.message}</Notice>}
@@ -100,7 +105,7 @@ export function Learn({ repo, initialStage, open, inspect }: { repo: RepoDetail;
       <div className="learn-progress"><span><BookOpen size={17} /> {data.completed_items} / {data.total_items} items completed</span><progress aria-label="Learning progress" value={data.completed_items} max={data.total_items || 1} /></div>
       <div className="learning-layout">
         <nav className="stage-list" aria-label="Learning stages">{data.stages.map((item) => <button key={item.id} aria-current={current?.id === item.id ? 'step' : undefined} className={current?.id === item.id ? 'active' : ''} onClick={() => setStage(item.id)}><span className="mono">{item.status === 'completed' ? <Check size={14} /> : String(item.order).padStart(2, '0')}</span>{item.title}<ChevronRight size={14} /></button>)}</nav>
-        {current ? <Stage key={current.id + level} id={repo.id} stage={current} level={level} consent={repo.ai_consent} open={open} inspect={inspect} /> : <p className="muted">No learning stages were returned.</p>}
+        {current ? <Stage key={current.id + level} id={repo.id} stage={current} recorded={data.item_progress} level={level} consent={repo.ai_consent} open={open} inspect={inspect} /> : <p className="muted">No learning stages were returned.</p>}
       </div>
     </>}</QueryState>
   </Pane>

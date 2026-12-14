@@ -22,6 +22,11 @@ class TreeNode(ApiModel):
     name: str
     path: str = Field(description="Repo-relative POSIX path; '' for the root")
     kind: Literal["dir", "file", "symlink"]
+    file_id: int | None = Field(
+        default=None,
+        description="Index file id for kind='file' (None otherwise); `file:<file_id>` is its "
+        "graph and impact target id",
+    )
     language: str | None = None
     tier: Tier | None = None
     size: int | None = None

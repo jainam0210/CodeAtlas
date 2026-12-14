@@ -92,7 +92,7 @@ def tree(conn: sqlite3.Connection, root: str | None, depth: int | None) -> TreeN
     entries: list[TreeNode] = []
     for r in conn.execute(
         "SELECT path, language, tier, size, parse_status, parse_error, is_test, is_config, "
-        "is_generated, is_secret_like FROM files ORDER BY path"
+        "is_generated, is_secret_like, id FROM files ORDER BY path"
     ):
         if r[0].startswith(prefix):
             entries.append(
@@ -100,6 +100,7 @@ def tree(conn: sqlite3.Connection, root: str | None, depth: int | None) -> TreeN
                     name=r[0].rsplit("/", 1)[-1],
                     path=r[0],
                     kind="file",
+                    file_id=r[10],
                     language=r[1],
                     tier=r[2],
                     size=r[3],

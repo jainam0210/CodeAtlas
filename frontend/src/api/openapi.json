@@ -9001,6 +9001,47 @@
         ],
         "title": "InterviewResponse"
       },
+      "ItemProgress": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "quiz",
+              "exercise"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgressStatus"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "status",
+          "score",
+          "updated_at"
+        ],
+        "title": "ItemProgress",
+        "description": "Last recorded outcome of one quiz or exercise (from ``learning_progress``)."
+      },
       "Job": {
         "properties": {
           "id": {
@@ -9714,6 +9755,14 @@
               }
             ],
             "title": "Ai Error"
+          },
+          "item_progress": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemProgress"
+            },
+            "type": "object",
+            "title": "Item Progress",
+            "description": "Recorded quiz and exercise progress keyed by item id; items without a recorded outcome are absent"
           }
         },
         "additionalProperties": false,
@@ -9726,7 +9775,8 @@
           "completed_items",
           "total_items",
           "ai_status",
-          "ai_error"
+          "ai_error",
+          "item_progress"
         ],
         "title": "LearningResponse"
       },
@@ -12901,6 +12951,18 @@
             ],
             "title": "Kind"
           },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id",
+            "description": "Index file id for kind='file' (None otherwise); `file:<file_id>` is its graph and impact target id"
+          },
           "language": {
             "anyOf": [
               {
@@ -13008,6 +13070,7 @@
           "name",
           "path",
           "kind",
+          "file_id",
           "language",
           "tier",
           "size",

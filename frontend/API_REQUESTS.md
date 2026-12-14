@@ -9,6 +9,12 @@ Format: one section per request with the date, the endpoint or model, what is ne
 
 ## 2026-12-14 · Stable file IDs for impact targets
 
+**Status: done (2026-12-14, integrate/round-1).** `TreeNode.file_id` (number, `null` for
+directories and symlinks) is the index file id, so `file:<file_id>` is the graph and impact
+node id. The Impact page now sends it directly and no longer looks the path up in the
+file graph. Tests: `tests/test_api.py::test_tree_file_ids_are_impact_targets`, MSW
+`handlers.test.ts`, `App.test.tsx`.
+
 Add an optional numeric `file_id` to file entries in `TreeNode`. The file
 picker currently gets paths from `GET /repos/{id}/tree`, while
 `GET /repos/{id}/impact` requires a Phase 0 `file:<id>` target. The UI
@@ -17,6 +23,14 @@ when the graph cannot supply a node. The fallback cannot resolve a file omitted
 from the capped graph. Keep the existing path and graph ID formats.
 
 ## 2026-12-14 · Stage progress for individual quizzes and exercises
+
+**Status: done in the contract (2026-12-14, integrate/round-1).**
+`LearningResponse.item_progress` maps a quiz or exercise id to
+`ItemProgress {kind, status, score, updated_at}`. Items with no recorded outcome are
+absent. `codeatlas.learning.progress.item_progress` reads it from `learning_progress`
+(tested in `tests/test_learning.py`). `GET /learning` itself still returns 501 until
+Phase 2, which fills this field from that function. The MSW handler fills it from
+in-memory progress, and the Learn page shows "Last result" for each item.
 
 Add optional progress to each quiz and exercise in `LearningResponse`, keyed by
 item ID. The frozen response restores stage status and overall completion, while

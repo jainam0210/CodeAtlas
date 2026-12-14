@@ -108,6 +108,7 @@ export function learningResponse(level: Schema<'Level'>, withAi = false): Schema
     total_items: stages.reduce((total, stage) => total + 1 + stage.quizzes.length + stage.exercises.length, 0),
     ai_status: withAi ? 'ready' : 'not_requested',
     ai_error: null,
+    item_progress: {},
   }
 }
 

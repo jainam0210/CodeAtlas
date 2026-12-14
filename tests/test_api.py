@@ -130,6 +130,40 @@ def test_source_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     assert client.get(f"/api/repos/{repo}/file", params={"path": "nope.py"}).status_code == 404
 
 
+def _tree_files(node: dict[str, Any]) -> list[dict[str, Any]]:
+    if node["kind"] != "dir":
+        return [node]
+    return [f for child in node["children"] or [] for f in _tree_files(child)]
+
+
+def test_tree_file_ids_are_impact_targets(env: tuple[TestClient, FastAPI, str, Path]) -> None:
+    """API request 2026-12-14: file entries carry ``file_id``; ``file:<file_id>`` is the
+    same node id the graph and impact endpoints use."""
+    client, _, repo, _ = env
+    tree = client.get(f"/api/repos/{repo}/tree").json()
+    assert tree["file_id"] is None
+    files = [f for f in _tree_files(tree) if f["kind"] == "file"]
+    assert files
+    assert all(isinstance(f["file_id"], int) for f in files)
+    assert len({f["file_id"] for f in files}) == len(files)
+    assert all(f["file_id"] is None for f in _tree_files(tree) if f["kind"] == "symlink")
+    by_path = {f["path"]: f["file_id"] for f in files}
+    graph = client.get(
+        f"/api/repos/{repo}/graph", params={"view": "file", "max_nodes": 2000}
+    ).json()
+    graph_ids = {n["path"]: n["id"] for n in graph["nodes"] if n["kind"] == "file"}
+    assert graph_ids
+    for path, node_id in graph_ids.items():
+        assert node_id == f"file:{by_path[path]}"
+    target = f"file:{by_path['shop/pricing.py']}"
+    impact = client.get(f"/api/repos/{repo}/impact", params={"target": target}).json()
+    assert impact["target"]["path"] == "shop/pricing.py"
+    assert impact["direct"]
+    shallow = client.get(f"/api/repos/{repo}/tree", params={"path": "shop"}).json()
+    sub_files = {f["path"]: f["file_id"] for f in _tree_files(shallow) if f["kind"] == "file"}
+    assert sub_files.items() <= by_path.items()
+
+
 def test_definition_and_references(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     client, _, repo, _ = env
     # services.py line 14: `price = pricing.apply_discount(order.total())`

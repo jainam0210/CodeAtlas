@@ -9,7 +9,7 @@ import { edgeTypes, impactGraph } from './graph-data'
 import type { GraphSelection } from './graph-data'
 import { symbolsQuery, treeQuery } from './queries'
 import { flattenTree } from './navigation'
-import { Confidence, FileLink, Notice, PageTitle, Pane, Pending, QueryState, Section } from './ui'
+import { Confidence, FileLink, Notice, PageTitle, Pane, QueryState, Section } from './ui'
 import { download, formatNumber, repoParams, words } from './common'
 import type { OpenSource } from './common'
 
@@ -23,17 +23,8 @@ export function Impact({ id, initialTarget, open, select }: { id: string; initia
   const [selected, setSelected] = useState('')
   const tree = useQuery(treeQuery(id))
   const symbols = useQuery(symbolsQuery(id, query))
-  const filePath = choice.startsWith('path:') ? choice.slice(5) : null
-  const fileGraph = useQuery({
-    queryKey: ['data', id, 'target-file'],
-    enabled: filePath != null,
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/graph', { params: {
-      path: repoParams(id), query: { view: 'file', min_confidence: 'unresolved', max_nodes: 2000 },
-    }, signal })),
-  })
-  const requestedTarget = filePath ? fileGraph.data?.nodes.find((node) => node.kind === 'file' && node.path === filePath)?.id : choice
-  const files = flattenTree(tree.data?.children ?? []).filter((file) => file.kind === 'file' && file.path.toLowerCase().includes(query.toLowerCase()))
-  const foundChoice = filePath ? files.some((file) => file.path === filePath) : symbols.data?.items.some((symbol) => choice === 'symbol:' + symbol.id)
+  const files = flattenTree(tree.data?.children ?? []).filter((file) => file.kind === 'file' && file.file_id != null && file.path.toLowerCase().includes(query.toLowerCase()))
+  const foundChoice = files.some((file) => choice === 'file:' + file.file_id) || symbols.data?.items.some((symbol) => choice === 'symbol:' + symbol.id)
   const impact = useQuery({
     queryKey: ['data', id, 'impact', target, depth, confidence, edgeType],
     enabled: !!target,
@@ -51,22 +42,19 @@ export function Impact({ id, initialTarget, open, select }: { id: string; initia
   }, [graph, selected])
   return <Pane>
     <PageTitle title="Potential impact" detail="Trace ranked dependants from indexed static relationships." />
-    <form className="filter-row" onSubmit={(event) => { event.preventDefault(); if (requestedTarget) { setTarget(requestedTarget); setSelected('') } }}>
+    <form className="filter-row" onSubmit={(event) => { event.preventDefault(); if (choice) { setTarget(choice); setSelected('') } }}>
       <label>Find target<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="File path or symbol" /></label>
       <label>Target<select aria-label="Target" required value={choice} onChange={(event) => setChoice(event.target.value)}><option value="">Select a file or symbol</option>
-        {choice && !foundChoice && <option value={choice}>{data?.target.id === choice ? data.target.label : filePath ?? choice}</option>}
-        <optgroup label="Files">{files.map((file) => <option key={file.path} value={'path:' + file.path}>{file.path}</option>)}</optgroup>
+        {choice && !foundChoice && <option value={choice}>{data?.target.id === choice ? data.target.label : choice}</option>}
+        <optgroup label="Files">{files.map((file) => <option key={file.path} value={'file:' + file.file_id}>{file.path}</option>)}</optgroup>
         <optgroup label="Symbols">{symbols.data?.items.map((symbol) => <option key={symbol.id} value={'symbol:' + symbol.id}>{symbol.qualified_name}</option>)}</optgroup>
       </select></label>
       <label>Depth<select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => <option key={value}>{value}</option>)}</select></label>
       <label>Confidence<select value={confidence} onChange={(event) => setConfidence(event.target.value as Schema<'Confidence'>)}><option value="confirmed">Confirmed only</option><option value="inferred">Inferred or confirmed</option><option value="unresolved">All confidence levels</option></select></label>
       <label>Relationship<select value={edgeType} onChange={(event) => setEdgeType(event.target.value as typeof edgeType)}><option value="">Default relationships</option>{edgeTypes.map((value) => <option key={value} value={value}>{words(value)}</option>)}</select></label>
-      <button className="btn primary" disabled={!requestedTarget}><Radar size={16} /> Analyze</button>
+      <button className="btn primary" disabled={!choice}><Radar size={16} /> Analyze</button>
     </form>
     {tree.error && <Notice error>{tree.error.message}</Notice>}{symbols.error && <Notice error>{symbols.error.message}</Notice>}
-    {filePath && fileGraph.isPending && <Pending label="Finding the file in the index…" />}
-    {filePath && fileGraph.error && <Notice error>{fileGraph.error.message}</Notice>}
-    {filePath && fileGraph.data && !requestedTarget && <Notice>This file has no node in the available file graph. Select another file or an indexed symbol.</Notice>}
     {target ? <QueryState query={impact}>{data && <>
       <Notice>{data.limits_note}</Notice>
       {data.cycle_warning && <Notice>{data.cycle_warning}</Notice>}

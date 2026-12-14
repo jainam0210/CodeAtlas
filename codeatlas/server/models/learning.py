@@ -115,6 +115,15 @@ class Stage(ApiModel):
     walkthrough_cached: WalkthroughCache
 
 
+class ItemProgress(ApiModel):
+    """Last recorded outcome of one quiz or exercise (from ``learning_progress``)."""
+
+    kind: Literal["quiz", "exercise"]
+    status: ProgressStatus
+    score: float | None
+    updated_at: datetime
+
+
 class LearningResponse(ApiModel):
     repo_id: str
     commit: str | None
@@ -124,6 +133,11 @@ class LearningResponse(ApiModel):
     total_items: int
     ai_status: AiStatus
     ai_error: str | None = None
+    item_progress: dict[str, ItemProgress] = Field(
+        default_factory=dict,
+        description="Recorded quiz and exercise progress keyed by item id; items without a "
+        "recorded outcome are absent",
+    )
 
 
 class ProgressRequest(ApiModel):

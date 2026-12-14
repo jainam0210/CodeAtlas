@@ -2031,6 +2031,25 @@ export interface components {
             ai_error: string | null;
         };
         /**
+         * ItemProgress
+         * @description Last recorded outcome of one quiz or exercise (from ``learning_progress``).
+         */
+        ItemProgress: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quiz" | "exercise";
+            status: components["schemas"]["ProgressStatus"];
+            /** Score */
+            score: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * Job
          * @description An indexing job. ``id`` is the ``index_runs`` row id.
          */
@@ -2275,6 +2294,13 @@ export interface components {
             ai_status: components["schemas"]["AiStatus"];
             /** Ai Error */
             ai_error: string | null;
+            /**
+             * Item Progress
+             * @description Recorded quiz and exercise progress keyed by item id; items without a recorded outcome are absent
+             */
+            item_progress: {
+                [key: string]: components["schemas"]["ItemProgress"];
+            };
         };
         /** @enum {string} */
         Level: "beginner" | "technical";
@@ -3321,6 +3347,11 @@ export interface components {
              * @enum {string}
              */
             kind: "dir" | "file" | "symlink";
+            /**
+             * File Id
+             * @description Index file id for kind='file' (None otherwise); `file:<file_id>` is its graph and impact target id
+             */
+            file_id: number | null;
             /** Language */
             language: string | null;
             tier: components["schemas"]["Tier"] | null;
