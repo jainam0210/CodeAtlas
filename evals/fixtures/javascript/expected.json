@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "language": "javascript",
+  "notes": [
+    "Native JavaScript ESM variant of the TypeScript fixture. Same graph, without type annotations."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "lib/base.shared",
+      "kind": "function",
+      "file": "lib/base.js",
+      "line": 1
+    },
+    {
+      "qualified_name": "lib/base.Base",
+      "kind": "class",
+      "file": "lib/base.js",
+      "line": 5
+    },
+    {
+      "qualified_name": "lib/base.Base.work",
+      "kind": "method",
+      "file": "lib/base.js",
+      "line": 6
+    },
+    {
+      "qualified_name": "lib/rival.shared",
+      "kind": "function",
+      "file": "lib/rival.js",
+      "line": 1
+    },
+    {
+      "qualified_name": "lib/middle.Middle",
+      "kind": "class",
+      "file": "lib/middle.js",
+      "line": 3
+    },
+    {
+      "qualified_name": "lib/use.Leaf",
+      "kind": "class",
+      "file": "lib/use.js",
+      "line": 4
+    },
+    {
+      "qualified_name": "lib/use.Leaf.run",
+      "kind": "method",
+      "file": "lib/use.js",
+      "line": 5
+    },
+    {
+      "qualified_name": "lib/use.Leaf.run.shared",
+      "kind": "function",
+      "file": "lib/use.js",
+      "line": 6
+    },
+    {
+      "qualified_name": "lib/use.cycleA",
+      "kind": "function",
+      "file": "lib/use.js",
+      "line": 14
+    },
+    {
+      "qualified_name": "lib/use.cycleB",
+      "kind": "function",
+      "file": "lib/use.js",
+      "line": 18
+    },
+    {
+      "qualified_name": "lib/use.dynamic",
+      "kind": "function",
+      "file": "lib/use.js",
+      "line": 22
+    },
+    {
+      "qualified_name": "lib/malformed.intact",
+      "kind": "function",
+      "file": "lib/malformed.js",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "lib/middle.js",
+      "dst": "lib/base.js",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/api/index.js",
+      "dst": "lib/middle.js",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.js",
+      "dst": "lib/api/index.js",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.js",
+      "dst": "lib/rival.js",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "lib/base.Base.work",
+      "dst": "lib/base.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/use.Leaf.run.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/base.Base.work",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf.run",
+      "dst": "lib/rival.shared",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.cycleA",
+      "dst": "lib/use.cycleB",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.cycleB",
+      "dst": "lib/use.cycleA",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.dynamic",
+      "dst": "callbacks[key]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "lib/middle.Middle",
+      "dst": "lib/base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "lib/use.Leaf",
+      "dst": "lib/middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:lib/base.js",
+      "direct": [
+        "file:lib/middle.js"
+      ],
+      "transitive": [
+        "file:lib/api/index.js",
+        "file:lib/use.js"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:lib/rival.js",
+      "direct": [
+        "file:lib/use.js"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:lib/base.Base",
+      "direct": [
+        "symbol:lib/middle.Middle",
+        "file:lib/middle.js"
+      ],
+      "transitive": [
+        "symbol:lib/use.Leaf",
+        "file:lib/api/index.js",
+        "file:lib/use.js"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:lib/use.cycleA",
+      "direct": [
+        "symbol:lib/use.cycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:lib/use.Leaf.run.shared",
+      "direct": [
+        "symbol:lib/use.Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

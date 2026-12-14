@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "language": "rust",
+  "notes": [
+    "Supertrait constraints model the inheritance chain. Calls use Standard-tier inferred confidence."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "fixture_rust::base.Base",
+      "kind": "trait",
+      "file": "src/base.rs",
+      "line": 1
+    },
+    {
+      "qualified_name": "fixture_rust::base.Base.work",
+      "kind": "method",
+      "file": "src/base.rs",
+      "line": 2
+    },
+    {
+      "qualified_name": "fixture_rust::base.shared",
+      "kind": "function",
+      "file": "src/base.rs",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture_rust::rival.shared",
+      "kind": "function",
+      "file": "src/rival.rs",
+      "line": 1
+    },
+    {
+      "qualified_name": "fixture_rust::middle.Middle",
+      "kind": "trait",
+      "file": "src/middle.rs",
+      "line": 3
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf",
+      "kind": "trait",
+      "file": "src/leaf.rs",
+      "line": 4
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf.local",
+      "kind": "method",
+      "file": "src/leaf.rs",
+      "line": 5
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf.run",
+      "kind": "method",
+      "file": "src/leaf.rs",
+      "line": 7
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf.run.shared",
+      "kind": "function",
+      "file": "src/leaf.rs",
+      "line": 8
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf.cycle_a",
+      "kind": "method",
+      "file": "src/leaf.rs",
+      "line": 12
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.Leaf.cycle_b",
+      "kind": "method",
+      "file": "src/leaf.rs",
+      "line": 16
+    },
+    {
+      "qualified_name": "fixture_rust::leaf.dynamic",
+      "kind": "function",
+      "file": "src/leaf.rs",
+      "line": 21
+    },
+    {
+      "qualified_name": "fixture_rust::malformed.intact",
+      "kind": "function",
+      "file": "src/malformed.rs",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "src/lib.rs",
+      "dst": "src/base.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/lib.rs",
+      "dst": "src/rival.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/lib.rs",
+      "dst": "src/middle.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/lib.rs",
+      "dst": "src/api.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/lib.rs",
+      "dst": "src/leaf.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/lib.rs",
+      "dst": "src/malformed.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/middle.rs",
+      "dst": "src/base.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/api.rs",
+      "dst": "src/middle.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.rs",
+      "dst": "src/api.rs",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.rs",
+      "dst": "src/rival.rs",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "fixture_rust::base.Base.work",
+      "dst": "fixture_rust::base.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf.run",
+      "dst": "fixture_rust::leaf.Leaf.run.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf.run",
+      "dst": "fixture_rust::leaf.Leaf.local",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf.run",
+      "dst": "fixture_rust::rival.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf.cycle_a",
+      "dst": "fixture_rust::leaf.Leaf.cycle_b",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf.cycle_b",
+      "dst": "fixture_rust::leaf.Leaf.cycle_a",
+      "confidence": "inferred"
+    },
+    {
+      "src": "fixture_rust::leaf.dynamic",
+      "dst": "(callbacks[index])",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "fixture_rust::middle.Middle",
+      "dst": "fixture_rust::base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "fixture_rust::leaf.Leaf",
+      "dst": "fixture_rust::middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:src/base.rs",
+      "direct": [
+        "file:src/middle.rs",
+        "file:src/lib.rs"
+      ],
+      "transitive": [
+        "file:src/api.rs",
+        "file:src/leaf.rs"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:src/rival.rs",
+      "direct": [
+        "file:src/lib.rs",
+        "file:src/leaf.rs"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture_rust::base.Base",
+      "direct": [
+        "symbol:fixture_rust::middle.Middle",
+        "file:src/middle.rs",
+        "file:src/lib.rs"
+      ],
+      "transitive": [
+        "symbol:fixture_rust::leaf.Leaf",
+        "file:src/api.rs",
+        "file:src/leaf.rs"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:fixture_rust::leaf.Leaf.cycle_a",
+      "direct": [
+        "symbol:fixture_rust::leaf.Leaf.cycle_b",
+        "file:src/lib.rs"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:fixture_rust::leaf.Leaf.local",
+      "direct": [
+        "symbol:fixture_rust::leaf.Leaf.run",
+        "file:src/lib.rs"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+extend = "../../pyproject.toml"
+
+# These Python source specimens include deliberate syntax errors.
+extend-exclude = ["python"]

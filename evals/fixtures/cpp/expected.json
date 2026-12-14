@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "language": "cpp",
+  "notes": [
+    "The fixture uses a namespace alias and an exposed using alias. The base type of Leaf is Middle through the using alias."
+  ],
+  "symbols": [
+    {
+      "qualified_name": "include/base.hpp::base.shared",
+      "kind": "function",
+      "file": "include/base.hpp",
+      "line": 4
+    },
+    {
+      "qualified_name": "include/base.hpp::base.Base",
+      "kind": "class",
+      "file": "include/base.hpp",
+      "line": 6
+    },
+    {
+      "qualified_name": "include/base.hpp::base.Base.work",
+      "kind": "method",
+      "file": "include/base.hpp",
+      "line": 8
+    },
+    {
+      "qualified_name": "include/rival.hpp::rival.shared",
+      "kind": "function",
+      "file": "include/rival.hpp",
+      "line": 4
+    },
+    {
+      "qualified_name": "include/middle.hpp::middle.Middle",
+      "kind": "class",
+      "file": "include/middle.hpp",
+      "line": 5
+    },
+    {
+      "qualified_name": "include/api.hpp::api.Public",
+      "kind": "type",
+      "file": "include/api.hpp",
+      "line": 5
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf",
+      "kind": "class",
+      "file": "src/leaf.cpp",
+      "line": 6
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.run",
+      "kind": "method",
+      "file": "src/leaf.cpp",
+      "line": 8
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.run.Local",
+      "kind": "struct",
+      "file": "src/leaf.cpp",
+      "line": 9
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.run.Local.read",
+      "kind": "method",
+      "file": "src/leaf.cpp",
+      "line": 10
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.local",
+      "kind": "method",
+      "file": "src/leaf.cpp",
+      "line": 15
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.cycleA",
+      "kind": "method",
+      "file": "src/leaf.cpp",
+      "line": 17
+    },
+    {
+      "qualified_name": "src/leaf.cpp::Leaf.cycleB",
+      "kind": "method",
+      "file": "src/leaf.cpp",
+      "line": 19
+    },
+    {
+      "qualified_name": "src/leaf.cpp::dynamic",
+      "kind": "function",
+      "file": "src/leaf.cpp",
+      "line": 22
+    },
+    {
+      "qualified_name": "src/malformed.cpp::intact",
+      "kind": "function",
+      "file": "src/malformed.cpp",
+      "line": 1
+    }
+  ],
+  "imports": [
+    {
+      "src": "include/middle.hpp",
+      "dst": "include/base.hpp",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "include/api.hpp",
+      "dst": "include/middle.hpp",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.cpp",
+      "dst": "include/api.hpp",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.cpp",
+      "dst": "include/rival.hpp",
+      "confidence": "confirmed"
+    }
+  ],
+  "calls": [
+    {
+      "src": "include/base.hpp::base.Base.work",
+      "dst": "include/base.hpp::base.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.cpp::Leaf.run",
+      "dst": "src/leaf.cpp::Leaf.local",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.cpp::Leaf.run",
+      "dst": "include/rival.hpp::rival.shared",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.cpp::Leaf.cycleA",
+      "dst": "src/leaf.cpp::Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.cpp::Leaf.cycleB",
+      "dst": "src/leaf.cpp::Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    {
+      "src": "src/leaf.cpp::dynamic",
+      "dst": "callbacks[index]",
+      "confidence": "unresolved"
+    }
+  ],
+  "inherits": [
+    {
+      "src": "include/middle.hpp::middle.Middle",
+      "dst": "include/base.hpp::base.Base",
+      "confidence": "confirmed"
+    },
+    {
+      "src": "src/leaf.cpp::Leaf",
+      "dst": "include/middle.hpp::middle.Middle",
+      "confidence": "confirmed"
+    }
+  ],
+  "impact": [
+    {
+      "target": "file:include/base.hpp",
+      "direct": [
+        "file:include/middle.hpp"
+      ],
+      "transitive": [
+        "file:include/api.hpp",
+        "file:src/leaf.cpp"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "file:include/rival.hpp",
+      "direct": [
+        "file:src/leaf.cpp"
+      ],
+      "transitive": [],
+      "cycle": false
+    },
+    {
+      "target": "symbol:include/base.hpp::base.Base",
+      "direct": [
+        "symbol:include/middle.hpp::middle.Middle",
+        "file:include/middle.hpp"
+      ],
+      "transitive": [
+        "symbol:src/leaf.cpp::Leaf",
+        "file:include/api.hpp",
+        "file:src/leaf.cpp"
+      ],
+      "cycle": false
+    },
+    {
+      "target": "symbol:src/leaf.cpp::Leaf.cycleA",
+      "direct": [
+        "symbol:src/leaf.cpp::Leaf.cycleB"
+      ],
+      "transitive": [],
+      "cycle": true
+    },
+    {
+      "target": "symbol:src/leaf.cpp::Leaf.local",
+      "direct": [
+        "symbol:src/leaf.cpp::Leaf.run"
+      ],
+      "transitive": [],
+      "cycle": false
+    }
+  ]
+}
