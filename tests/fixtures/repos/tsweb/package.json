@@ -1,0 +1,6 @@
+{
+  "name": "tsweb",
+  "version": "1.0.0",
+  "dependencies": { "express": "^4.19.0" },
+  "devDependencies": { "typescript": "^5.4.0" }
+}

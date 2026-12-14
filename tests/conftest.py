@@ -47,6 +47,18 @@ class CliResult:
 CliInvoker = Callable[..., CliResult]
 
 
+@pytest.fixture(autouse=True)
+def isolated_home(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Point ``AppConfig()`` (CLI, dev app) at a temporary home: no test may touch the real
+    data directory, and no test may open a browser."""
+    home = tmp_path_factory.mktemp("codeatlas-home")
+    monkeypatch.setenv("CODEATLAS_HOME", str(home))
+    monkeypatch.setenv("CODEATLAS_NO_BROWSER", "1")
+    return home
+
+
 @pytest.fixture
 def cli() -> CliInvoker:
     """Invoke the ``codeatlas`` CLI with a pinned terminal and return normalised output."""
@@ -61,7 +73,7 @@ def cli() -> CliInvoker:
 
 @pytest.fixture
 def app(tmp_path: Path) -> FastAPI:
-    return create_app(AppConfig(home=tmp_path), session_token=TEST_TOKEN)
+    return create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)
 
 
 @pytest.fixture

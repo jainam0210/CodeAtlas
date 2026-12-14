@@ -1,0 +1,347 @@
+"""Data access for ``app.db``: repositories, index runs (jobs) and settings (SPEC §4)."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from codeatlas.config import AppConfig
+from codeatlas.store.db import connect
+from codeatlas.store.migrator import apply_migrations
+
+ACTIVE_STATUSES = ("queued", "running")
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def open_app(path: Path) -> sqlite3.Connection:
+    conn = connect(path)
+    apply_migrations(conn, "app")
+    return conn
+
+
+@dataclass(slots=True)
+class RepoRow:
+    id: str
+    name: str
+    source_kind: str
+    source: str
+    local_path: str
+    branch: str | None
+    default_branch: str | None
+    head_commit: str | None
+    status: str
+    error: str | None
+    ai_consent: bool
+    created_at: str
+    updated_at: str
+    stats: dict[str, Any]
+
+
+@dataclass(slots=True)
+class RunRow:
+    id: int
+    repo_id: str
+    kind: str
+    started_at: str
+    finished_at: str | None
+    status: str
+    phase: str | None
+    progress: dict[str, Any]
+    errors: list[dict[str, Any]]
+    commit: str | None
+    files_added: int
+    files_modified: int
+    files_deleted: int
+    files_renamed: int
+    duration_ms: int | None
+    peak_rss_mb: float | None
+    error: str | None
+
+
+_REPO_COLS = (
+    "id, name, source_kind, source, local_path, branch, default_branch, head_commit, status, "
+    "error, ai_consent, created_at, updated_at, stats_json"
+)
+_RUN_COLS = (
+    "id, repo_id, kind, started_at, finished_at, status, phase, progress_json, errors_json, "
+    '"commit", '
+    "files_added, files_modified, files_deleted, files_renamed, duration_ms, peak_rss_mb, error"
+)
+
+
+def _repo(row: sqlite3.Row) -> RepoRow:
+    values = list(row)
+    values[10] = bool(values[10])
+    values[13] = json.loads(values[13] or "{}")
+    return RepoRow(*values)
+
+
+def _run(row: sqlite3.Row) -> RunRow:
+    values = list(row)
+    values[7] = json.loads(values[7] or "{}")
+    values[8] = json.loads(values[8] or "[]")
+    return RunRow(*values)
+
+
+class DuplicateRepoError(Exception):
+    def __init__(self, repo_id: str) -> None:
+        super().__init__(repo_id)
+        self.repo_id = repo_id
+
+
+def find_repo(
+    conn: sqlite3.Connection, source_kind: str, source: str, branch: str | None
+) -> str | None:
+    row = conn.execute(
+        "SELECT id FROM repos WHERE source_kind = ? AND source = ? AND COALESCE(branch, '') = ?",
+        (source_kind, source, branch or ""),
+    ).fetchone()
+    return str(row[0]) if row else None
+
+
+def create_repo(
+    conn: sqlite3.Connection,
+    *,
+    repo_id: str,
+    name: str,
+    source_kind: str,
+    source: str,
+    local_path: str,
+    branch: str | None,
+) -> RepoRow:
+    existing = find_repo(conn, source_kind, source, branch)
+    if existing is not None:
+        raise DuplicateRepoError(existing)
+    ts = now_iso()
+    with conn:
+        conn.execute(
+            f"INSERT INTO repos ({_REPO_COLS}) "  # noqa: S608
+            "VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 'new', NULL, 0, ?, ?, '{}')",
+            (repo_id, name, source_kind, source, local_path, branch, ts, ts),
+        )
+    repo = get_repo(conn, repo_id)
+    assert repo is not None  # noqa: S101 - just inserted
+    return repo
+
+
+def get_repo(conn: sqlite3.Connection, repo_id: str) -> RepoRow | None:
+    row = conn.execute(f"SELECT {_REPO_COLS} FROM repos WHERE id = ?", (repo_id,)).fetchone()  # noqa: S608
+    return _repo(row) if row else None
+
+
+def list_repos(conn: sqlite3.Connection) -> list[RepoRow]:
+    return [
+        _repo(r)
+        for r in conn.execute(
+            f"SELECT {_REPO_COLS} FROM repos ORDER BY created_at, id"  # noqa: S608
+        )
+    ]
+
+
+_REPO_UPDATABLE = frozenset(
+    {"status", "error", "head_commit", "default_branch", "local_path", "ai_consent"}
+)
+
+
+def update_repo(
+    conn: sqlite3.Connection, repo_id: str, *, stats: dict[str, Any] | None = None, **fields: Any
+) -> None:
+    unknown = set(fields) - _REPO_UPDATABLE
+    if unknown:
+        raise ValueError(f"cannot update {sorted(unknown)}")
+    sets = [f"{k} = ?" for k in fields]
+    values = list(fields.values())
+    if stats is not None:
+        sets.append("stats_json = ?")
+        values.append(json.dumps(stats, separators=(",", ":")))
+    sets.append("updated_at = ?")
+    values.append(now_iso())
+    with conn:
+        conn.execute(f"UPDATE repos SET {', '.join(sets)} WHERE id = ?", (*values, repo_id))  # noqa: S608
+
+
+def delete_repo(conn: sqlite3.Connection, repo_id: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM repos WHERE id = ?", (repo_id,))
+
+
+# -- runs ------------------------------------------------------------------------------------
+def create_run(conn: sqlite3.Connection, repo_id: str, kind: str) -> RunRow:
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO index_runs (repo_id, kind, started_at, status) VALUES (?, ?, ?, 'queued')",
+            (repo_id, kind, now_iso()),
+        )
+    run = get_run(conn, int(cur.lastrowid or 0))
+    assert run is not None  # noqa: S101 - just inserted
+    return run
+
+
+def get_run(conn: sqlite3.Connection, run_id: int) -> RunRow | None:
+    row = conn.execute(f"SELECT {_RUN_COLS} FROM index_runs WHERE id = ?", (run_id,)).fetchone()  # noqa: S608
+    return _run(row) if row else None
+
+
+def active_run(conn: sqlite3.Connection, repo_id: str) -> RunRow | None:
+    row = conn.execute(
+        f"SELECT {_RUN_COLS} FROM index_runs WHERE repo_id = ? AND status IN ('queued', 'running') "  # noqa: S608
+        "ORDER BY id DESC LIMIT 1",
+        (repo_id,),
+    ).fetchone()
+    return _run(row) if row else None
+
+
+def last_run(conn: sqlite3.Connection, repo_id: str) -> RunRow | None:
+    row = conn.execute(
+        f"SELECT {_RUN_COLS} FROM index_runs WHERE repo_id = ? ORDER BY id DESC LIMIT 1",  # noqa: S608
+        (repo_id,),
+    ).fetchone()
+    return _run(row) if row else None
+
+
+_RUN_UPDATABLE = frozenset(
+    {
+        "status",
+        "phase",
+        "finished_at",
+        "commit",
+        "files_added",
+        "files_modified",
+        "files_deleted",
+        "files_renamed",
+        "duration_ms",
+        "peak_rss_mb",
+        "error",
+    }
+)
+
+
+def update_run(
+    conn: sqlite3.Connection,
+    run_id: int,
+    *,
+    progress: dict[str, Any] | None = None,
+    errors: list[dict[str, Any]] | None = None,
+    **fields: Any,
+) -> None:
+    unknown = set(fields) - _RUN_UPDATABLE
+    if unknown:
+        raise ValueError(f"cannot update {sorted(unknown)}")
+    sets = [f'"{k}" = ?' for k in fields]
+    values = list(fields.values())
+    if progress is not None:
+        sets.append("progress_json = ?")
+        values.append(json.dumps(progress, separators=(",", ":")))
+    if errors is not None:
+        sets.append("errors_json = ?")
+        values.append(json.dumps(errors, separators=(",", ":")))
+    if not sets:
+        return
+    with conn:
+        conn.execute(f"UPDATE index_runs SET {', '.join(sets)} WHERE id = ?", (*values, run_id))  # noqa: S608
+
+
+def fail_interrupted_runs(conn: sqlite3.Connection) -> int:
+    """Runs left queued/running by a previous process can never finish: mark them failed."""
+    with conn:
+        cur = conn.execute(
+            "UPDATE index_runs SET status = 'failed', finished_at = ?, "
+            "error = 'Interrupted: CodeAtlas stopped before the job finished.' "
+            "WHERE status IN ('queued', 'running')",
+            (now_iso(),),
+        )
+        conn.execute(
+            "UPDATE repos SET status = 'error', error = 'The last indexing job was interrupted.' "
+            "WHERE status = 'indexing'"
+        )
+    return cur.rowcount
+
+
+# -- settings --------------------------------------------------------------------------------
+def default_settings(config: AppConfig) -> dict[str, Any]:
+    """Defaults for the user-editable settings (SPEC §11.1, §10, §7.4). Model ids live here,
+    never in logic (SPEC D4). AI is off until the user picks a provider."""
+    return {
+        "ai": {
+            "provider": None,
+            "models": {
+                "gemini": {"answer": "gemini-2.5-flash", "fast": "gemini-2.5-flash-lite"},
+                "groq": {"answer": "llama-3.3-70b-versatile", "fast": "llama-3.1-8b-instant"},
+                "mock": {"answer": "mock-answer", "fast": "mock-fast"},
+            },
+            "timeout_s": config.ai_timeout_s,
+            "max_retries": config.ai_max_retries,
+            "context_token_budget": config.ai_context_token_budget,
+        },
+        "embeddings": {
+            "provider": "local",
+            "model": "jinaai/jina-embeddings-v2-base-code",
+            "fallback_model": "BAAI/bge-small-en-v1.5",
+        },
+        "limits": {
+            "max_file_size_bytes": config.max_file_size_bytes,
+            "max_files": config.max_files,
+            "max_total_text_bytes": config.max_total_text_bytes,
+            "clone_max_pack_bytes": config.clone_max_pack_bytes,
+        },
+        "imports": {"host_allowlist": list(config.url_host_allowlist)},
+        "git": {"max_commits": config.git_max_commits},
+        "search": {"default_mode": "keyword", "exclude_secrets_from_search": False},
+        "architecture": {"group_depth": config.architecture_group_depth},
+    }
+
+
+def _merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key, value in patch.items():
+        if value is None:
+            continue
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _merge(out[key], value)
+        else:
+            out[key] = value
+    return out
+
+
+def merge_settings(current: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
+    """Section-wise merge; ``None`` values keep the current value."""
+    out = dict(current)
+    for section, patch in update.items():
+        if patch is not None and section in out:
+            out[section] = _merge(out[section], patch)
+    return out
+
+
+def get_settings(conn: sqlite3.Connection, config: AppConfig) -> dict[str, Any]:
+    settings = default_settings(config)
+    for key, value in conn.execute("SELECT key, value_json FROM settings"):
+        if key in settings:
+            settings[key] = _merge(settings[key], json.loads(value))
+    return settings
+
+
+def put_settings(
+    conn: sqlite3.Connection, config: AppConfig, update: dict[str, Any]
+) -> dict[str, Any]:
+    """Merge each section of ``update`` into the stored settings; ``None`` keeps the
+    current value (the same semantics as the frontend's mock handlers)."""
+    current = get_settings(conn, config)
+    with conn:
+        for section, patch in update.items():
+            if patch is None or section not in current:
+                continue
+            merged = _merge(current[section], patch)
+            current[section] = merged
+            conn.execute(
+                "INSERT INTO settings (key, value_json) VALUES (?, ?) "
+                "ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json",
+                (section, json.dumps(merged, separators=(",", ":"))),
+            )
+    return current

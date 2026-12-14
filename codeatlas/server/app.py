@@ -2,22 +2,30 @@
 
 from __future__ import annotations
 
+import hmac
 import os
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Iterable
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.routing import APIRoute
 
 from codeatlas import __version__
 from codeatlas.config import AppConfig
-from codeatlas.server.problems import PROBLEM_MEDIA_TYPE, install_problem_handlers
+from codeatlas.indexing.jobs import JobManager
+from codeatlas.server.problems import PROBLEM_MEDIA_TYPE, ProblemError, install_problem_handlers
 from codeatlas.server.routers import ai, export, graph, learning, meta, overview, repos, search
 from codeatlas.server.routers import source as source_router
 from codeatlas.server.routers.params import SSE_OPENAPI
-from codeatlas.server.security import LOOPBACK_HOSTS, HostValidationMiddleware
+from codeatlas.server.security import LOOPBACK_HOSTS, SESSION_COOKIE, HostValidationMiddleware
+from codeatlas.server.services import Services
+from codeatlas.store import app_store
 
 API_PREFIX = "/api"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 SSE_MEDIA_TYPE = "text/event-stream"
 _SSE_FLAG = next(iter(SSE_OPENAPI))
 
@@ -45,13 +53,28 @@ def create_app(
     *,
     session_token: str,
     extra_allowed_hosts: Iterable[str] = (),
+    static_dir: Path = STATIC_DIR,
 ) -> FastAPI:
     """Build the app. ``session_token`` guards every ``/api`` route; ``extra_allowed_hosts``
     is only non-empty when the user explicitly opted into network exposure."""
     if not session_token:
         raise ValueError("session_token must be non-empty")
     cfg = config or AppConfig()
+    jobs = JobManager(cfg)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Runs left queued/running by a previous process can never finish: mark them failed.
+        conn = app_store.open_app(cfg.app_db)
+        try:
+            app_store.fail_interrupted_runs(conn)
+        finally:
+            conn.close()
+        yield
+        jobs.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="CodeAtlas API",
         version=__version__,
         description="Local-first, read-only codebase understanding. All routes require the "
@@ -63,12 +86,14 @@ def create_app(
     )
     app.state.config = cfg
     app.state.session_token = session_token
+    app.state.services = Services(cfg, jobs)
     install_problem_handlers(app)
     app.add_middleware(
         HostValidationMiddleware, allowed_hosts=[*LOOPBACK_HOSTS, *extra_allowed_hosts]
     )
     for router in ROUTERS:
         app.include_router(router, prefix=API_PREFIX)
+    _install_spa(app, static_dir)
 
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:
@@ -85,6 +110,48 @@ def create_app(
 
     app.openapi = openapi  # type: ignore[method-assign]
     return app
+
+
+def _install_spa(app: FastAPI, static_dir: Path) -> None:
+    """``/?token=`` exchange plus the built SPA (SPEC §5.4, D1); none of it is in the schema.
+
+    Opening the printed ``/?token=...`` URL sets the HttpOnly SameSite=Strict session cookie
+    and redirects to ``/`` so the token leaves the address bar and history.
+    """
+    root = static_dir.resolve()
+
+    def index() -> Response:
+        page = root / "index.html"
+        if page.is_file():
+            return FileResponse(page, headers={"Cache-Control": "no-cache"})
+        return PlainTextResponse(
+            "The CodeAtlas API is running, but the web app is not built. Run `make build`.",
+            status_code=503,
+        )
+
+    @app.get("/", include_in_schema=False)
+    def home(request: Request, token: str | None = None) -> Response:
+        if token is None:
+            return index()
+        expected: str = request.app.state.session_token
+        if not hmac.compare_digest(token.encode(), expected.encode()):
+            return PlainTextResponse(
+                "Invalid or expired session link. Use the URL printed by `codeatlas serve`.",
+                status_code=401,
+            )
+        response = RedirectResponse("/", status_code=303)
+        response.set_cookie(SESSION_COOKIE, expected, httponly=True, samesite="strict", path="/")
+        return response
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> Response:
+        if path == "api" or path.startswith("api/"):
+            raise ProblemError(404, "No such API route.", slug="not-found")
+        candidate = (root / path).resolve()
+        if candidate.is_relative_to(root) and candidate.is_file():
+            return FileResponse(candidate)
+        # Client-side routes (and unknown paths) get the app shell.
+        return index()
 
 
 def postprocess_openapi(schema: dict[str, Any]) -> dict[str, Any]:

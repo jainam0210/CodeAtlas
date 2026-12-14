@@ -1,0 +1,141 @@
+"""Shared helpers: fixture copies, sandboxed fixture git repositories, index queries."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sqlite3
+import subprocess
+from collections.abc import Iterable
+from pathlib import Path
+
+from codeatlas.config import AppConfig
+from codeatlas.gitinfo.runner import SANDBOX_FLAGS
+from codeatlas.indexing.pipeline import IndexReport, index_repository
+from codeatlas.store.index_store import open_index
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "repos"
+
+#: Files a commit would drop because of .gitignore rules; recreated in every copy.
+_UNCOMMITTABLE: dict[str, dict[str, str]] = {
+    "pyshop": {
+        ".env": "EXAMPLE_ONLY=1\n",
+        "debug.log": "ignored by .gitignore\n",
+        "build_output/artifact.py": "IGNORED = True\n",
+        "node_modules/leftpad/index.js": "module.exports = () => 'excluded';\n",
+    },
+    "tsweb": {"dist/bundle.min.js": "var a=1;\n"},
+}
+
+
+def copy_fixture(name: str, dest_parent: Path) -> Path:
+    """Copy ``tests/fixtures/repos/<name>`` into ``dest_parent`` and add ignored files."""
+    dest = dest_parent / name
+    shutil.copytree(FIXTURES / name, dest)
+    for rel, text in _UNCOMMITTABLE.get(name, {}).items():
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, "utf-8")
+    return dest
+
+
+def git(repo: Path, *args: str, date: str = "2026-01-05T12:00:00Z") -> str:
+    """Run git with the SPEC §5.2 sandbox flags, no user or system config, a fixed identity
+    and a fixed date. Used only to build fixture repositories in temporary directories."""
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(repo),
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_AUTHOR_NAME": "Fixture",
+        "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+        "GIT_COMMITTER_NAME": "Fixture",
+        "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+        "GIT_AUTHOR_DATE": date,
+        "GIT_COMMITTER_DATE": date,
+        "LC_ALL": "C",
+    }
+    proc = subprocess.run(
+        [
+            "git",
+            *SANDBOX_FLAGS,
+            "-c",
+            "init.defaultBranch=main",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    return proc.stdout.decode()
+
+
+def commit_all(repo: Path, message: str, date: str) -> None:
+    git(repo, "add", "-A", date=date)
+    git(repo, "commit", "-q", "--no-verify", "-m", message, date=date)
+
+
+def init_git(repo: Path, message: str = "initial", date: str = "2026-01-05T12:00:00Z") -> None:
+    git(repo, "init", "-q")
+    commit_all(repo, message, date)
+
+
+def index(
+    root: Path, db: Path, *, full: bool = False, config: AppConfig | None = None
+) -> IndexReport:
+    conn = open_index(db)
+    try:
+        return index_repository(conn, root, config or AppConfig(home=db.parent), full=full)
+    finally:
+        conn.close()
+
+
+def connect(db: Path) -> sqlite3.Connection:
+    return open_index(db, read_only=True)
+
+
+def edges(conn: sqlite3.Connection, types: Iterable[str] | None = None) -> list[dict[str, object]]:
+    """Edges with endpoints rendered as names: a file path, a qualified name, an external
+    package name, or (unresolved) the name as written."""
+    rows = conn.execute(
+        """
+        SELECT e.type, e.confidence, e.src_kind, e.dst_kind, e.dst_name,
+               COALESCE(ss.qualified_name, sf.path),
+               COALESCE(ds.qualified_name, df.path, x.name), e.meta_json
+        FROM edges e
+        LEFT JOIN symbols ss ON e.src_kind = 'symbol' AND ss.id = e.src_id
+        LEFT JOIN files sf ON e.src_kind = 'file' AND sf.id = e.src_id
+        LEFT JOIN symbols ds ON e.dst_kind = 'symbol' AND ds.id = e.dst_id
+        LEFT JOIN files df ON e.dst_kind = 'file' AND df.id = e.dst_id
+        LEFT JOIN externals x ON e.dst_kind = 'external' AND x.id = e.dst_id
+        """
+    ).fetchall()
+    wanted = set(types) if types else None
+    out = []
+    for r in rows:
+        if wanted is not None and r[0] not in wanted:
+            continue
+        out.append(
+            {
+                "type": r[0],
+                "confidence": r[1],
+                "src": r[5],
+                "dst": r[6] if r[6] is not None else r[4],  # unresolved: the name as written
+                "dst_kind": r[3],
+                "name": r[4],
+                "meta": r[7],
+            }
+        )
+    return out
+
+
+def edge_set(conn: sqlite3.Connection, types: Iterable[str] | None = None) -> set[tuple[str, ...]]:
+    return {
+        (str(e["type"]), str(e["src"]), str(e["dst"]), str(e["confidence"]))
+        for e in edges(conn, types)
+    }

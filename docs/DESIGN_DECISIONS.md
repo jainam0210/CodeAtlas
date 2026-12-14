@@ -98,6 +98,78 @@ Rejected: one extra endpoint per AI artefact.
 - **Guard already active:** `serve --host` with a non-loopback address is refused without `--i-understand-network-exposure`.
 - **Stubs:** the other commands exit with status 2 and a "not implemented yet (Phase N)" message.
 
+## Phase 1: static analysis and indexing
+
+### Parsing engine and grammars
+- **Decision:** `tree-sitter` with `tree-sitter-language-pack`, pinned `<0.14` because that line bundles compiled grammars and loads them offline. There is one query directory per language under `codeatlas/parsing/queries/`.
+- **Python:** the deep pass uses the standard-library `ast`. On a syntax error the file falls back to tree-sitter and is marked `partial`, with the error line.
+- **Rust macros:** tree-sitter keeps macro arguments as flat token trees, so calls inside `println!(...)` and `format!(...)` are recovered from the token sequence (`a.b(`, `A::b(`, `b(`).
+- **Kotlin:** the bundled grammar reports a syntax error for bodiless interface functions. Those files are `partial`, but their symbols are still extracted. The language matrix says so.
+- **Parser pool:** a `ProcessPoolExecutor` with the spawn context and at most `2 × workers` jobs in flight. Batches of 24 files or fewer parse in-process. If a worker dies (`BrokenProcessPool`), its files become `error` and a new pool continues, up to 3 restarts.
+- **Rejected:** language servers and anything that runs build scripts (CLAUDE.md §3).
+
+### Re-resolution set (SPEC §9.2)
+SPEC defines R by edges into changed files and by unresolved names. That set misses some cases, for example a re-export chain, a `tsconfig` path or a Go package that gains a file.
+
+- **Decision:** every lookup a resolver makes into repository-wide state is recorded as a key, such as `file:12`, `name:helper`, `path:src/a.ts`, `pymod:app.core` or `gopkg:<import path>`. Keys are stored as 64-bit hashes in a new, additive migration `0002_resolve_deps.sql`.
+- **The set:** R = changed files, plus files whose recorded keys intersect the old or new keys of changed files, plus the SPEC's two sets.
+- **Collisions:** a hash collision only causes extra re-resolution, never a missed one.
+- **Test:** `tests/test_incremental.py` runs 50 seeded sequences, 4 refreshes each with 1–3 edits per refresh. The edits add, modify, delete, rename and move files. After every refresh the test compares the §9.4 dump plus files, symbol details, edge lines and metadata, chunks, endpoints, externals and FTS rows against a fresh full index. Removing the dependency term from R makes 7 tests fail.
+- **Global passes:** `tests`, `routes_to` and endpoint edges are recomputed for the whole repository on every run, which is cheap.
+- **Rejected:** re-resolving every file on each refresh (correct, but slow).
+
+### Edge confidence rules (SPEC §6.4)
+- **`confirmed`:** resolved through scopes and imports to a single definition. Examples: `self.m()` through the MRO, `super()`, a module-qualified call, `this.m()`, `new X()`, a same-package function.
+- **`inferred`:**
+  - a receiver whose type is guessed from a local constructor assignment (`order = Order(); order.save()`)
+  - a method matched by name to a single repository method
+  - C/C++ calls to functions declared in an included header
+  - Go/Java/Kotlin/Rust method calls on values
+- **`unresolved` (always with a `reason`):** dynamic access (`getattr`, `eval`, computed callees), ambiguous names with their `candidates`, and imports of missing repository modules.
+- **No edge:** a call on a receiver of unknown type for which no repository method has that name. Examples are `json.dumps`, `t.Fatal`, `System.out.println` and Gradle DSL calls. The target is outside the repository, and recording it as `unresolved` would only add noise.
+- **Rejected:** treating every unknown call as `unresolved`. On this repository that produced 1,757 unresolved calls, almost all of them standard library calls.
+
+### Graph, impact and architecture
+- **Graph cache:** NetworkX graphs are built from SQLite and cached per index database. The cache is keyed by `index_revision`, which each run increments.
+- **Metrics:** PageRank uses scipy. Betweenness is exact up to 2,000 nodes. Above that it is sampled (k=200, seed 0) and the API says `betweenness_sampled`.
+- **Impact score:** `confidence_weight × 0.7^(depth−1) × edge_type_weight`.
+  - Confidence weights: confirmed 1.0, inferred 0.6, unresolved 0.2.
+  - Edge-type weights: calls and `routes_to` 1.0, inherits and implements 0.9, imports 0.8, references 0.7, tests, `depends_on` and defines 0.5.
+  - Co-change is reported beside the result and never changes the dependency set.
+- **Architecture:**
+  - Subsystems are directory prefixes `group_depth` levels deep. Groups of fewer than 3 files merge into their parent.
+  - The layer hint comes from directory names, and the evidence is returned.
+  - The canonical order is shared < persistence < integration < domain < interface. A lower layer importing a higher one is reported as an observation, never as an error.
+
+### Git analysis
+- **Decision:** one `git log --no-merges -M --raw --numstat -z` pass, using the §5.2 flags and `GIT_OPTIONAL_LOCKS=0` so that a local repository's index is never rewritten. Author emails are stored only as hashes.
+- **History:** history is appended from the last indexed commit. If that commit is no longer an ancestor of HEAD, the history is rebuilt.
+- **Hotspot window:** the 12-month window ends at the **latest commit**, not at the wall clock, so the results for a given history are stable.
+- **Test:** `tests/test_git.py` builds a repository whose own config sets hooks, fsmonitor, pager, `sshCommand`, diff and filter drivers. None of them runs, and the repository tree is byte-identical after indexing.
+
+### Search
+- **Keyword:** FTS5 bm25 with column weights text 1.0, path 2.0, identifiers 1.5.
+  - Every query word is quoted (no FTS syntax reaches SQLite), and the last word is a prefix.
+  - Chunks containing the query words as whole identifiers rank first, so `apply_discount` beats `apply_discount_rules`.
+  - Path matches come before chunks.
+- **Symbol tiers:** exact (including a dotted or `::` tail of a qualified name) > prefix > trigram substring > subsequence ("fuzzy"). A substring that matches only the qualified name ranks below one in the name itself.
+- **Boosts:** exported +0.2 and PageRank +0.5 × normalized.
+- **Default mode:** `search.default_mode` defaults to `keyword` until semantic search exists. Requests that explicitly name `semantic`, `hybrid` or `hybrid_graph` return 501 (Phase 2). A stored default that needs semantic search falls back to keyword with a `notice`. (The frontend fixture shows `hybrid_graph`, which describes the finished product.)
+
+### Settings, AI and export in Phase 1
+- **AI:** `ai.provider` defaults to `null`, which means AI is off until the user chooses a provider. With `?ai=true`, `/architecture` returns `ai_status: "error"` and a "not implemented yet (Phase 2)" message.
+- **Export:** JSON export works for `architecture`, `dependencies` and `normalized`, through both the API and the CLI. Markdown and the other kinds return 501 / exit 2 with "Phase 2".
+
+### Jobs and serving
+- **Jobs:** jobs run one at a time on a single worker thread, in FIFO order, so two jobs never write the same index. At startup, runs left `queued` or `running` by a previous process are marked failed as interrupted. SSE polls the run row every 250 ms.
+- **Token exchange:** `GET /?token=` sets the HttpOnly, SameSite=Strict `codeatlas_session` cookie and redirects with 303 to `/`, so the token leaves the address bar.
+- **SPA serving:** the built SPA is served from `codeatlas/server/static` with a client-side-route fallback. None of these routes is in the OpenAPI schema, so the contract is unchanged.
+- **Unbuilt SPA:** if the SPA is not built, `/` answers 503 with a message saying so.
+
+### Lint configuration
+- **Decision:** `S101` (assert) is allowed in `codeatlas/resolve/`, where asserts only narrow the types of invariants the caller guarantees. Tests may use seeded `random` (`S311`) and literal hostile paths (`S108`).
+- **Fixtures:** `tests/fixtures/` is data. It is excluded from ruff and from pytest collection.
+
 ## Tooling
 
 ### Frontend toolchain

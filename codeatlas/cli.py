@@ -1,12 +1,16 @@
 """Command-line interface (SPEC D1, §5.4, §14, §18).
 
-Phase 0: every command parses and validates its arguments, then reports which SPEC
-phase implements it and exits with status 2. ``serve``'s network-exposure guard is
-already enforced.
+``serve``, ``import``, ``index``, ``refresh`` and ``export --format json`` (architecture,
+dependencies, normalized) work. Commands owned by later phases report the phase and exit
+with status 2.
 """
 
 from __future__ import annotations
 
+import json
+import os
+import secrets
+import sys
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -18,6 +22,7 @@ from codeatlas.config import AppConfig
 from codeatlas.server.security import LOOPBACK_HOSTS
 
 NOT_IMPLEMENTED_EXIT = 2
+FAILED_EXIT = 1
 
 app = typer.Typer(
     name="codeatlas",
@@ -65,6 +70,72 @@ def _not_implemented(command: str, phase: str) -> NoReturn:
     raise typer.Exit(NOT_IMPLEMENTED_EXIT)
 
 
+def _fail(message: str, code: int = FAILED_EXIT) -> NoReturn:
+    typer.echo(f"error: {message}", err=True)
+    raise typer.Exit(code)
+
+
+class _Progress:
+    """Prints one line per phase and a final count to stderr (stdout stays clean)."""
+
+    def __init__(self) -> None:
+        self.phase: str | None = None
+        self.last: tuple[int, int] = (0, 0)
+
+    def __call__(self, phase: str, done: int, total: int) -> None:
+        if phase != self.phase:
+            self._finish()
+            self.phase = phase
+            typer.echo(f"  {phase} ...", err=True, nl=False)
+        self.last = (done, total)
+
+    def _finish(self) -> None:
+        if self.phase is not None:
+            done, total = self.last
+            typer.echo(f" {done}/{total}" if total else " done", err=True)
+
+    def close(self) -> None:
+        self._finish()
+        self.phase = None
+
+
+def _run(cfg: AppConfig, repo_id: str, kind: str) -> None:
+    """Queue a run for ``repo_id`` and execute it in the foreground."""
+    from codeatlas.indexing.jobs import run_job
+    from codeatlas.store import app_store
+
+    conn = app_store.open_app(cfg.app_db)
+    try:
+        repo = app_store.get_repo(conn, repo_id)
+        if repo is None:
+            _fail(f"no repository with id {repo_id!r} (see the web app's repository list)")
+        if app_store.active_run(conn, repo.id) is not None:
+            _fail("an indexing job for this repository is already queued or running")
+        run = app_store.create_run(conn, repo.id, kind)
+    finally:
+        conn.close()
+    typer.echo(f"{'Full' if kind == 'full' else 'Incremental'} index of {repo_id}", err=True)
+    progress = _Progress()
+    report = run_job(cfg, run.id, echo=progress)
+    progress.close()
+    conn = app_store.open_app(cfg.app_db)
+    try:
+        finished = app_store.get_run(conn, run.id)
+    finally:
+        conn.close()
+    if report is None or finished is None or finished.status != "succeeded":
+        _fail(finished.error if finished and finished.error else "indexing failed")
+    for err in report.errors[:20]:
+        typer.echo(f"  warning: {err.get('path', '?')}: {err.get('message', '')}", err=True)
+    if len(report.errors) > 20:
+        typer.echo(f"  ... and {len(report.errors) - 20} more file errors", err=True)
+    typer.echo(
+        f"indexed {repo_id}: +{report.added} ~{report.modified} -{report.deleted} "
+        f"renamed {report.renamed} in {report.duration_ms / 1000:.2f}s"
+        + ("" if report.git_available else f" (git: {report.git_reason})")
+    )
+
+
 def _version(value: bool) -> None:
     if value:
         typer.echo(f"codeatlas {__version__}")
@@ -105,7 +176,25 @@ def serve(
             "pass --i-understand-network-exposure to confirm",
             param_hint="--host",
         )
-    _not_implemented("serve", "Phase 1")
+    import uvicorn
+
+    from codeatlas.server.app import create_app
+
+    bind_port = port or cfg.port
+    token = secrets.token_urlsafe(32)
+    extra = () if bind in LOOPBACK_HOSTS else (bind,)
+    application = create_app(cfg, session_token=token, extra_allowed_hosts=extra)
+    url_host = "127.0.0.1" if bind in ("0.0.0.0", "::") else bind  # noqa: S104
+    if ":" in url_host:
+        url_host = f"[{url_host}]"
+    url = f"http://{url_host}:{bind_port}/?token={token}"
+    typer.echo(f"CodeAtlas {__version__} is running. Open:\n\n  {url}\n", err=True)
+    if not no_browser and os.environ.get("CODEATLAS_NO_BROWSER") != "1":
+        import threading
+        import webbrowser
+
+        threading.Timer(0.8, webbrowser.open, args=(url,)).start()
+    uvicorn.run(application, host=bind, port=bind_port, log_level="warning")
 
 
 @app.command("import")
@@ -114,19 +203,44 @@ def import_repo(
     branch: Annotated[str | None, typer.Option(help="Branch to clone (URL imports).")] = None,
 ) -> None:
     """Register a repository and run a full index."""
-    _not_implemented("import", "Phase 1")
+    from codeatlas.indexing.jobs import register_repo
+    from codeatlas.ingest.sources import SourceRejectedError
+    from codeatlas.store import app_store
+
+    cfg = AppConfig()
+    is_url = "://" in source or source.startswith("git@")
+    if not is_url and branch is not None:
+        raise typer.BadParameter("--branch applies to URL imports only", param_hint="--branch")
+    conn = app_store.open_app(cfg.app_db)
+    try:
+        if is_url:
+            repo = register_repo(conn, cfg, url=source, branch=branch)
+        else:
+            repo = register_repo(conn, cfg, path=str(Path(source).expanduser().absolute()))
+    except SourceRejectedError as exc:
+        lines = [exc.detail, *(f"  - {r.title}: {r.description}" for r in exc.routes)]
+        _fail("\n".join(lines))
+    except app_store.DuplicateRepoError as exc:
+        _fail(
+            f"already imported as {exc.repo_id}; use `codeatlas refresh {exc.repo_id}` "
+            "or `codeatlas index` to re-index it"
+        )
+    finally:
+        conn.close()
+    typer.echo(f"Registered {repo.id} ({repo.source})", err=True)
+    _run(cfg, repo.id, "full")
 
 
 @app.command()
 def index(repo: Annotated[str, typer.Argument(help="Repository id.")]) -> None:
     """Re-run a full index of an imported repository."""
-    _not_implemented("index", "Phase 1")
+    _run(AppConfig(), repo, "full")
 
 
 @app.command()
 def refresh(repo: Annotated[str, typer.Argument(help="Repository id.")]) -> None:
     """Incrementally re-index changed files (fetches first for URL imports)."""
-    _not_implemented("refresh", "Phase 1")
+    _run(AppConfig(), repo, "incremental")
 
 
 @app.command()
@@ -138,8 +252,47 @@ def export(
         Path | None, typer.Option(help="Output file; default stdout.", dir_okay=False)
     ] = None,
 ) -> None:
-    """Export Markdown/JSON (overview, architecture, dependencies, learning, ...)."""
-    _not_implemented("export", "Phase 2")
+    """Export Markdown/JSON (overview, architecture, dependencies, learning, ...).
+
+    Phase 1 supports ``--format json`` for architecture, dependencies and normalized."""
+    from codeatlas.export.builders import ExportNotImplementedError, build_export
+    from codeatlas.graph.model import GRAPHS
+    from codeatlas.store import app_store
+    from codeatlas.store.index_store import open_index
+
+    cfg = AppConfig()
+    conn = app_store.open_app(cfg.app_db)
+    try:
+        row = app_store.get_repo(conn, repo)
+        settings = app_store.get_settings(conn, cfg)
+    finally:
+        conn.close()
+    if row is None:
+        _fail(f"no repository with id {repo!r}")
+    db = cfg.index_db(row.id)
+    if not db.exists():
+        _fail(f"{repo} has not been indexed yet; run `codeatlas index {repo}`")
+    index = open_index(db, read_only=True)
+    try:
+        envelope = build_export(
+            kind.value,
+            format.value,
+            repo_id=row.id,
+            repo_name=row.name,
+            conn=index,
+            graph=GRAPHS.get(db),
+            group_depth=settings["architecture"]["group_depth"],
+        )
+    except ExportNotImplementedError:
+        _not_implemented(f"export --kind {kind.value} --format {format.value}", "Phase 2")
+    finally:
+        index.close()
+    text = json.dumps(envelope, indent=2, ensure_ascii=False) + "\n"
+    if out is None:
+        sys.stdout.write(text)
+    else:
+        out.write_text(text, "utf-8")
+        typer.echo(f"wrote {out}", err=True)
 
 
 @app.command("eval")
