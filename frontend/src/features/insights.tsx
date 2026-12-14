@@ -5,11 +5,11 @@ import { useMemo, useState } from 'react'
 import { api, unwrap } from '@/api/client'
 import type { ExportEnvelope, RepoDetail, Schema } from '@/api/types'
 import { GraphCanvas, PathEdges } from './graphs'
-import { edgeTypes, impactGraph } from './graph-data'
+import { CAP, edgeTypes, impactGraph } from './graph-data'
 import type { GraphSelection } from './graph-data'
 import { symbolsQuery, treeQuery } from './queries'
 import { flattenTree } from './navigation'
-import { Confidence, FileLink, Notice, PageTitle, Pane, QueryState, Section } from './ui'
+import { Confidence, FileLink, Notice, PageTitle, Pane, QueryState, RequestError, Section } from './ui'
 import { download, formatNumber, repoParams, words } from './common'
 import type { OpenSource } from './common'
 
@@ -29,17 +29,11 @@ export function Impact({ id, initialTarget, open, select }: { id: string; initia
     queryKey: ['data', id, 'impact', target, depth, confidence, edgeType],
     enabled: !!target,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/impact', { params: {
-      path: repoParams(id), query: { target, depth, min_confidence: confidence, max_nodes: 300, edge_types: edgeType ? [edgeType] : undefined },
+      path: repoParams(id), query: { target, depth, min_confidence: confidence, max_nodes: CAP, edge_types: edgeType ? [edgeType] : undefined },
     }, signal })),
   })
   const data = impact.data
   const graph = useMemo(() => impactGraph(data), [data])
-  const displayGraph = useMemo(() => {
-    const highlight = graph.paths.get(selected)
-    const nodes = [...graph.nodes].sort((left, right) => Number(highlight?.has(right.id) ?? false) - Number(highlight?.has(left.id) ?? false)).slice(0, 300)
-    const ids = new Set(nodes.map((node) => node.id))
-    return { nodes, edges: graph.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target)) }
-  }, [graph, selected])
   return <Pane>
     <PageTitle title="Potential impact" detail="Trace ranked dependants from indexed static relationships." />
     <form className="filter-row" onSubmit={(event) => { event.preventDefault(); if (choice) { setTarget(choice); setSelected('') } }}>
@@ -58,9 +52,9 @@ export function Impact({ id, initialTarget, open, select }: { id: string; initia
     {target ? <QueryState query={impact}>{data && <>
       <Notice>{data.limits_note}</Notice>
       {data.cycle_warning && <Notice>{data.cycle_warning}</Notice>}
-      {(data.truncated || graph.nodes.length > 300) && <Notice>Analysis graph is limited to 300 nodes.</Notice>}
+      {data.truncated && <Notice>The impact analysis reached its {CAP}-node limit. Narrow the depth or choose a relationship type to see a smaller scope.</Notice>}
       <Section title={data.target.label} action={data.target.path && <FileLink path={data.target.path} open={open}>Open source</FileLink>}>
-        <GraphCanvas {...displayGraph} layout="dagre" highlighted={graph.paths.get(selected)} select={select} />
+        <GraphCanvas nodes={graph.nodes} edges={graph.edges} layout="dagre" highlighted={graph.paths.get(selected)} select={select} />
       </Section>
       {([['Direct dependants', data.direct], ['Transitive dependants', data.transitive]] as const).map(([label, items]) => <Section key={label} title={label} action={<span className="pill">{items.length}</span>}>
         {items.length === 0 && <p className="muted">No dependants were found at this scope.</p>}
@@ -91,14 +85,15 @@ export function GitInsights({ repo, open }: { repo: RepoDetail; open: OpenSource
   const [path, setPath] = useState('')
   const [page, setPage] = useState(1)
   const [weeks, setWeeks] = useState(20)
-  const enabled = repo.capabilities.git
+  const indexed = repo.status === 'ready' || repo.stats != null
+  const enabled = repo.capabilities.git && indexed
   const hot = useQuery({ queryKey: ['data', id, 'hotspots'], enabled, queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/git/hotspots', { params: { path: repoParams(id) }, signal })) })
   const activity = useQuery({ queryKey: ['data', id, 'activity', weeks], enabled, queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/git/activity', { params: { path: repoParams(id), query: { weeks } }, signal })) })
   const history = useQuery({ queryKey: ['data', id, 'history', path, page], enabled, queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/git/history', { params: { path: repoParams(id), query: { path: path || undefined, page, page_size: 15 } }, signal })) })
   const cochange = useQuery({ queryKey: ['data', id, 'cochange', path], enabled, queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/git/cochange', { params: { path: repoParams(id), query: { path: path || undefined } }, signal })) })
   const choose = (file: string) => { setPath(file); setPage(1) }
   return <Pane><PageTitle title="Git insights" detail="Explore change activity, hotspots, and files that change together." />
-    {!enabled ? <Notice>{repo.capabilities.git_reason ?? 'Git history is unavailable for this repository.'}</Notice> : <>
+    {!enabled ? <Notice>{repo.capabilities.git ? 'Index this repository to view its Git history.' : repo.capabilities.git_reason ?? 'Git history is unavailable for this repository.'}</Notice> : <>
       <Section title="Weekly churn" action={<label className="inline-field">Window <select value={weeks} onChange={(event) => setWeeks(Number(event.target.value))}><option value={12}>12 weeks</option><option value={20}>20 weeks</option><option value={52}>52 weeks</option></select></label>}>
         <QueryState query={activity}>{activity.data && <ActivityChart weeks={activity.data.weeks} />}</QueryState>
       </Section>
@@ -139,13 +134,14 @@ export function ExportPage({ repo }: { repo: RepoDetail }) {
       const result = await api.GET('/api/repos/{repo_id}/export', { params: { path: repoParams(repo.id), query: { kind, format: selectedFormat } },
         headers: { Accept: selectedFormat === 'json' ? 'application/json' : 'text/markdown' }, parseAs: 'blob' })
       const blob = unwrap(result)
-      download(blob, `${repo.name}-${kind}.${selectedFormat}`)
+      const filename = /(?:^|;)\s*filename="([^"]+)"/i.exec(result.response.headers.get('Content-Disposition') ?? '')?.[1]
+      download(blob, filename ?? `${repo.name}-${kind}.${selectedFormat}`)
     },
   })
   return <Pane><PageTitle title="Export" detail="Download indexed facts and cited material for this repository." />
     <Section title="Export content"><div className="export-grid">{exportKinds.map(([value, label, detail]) => <button className={'export-option' + (kind === value ? ' active' : '')} key={value} aria-pressed={kind === value} onClick={() => { setKind(value); save.reset() }}><FileJson size={17} /><span><strong>{label}</strong><small>{detail}</small></span></button>)}</div></Section>
     <Section title="File format"><div className="actions"><label className="inline-field">Format <select value={kind === 'normalized' ? 'json' : format} onChange={(event) => { setFormat(event.target.value as 'md' | 'json'); save.reset() }}>{kind !== 'normalized' && <option value="md">Markdown</option>}<option value="json">JSON</option></select></label><button className="btn primary" disabled={save.isPending} onClick={() => save.mutate()}><Download size={16} /> {save.isPending ? 'Preparing…' : 'Download export'}</button></div>
-      {save.error && <Notice error>{save.error.message}</Notice>}{save.isSuccess && <output className="accent">Download started.</output>}
+      {save.error && <RequestError error={save.error} />}{save.isSuccess && <output className="accent">Download started.</output>}
     </Section>
     {repo.head_commit && <div className="page-footer"><GitBranch size={15} /> Indexed commit <code>{repo.head_commit}</code></div>}
   </Pane>

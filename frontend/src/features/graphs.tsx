@@ -3,19 +3,25 @@ import { Focus, Layers3, Network, RotateCcw, Search, SlidersHorizontal } from 'l
 import { lazy, Suspense, useMemo, useState } from 'react'
 
 import { api, unwrap } from '@/api/client'
+import type { operations } from '@/api/schema'
 import type { Schema } from '@/api/types'
-import { Confidence, EvidenceLink, FileLink, Legend, Notice, PageTitle, Pane, Pending, QueryState, Section } from './ui'
+import { Confidence, EvidenceLink, FileLink, Legend, LoadingSkeleton, Notice, PageTitle, Pane, QueryState, Section } from './ui'
 import { repoParams, words } from './common'
 import type { InspectSymbol, OpenSource } from './common'
-import { CAP, edgeTypes, limitGraph, nodeTypes } from './graph-data'
+import { capGraph, CAP, edgeTypes, limitGraph, MAX_GRAPH_ELEMENTS, nodeTypes } from './graph-data'
 import type { GraphCanvasProps, GraphSelection, Kind, Node, Relation, Strength } from './graph-data'
 import { symbolsQuery } from './queries'
 import { Interpretation } from './overview'
 
 const Canvas = lazy(() => import('./graph-canvas'))
 
-export function GraphCanvas(props: GraphCanvasProps) {
-  return <Suspense fallback={<Pending label="Loading graph renderer…" />}><Canvas {...props} /></Suspense>
+export function GraphCanvas({ nodes, edges, highlighted, ...props }: GraphCanvasProps) {
+  const bounded = useMemo(() => capGraph(nodes, edges), [nodes, edges])
+  const visible = useMemo(() => bounded.capped && highlighted ? capGraph(nodes, edges, highlighted) : bounded, [bounded, nodes, edges, highlighted])
+  return <>
+    {visible.capped && <Notice>Showing {visible.nodes.length + visible.edges.length} of {nodes.length + edges.length} graph elements. The display limit is {CAP} nodes and {MAX_GRAPH_ELEMENTS.toLocaleString()} total elements. Focus on a node, narrow the filters, or switch dependencies to Packages.</Notice>}
+    <Suspense fallback={<LoadingSkeleton label="Loading graph renderer…" />}><Canvas {...props} nodes={visible.nodes} edges={visible.edges} highlighted={highlighted} /></Suspense>
+  </>
 }
 
 export function GraphDetails({ selection, open, inspect, impact }: { selection: GraphSelection; open: OpenSource; inspect: InspectSymbol; impact: (target: string) => void }) {
@@ -96,18 +102,28 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
   const [grouped, setGrouped] = useState(false)
   const [ai, setAi] = useState(false)
   const [groupDepth, setGroupDepth] = useState<number>()
+  const [showMetrics, setShowMetrics] = useState(false)
   const view = kind === 'dependencies' ? (grouped ? 'package' : 'file') : kind === 'calls' ? 'symbol' : 'architecture'
   const useEntry = kind === 'calls' && !!entry
+  const metrics = useQuery({
+    queryKey: ['data', id, 'metrics'],
+    enabled: showMetrics,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/metrics', { params: { path: repoParams(id) }, signal })),
+  })
   const groupQuery = useQuery({
     queryKey: ['data', id, 'architecture', ai && consent, groupDepth],
     enabled: kind === 'architecture',
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/architecture', { params: { path: repoParams(id), query: { ai: ai && consent, group_depth: groupDepth } }, signal })),
   })
+  const graphScope = {
+    view, focus: focus || undefined, depth, direction, node_types: nodeType ? [nodeType] : undefined,
+    edge_types: edgeType ? [edgeType] : kind === 'calls' ? ['calls'] : undefined, min_confidence: confidence, max_nodes: CAP,
+  } satisfies operations['get_graph']['parameters']['query']
   const graph = useQuery({
-    queryKey: ['data', id, 'graph', view, focus, depth, direction, nodeType, edgeType, confidence],
+    queryKey: ['data', id, 'graph', graphScope],
     enabled: !useEntry,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/graph', {
-      params: { path: repoParams(id), query: { view, focus: focus || undefined, depth, direction, node_types: nodeType ? [nodeType] : undefined, edge_types: edgeType ? [edgeType] : kind === 'calls' ? ['calls'] : undefined, min_confidence: confidence, max_nodes: CAP } }, signal,
+      params: { path: repoParams(id), query: graphScope }, signal,
     })),
   })
   const callGraph = useQuery({
@@ -130,26 +146,38 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
     </PageTitle>
     <div className="graph-toolbar">
       <div className="actions graph-views">
-        {kind === 'dependencies' && <><button className={!grouped ? 'active' : ''} onClick={() => { setGrouped(false); setFocus('') }}><Network size={15} /> Files</button><button className={grouped ? 'active' : ''} onClick={() => { setGrouped(true); setFocus('') }}><Layers3 size={15} /> Packages</button></>}
+        {kind === 'dependencies' && <><button aria-pressed={!grouped} className={!grouped ? 'active' : ''} onClick={() => { setGrouped(false); setFocus(''); setNodeType('') }}><Network size={15} /> Files</button><button aria-pressed={grouped} className={grouped ? 'active' : ''} onClick={() => { setGrouped(true); setFocus(''); setNodeType('') }}><Layers3 size={15} /> Packages</button></>}
         {kind === 'architecture' && <><button className={!layers ? 'active' : ''} onClick={() => setLayers(false)}><Network size={15} /> Subsystems</button><button className={layers ? 'active' : ''} onClick={() => setLayers(true)}><Layers3 size={15} /> Layers</button></>}
-        {focus && <button className="btn" onClick={() => setFocus('')}><Focus size={14} />{focus}<RotateCcw size={13} /></button>}
+        {focus && <button className="btn" aria-label="Clear graph focus" onClick={() => setFocus('')}><Focus size={14} />{visible.nodes.find((node) => node.id === focus)?.label ?? focus}<RotateCcw size={13} /></button>}
       </div>
       <label className="field-with-icon"><Search size={15} /><input aria-label="Find graph nodes" placeholder="Find a node…" value={term} onChange={(event) => setTerm(event.target.value)} /></label>
     </div>
     {filters && <div className="filter-row">
-      <label>Node type<select value={nodeType} onChange={(event) => setNodeType(event.target.value as Kind | '')}><option value="">All nodes</option>{nodeTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
+      <label>Node type<select value={nodeType} onChange={(event) => { setNodeType(event.target.value as Kind | ''); setFocus('') }}><option value="">All nodes</option>{nodeTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
       {kind !== 'calls' && <label>Edge type<select value={edgeType} onChange={(event) => setEdgeType(event.target.value as Relation | '')}><option value="">All relationships</option>{edgeTypes.map((type) => <option key={type} value={type}>{words(type)}</option>)}</select></label>}
       <label>Confidence<select value={confidence} onChange={(event) => setConfidence(event.target.value as Strength)}><option value="unresolved">All confidence levels</option><option value="inferred">Inferred or confirmed</option><option value="confirmed">Confirmed only</option></select></label>
       <label>Depth<select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>{[1, 2, 3, 4].map((value) => <option key={value}>{value}</option>)}</select></label>
       {!useEntry && <label>Direction<select value={direction} onChange={(event) => setDirection(event.target.value as typeof direction)}><option value="both">Both</option><option value="in">Incoming</option><option value="out">Outgoing</option></select></label>}
-      {kind === 'architecture' && <label>Layer grouping<select value={groupDepth ?? ''} onChange={(event) => setGroupDepth(Number(event.target.value) || undefined)}><option value="">Default</option>{[1, 2, 3, 4].map((value) => <option key={value}>{value}</option>)}</select></label>}
+      {kind === 'architecture' && <label>Summary grouping<select value={groupDepth ?? ''} onChange={(event) => setGroupDepth(Number(event.target.value) || undefined)}><option value="">Default</option>{[1, 2, 3, 4, 5].map((value) => <option key={value}>{value}</option>)}</select></label>}
     </div>}
     {kind === 'calls' && <CallScope id={id} target={entry} setTarget={(node) => { setEntry(node); setFocus('') }} depth={depth} confidence={confidence} nodes={result?.nodes ?? []} select={select} open={open} />}
     {!layers && <><QueryState query={useEntry ? callGraph : graph}>
-      {result && <><GraphCanvas {...visible} term={term} layout={kind === 'dependencies' ? 'fcose' : 'dagre'} select={select} expand={expand} />
-      {(result.truncated || result.nodes.length > CAP) && <Notice>Graph capped at {CAP} nodes. Narrow the filters or focus on a node to explore more.</Notice>}
+      {result && <>
+      {kind === 'architecture' && focus && graph.data?.focus !== focus && <Notice>The architecture graph currently shows the full scope. The Layers view lists subsystems by group.</Notice>}
+      {result.truncated && <Notice>The API returned {result.nodes.length}{'total_nodes' in result && ` of ${result.total_nodes}`} nodes. Narrow the filters or focus on a node to explore more.</Notice>}
+      <GraphCanvas {...visible} term={term} layout={kind === 'dependencies' ? 'fcose' : 'dagre'} select={select} expand={expand} />
       {useEntry && callGraph.data?.unresolved.length ? <Section title="Unresolved call sites"><ul className="compact">{callGraph.data.unresolved.map((node) => <li key={node.node}><code>{node.label}</code> · {node.count}{node.examples.length > 0 && <span> · {node.examples.join(', ')}</span>}</li>)}</ul></Section> : null}</>}
     </QueryState>{!result && <Legend />}</>}
+    {kind !== 'architecture' && <details onToggle={(event) => { if (event.currentTarget.open) setShowMetrics(true) }}><summary>Repository graph metrics</summary>
+      {showMetrics && <QueryState query={metrics}>{metrics.data && <>
+        <p className="muted">{metrics.data.node_count} nodes · {metrics.data.edge_count} relationships · condensation depth {metrics.data.condensation_depth}</p>
+        <p className="muted">{metrics.data.betweenness_sampled ? 'Betweenness is sampled.' : 'Betweenness is computed across the full graph.'}</p>
+        <div className="two-col">{(kind === 'dependencies'
+          ? ([['Top files by PageRank', metrics.data.file_pagerank], ['Top files by betweenness', metrics.data.file_betweenness]] as const)
+          : ([['Top symbols by PageRank', metrics.data.symbol_pagerank], ['Top symbols by betweenness', metrics.data.symbol_betweenness]] as const)
+        ).map(([label, ranked]) => <Section key={label} title={label}>{ranked.length ? <ul className="rows">{ranked.map((node) => <li key={node.id}><button className="text-link mono" onClick={() => { if (grouped) setGrouped(false); setNodeType(''); expand(node.id) }}>{node.label}</button><small className="mono">{node.value.toPrecision(3)}</small></li>)}</ul> : <p className="muted">No nodes to rank.</p>}</Section>)}</div>
+      </>}</QueryState>}
+    </details>}
     {kind === 'architecture' && <QueryState query={groupQuery}>{architecture && <>
       {layers && <div className="flow"><Legend />{[...architecture.layers].sort((a, b) => a.order - b.order).map((layer) => <Section key={layer.name} title={words(layer.name)}>
         <ul className="rows">{architecture.subsystems.filter((system) => system.layer === layer.name && (!term || (system.name + ' ' + system.path).toLowerCase().includes(term.toLowerCase()))).map((system) => <li key={system.id}><div><button className="text-link mono" onClick={() => { expand(system.id); setLayers(false) }}>{system.name}</button><small>{system.path} · {system.files} files · {system.layer_evidence}</small></div></li>)}</ul>

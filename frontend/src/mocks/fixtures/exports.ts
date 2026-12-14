@@ -1,19 +1,9 @@
-import type { ExportEnvelope, Schema } from '@/api/types'
+import type { Citation, ExportEnvelope, RepoDetail, Schema } from '@/api/types'
 
-import { COMMIT, EDGES, NOW, REPO_ID, SHORT_COMMIT, SYMBOLS, fileById, symbolById } from './base'
-import { savedAnswers } from './ai'
+import { EDGES, NOW, SYMBOLS, fileById, symbolById } from './base'
 import { graphResponse } from './graph'
 import { architectureResponse, overviewResponse } from './insights'
 import { interviewResponse, learningResponse } from './learning'
-
-const common = {
-  schema_version: 1,
-  repo_id: REPO_ID,
-  repo_name: 'taskboard',
-  commit: COMMIT,
-  generated_at: NOW,
-  codeatlas_version: '0.1.0',
-}
 
 function normalized(): Schema<'NormalizedIndex'> {
   const name = (id: string | null, fallback: string) => {
@@ -42,12 +32,20 @@ function normalized(): Schema<'NormalizedIndex'> {
   }
 }
 
-export function exportJson(kind: ExportEnvelope['kind']): ExportEnvelope {
+export function exportJson(kind: ExportEnvelope['kind'], repo: RepoDetail, saved: Schema<'SavedAnswer'>[], ratings?: Map<string, number>): ExportEnvelope {
+  const common = {
+    schema_version: 1,
+    repo_id: repo.id,
+    repo_name: repo.name,
+    commit: repo.head_commit,
+    generated_at: NOW,
+    codeatlas_version: '0.1.0',
+  }
   switch (kind) {
     case 'overview':
-      return { ...common, kind, payload: overviewResponse(false) }
+      return { ...common, kind, payload: { ...overviewResponse(false), repo_id: repo.id } }
     case 'architecture':
-      return { ...common, kind, payload: architectureResponse(false) }
+      return { ...common, kind, payload: { ...architectureResponse(false), repo_id: repo.id } }
     case 'dependencies':
       return {
         ...common,
@@ -55,30 +53,42 @@ export function exportJson(kind: ExportEnvelope['kind']): ExportEnvelope {
         payload: graphResponse({ view: 'file', focus: null, depth: 1, minConfidence: 'unresolved', maxNodes: 2000 }),
       }
     case 'learning':
-      return { ...common, kind, payload: learningResponse('beginner') }
+      return { ...common, kind, payload: { ...learningResponse('beginner'), repo_id: repo.id } }
     case 'interview':
-      return { ...common, kind, payload: interviewResponse(null, false) }
+      return { ...common, kind, payload: { ...interviewResponse(null, false, ratings), repo_id: repo.id } }
     case 'saved_answers':
-      return { ...common, kind, payload: savedAnswers }
+      return { ...common, kind, payload: saved }
     case 'normalized':
       return { ...common, kind, payload: normalized() }
   }
 }
 
-export function exportMarkdown(kind: ExportEnvelope['kind']): string {
-  const header = `# taskboard — ${kind.replace('_', ' ')}\n\n_Exported by CodeAtlas 0.1.0 from commit ${SHORT_COMMIT}. Fixture data._\n\n`
-  if (kind === 'dependencies') {
-    return (
-      header +
-      '```mermaid\ngraph LR\n  main.py --> routes.py\n  main.py --> session.py\n  routes.py --> tasks.py\n' +
-      '  routes.py --> session.py\n  tasks.py --> models.py\n  session.py --> models.py\n```\n'
-    )
+function citations(items: Citation[]) {
+  return items.map((item) => `- \`${item.path}:${item.start_line}-${item.end_line}@${item.commit}\`\n`).join('')
+}
+
+export function exportMarkdown(body: ExportEnvelope): string {
+  const header = `# ${body.repo_name} — ${body.kind.replaceAll('_', ' ')}\n\n_Exported by CodeAtlas ${body.codeatlas_version} from commit ${body.commit ?? 'unavailable'}. Fixture data._\n\n`
+  switch (body.kind) {
+    case 'overview':
+      return header + '## Extracted from the repository\n\n' + (body.payload.extracted.description ?? '') + '\n\n' +
+        body.payload.extracted.endpoints.map(({ method, path, evidence }) => `- ${method} ${path} (\`${evidence.path}:${evidence.line}@${body.commit}\`)\n`).join('')
+    case 'architecture':
+      return header + body.payload.subsystems.map((item) => `- ${item.name} (\`${item.path}\`) · ${item.layer} · ${item.layer_evidence}\n`).join('')
+    case 'dependencies': {
+      const ids = new Map(body.payload.nodes.map((node, index) => [node.id, `n${index}`]))
+      return header + '```mermaid\ngraph LR\n' +
+        body.payload.nodes.map((node) => `  ${ids.get(node.id)}["${node.label}"]\n`).join('') +
+        body.payload.edges.map((edge) => `  ${ids.get(edge.source)} -->|${edge.confidence}| ${ids.get(edge.target)}\n`).join('') + '```\n'
+    }
+    case 'learning':
+      return header + body.payload.stages.map((stage) => `## ${stage.title}\n\n` +
+        stage.reading_order.map((item) => `${item.order}. \`${item.path}\` — ${item.reason}\n`).join('') + '\n').join('')
+    case 'interview':
+      return header + body.payload.questions.map((item) => `## ${item.question}\n\n${item.deterministic_answer ?? item.probing}\n\n${citations(item.evidence)}\n`).join('')
+    case 'saved_answers':
+      return header + body.payload.map((item) => `## ${item.question}\n\n${item.answer.answer_markdown}\n\n${citations(item.answer.citations)}\n`).join('')
+    case 'normalized':
+      throw new Error('Normalized index exports are JSON only.')
   }
-  return (
-    header +
-    '## Extracted from the repository\n\n' +
-    '- Entry point: `backend/taskboard/main.py:22@' + SHORT_COMMIT + '`\n' +
-    '- Endpoints: GET /api/tasks, POST /api/tasks, GET /api/tasks/{task_id} ' +
-    '(`backend/taskboard/api/routes.py:11-33@' + SHORT_COMMIT + '`)\n'
-  )
 }

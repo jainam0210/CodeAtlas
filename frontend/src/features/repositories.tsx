@@ -10,6 +10,7 @@ import type { Job, JobEvent, RepoSummary, Schema } from '@/api/types'
 import { href } from './navigation'
 import { formatNumber, repoParams } from "./common"
 import { repoQuery, reposQuery, useRefresh } from "./queries"
+import { reportRequestFailure } from './request-errors'
 import { LanguageBar, Notice, Pending, QueryState } from './ui'
 
 export function JobProgress({ id, repo }: { id: number; repo: string }) {
@@ -32,13 +33,14 @@ export function JobProgress({ id, repo }: { id: number; repo: string }) {
       ])
     }
     async function watch() {
-      setEvents({})
+      if (retry) setEvents({})
       try {
         for await (const event of streamEvents<JobEvent>(`/api/jobs/${id}/events`, { signal: controller.signal })) {
           if (controller.signal.aborted) return
           if (event.type === 'done' || event.type === 'failed') {
             await finish(event.job)
             if (event.type === 'failed' && !controller.signal.aborted) {
+              reportRequestFailure(new ApiError(event.problem))
               setEvents((previous) => ({ ...previous, problem: event.problem.detail }))
             }
             return
@@ -51,7 +53,11 @@ export function JobProgress({ id, repo }: { id: number; repo: string }) {
         if (job.status === 'queued' || job.status === 'running') throw new Error('The progress stream disconnected.')
         await finish(job)
       } catch (error) {
-        if (!controller.signal.aborted) setEvents((prev) => ({ ...prev, problem: String(error instanceof Error ? error.message : error) }))
+        if (!controller.signal.aborted) {
+          const failure = error instanceof Error ? error : new Error(String(error))
+          reportRequestFailure(failure)
+          setEvents((prev) => ({ ...prev, problem: failure.message }))
+        }
       }
     }
     void watch()

@@ -1,4 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog'
+import { Toast } from '@base-ui/react/toast'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft, ArrowRight, AudioLines, Braces, ChevronDown, ChevronRight, Code2, Command, FileCode2, Folder,
@@ -17,6 +18,8 @@ import { flattenTree, href, pages, readRoute } from '@/features/navigation'
 import type { Route } from '@/features/navigation'
 import { Overview } from '@/features/overview'
 import { Dashboard, Status } from '@/features/repositories'
+import { requestToasts } from '@/features/request-errors'
+import { RequestToasts } from '@/features/request-toasts'
 import { SearchPage } from '@/features/search'
 import { References, Source, SourceContext, SymbolDetails } from '@/features/source'
 import { Notice, QueryState } from '@/features/ui'
@@ -36,9 +39,11 @@ function Logo() {
 }
 
 function Explorer({ node, active, open, depth = 0 }: { node: Schema<'TreeNode'>; active?: string; open: OpenSource; depth?: number }) {
-  const [expanded, setExpanded] = useState(depth === 0 || !!active?.startsWith(node.path + '/'))
+  const [toggle, setToggle] = useState<{ active?: string; expanded: boolean }>()
+  const onActivePath = !!active?.startsWith(node.path + '/')
+  const expanded = toggle && (!onActivePath || toggle.active === active) ? toggle.expanded : depth === 0 || onActivePath
   const style = { '--depth': depth } as CSSProperties
-  if (node.kind === 'dir') return <li><button className="tree-row" style={style} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} title={node.path}>
+  if (node.kind === 'dir') return <li><button className="tree-row" style={style} aria-expanded={expanded} onClick={() => setToggle({ active, expanded: !expanded })} title={node.path}>
     {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}<Folder size={14} /><span>{node.name}</span>
   </button>{expanded && <ul>{node.children?.map((child) => <Explorer key={child.path} node={child} active={active} open={open} depth={depth + 1} />)}</ul>}</li>
   return <li><button className={'tree-row tree-file' + (active === node.path ? ' active' : '')} style={style} aria-current={active === node.path ? 'location' : undefined}
@@ -48,7 +53,8 @@ function Explorer({ node, active, open, depth = 0 }: { node: Schema<'TreeNode'>;
 function SideBar({ route, repo, openSource, openPalette }: { route: Route; repo?: RepoDetail; openSource: OpenSource; openPalette: () => void }) {
   const repos = useQuery(reposQuery)
   const id = route.repo ?? ''
-  const tree = useQuery({ ...treeQuery(id), enabled: !!id && (repo?.status === 'ready' || !!repo?.stats) })
+  const indexed = repo?.status === 'ready' || !!repo?.stats
+  const tree = useQuery({ ...treeQuery(id), enabled: !!id && indexed })
   return <aside className="sidebar" aria-label="CodeAtlas sidebar">
     <div className="sidebar-head"><Logo /><button className="icon-btn" title="Command palette (Ctrl+K)" aria-label="Open command palette" onClick={openPalette}><Command size={16} /></button></div>
     <div className="sidebar-scroll">
@@ -64,8 +70,7 @@ function SideBar({ route, repo, openSource, openPalette }: { route: Route; repo?
             href={href({ repo: id, page: page.id })}><page.icon size={16} /><span>{page.label}</span>{page.id === 'git' && repo?.capabilities.git === false && <small>unavailable</small>}</a>)}
         </nav>
         <div className="explorer"><div className="nav-label">Explorer</div>
-          {!tree.isPending && <QueryState query={tree}><ul aria-label="Repository file tree">{tree.data?.children?.map((node) => <Explorer key={node.path} node={node} active={route.source?.path} open={openSource} />)}</ul></QueryState>}
-          {tree.isPending && <p className="muted subheading">Index files to browse source.</p>}
+          {indexed ? <QueryState query={tree}>{tree.data?.children?.length ? <ul aria-label="Repository file tree">{tree.data.children.map((node) => <Explorer key={node.path} node={node} active={route.source?.path} open={openSource} />)}</ul> : <p className="muted subheading">No files in this index.</p>}</QueryState> : <p className="muted subheading">Index files to browse source.</p>}
         </div>
       </> : <>
         <nav aria-label="Main navigation" className="sidebar-nav root-nav"><div className="nav-label">Workspace</div><a className={!route.page ? 'active' : ''} aria-current={!route.page ? 'page' : undefined} href={href({})}><FolderGit2 size={17} /> Repositories</a><a className={route.page === 'settings' ? 'active' : ''} aria-current={route.page === 'settings' ? 'page' : undefined} href={href({ page: 'settings' })}><Settings2 size={17} /> Settings</a></nav>
@@ -170,7 +175,7 @@ function tabKey(route: Route) {
   return (route.page ?? 'overview') + (route.page === 'source' && route.source ? ':' + route.source.path : '')
 }
 
-export default function App() {
+function Workspace() {
   const [route, setRoute] = useState(readRoute)
   const [light, setLight] = useState(() => localStorage.getItem('codeatlas.theme') === 'light')
   const [palette, setPalette] = useState(false)
@@ -211,13 +216,18 @@ export default function App() {
   useEffect(() => {
     let prefix = 0
     const shortcuts = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return
+      const editing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')
+      const inDialog = event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]')
+      if (inDialog && !palette) { prefix = 0; return }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        prefix = 0
         setPalette((open) => !open)
         return
       }
-      if (event.key === 'Escape' && !palette) { setContext(null); return }
-      if (event.defaultPrevented || palette || !id || event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="dialog"]'))) return
+      if (event.key === 'Escape' && !palette) { prefix = 0; setContext(null); return }
+      if (editing || palette || !id || event.ctrlKey || event.metaKey || event.altKey) { prefix = 0; return }
       const key = event.key.toLowerCase()
       if (Date.now() - prefix < 1100) {
         prefix = 0
@@ -325,8 +335,12 @@ export default function App() {
           <div className="context-content" key={panelTitle}>{panel}</div>
         </aside>}
       </div>
-      <footer className="statusbar"><div>{repoData ? <><GitBranch size={13} /><span>{repoData.branch ?? repoData.default_branch ?? 'Local directory'}</span><Status status={repoData.status} /></> : <><span className="tiny-dot ready" /> Read-only repository analysis</>}</div><div>{repoData?.head_commit && <code>{repoData.head_commit.slice(0, 8)}</code>}{import.meta.env.VITE_USE_MOCKS === '1' && <span className="mock-label">Mock data</span>}<span>CodeAtlas</span></div></footer>
+      <footer className="statusbar"><div>{repoData ? <><GitBranch size={13} /><span>{repoData.branch ?? repoData.default_branch ?? 'Local directory'}</span><Status status={repoData.status} /></> : <><span className="tiny-dot ready" /> Read-only repository analysis</>}</div><div>{repoData?.head_commit && <code>{repoData.head_commit.slice(0, 8)}</code>}{import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === '1' && <span className="mock-label">Mock data</span>}<span>CodeAtlas</span></div></footer>
     </div>
     <Palette repo={repoData} visible={palette} setVisible={setPalette} open={openSource} inspect={inspect} />
   </div>
+}
+
+export default function App() {
+  return <Toast.Provider toastManager={requestToasts}><RequestToasts /><Workspace /></Toast.Provider>
 }
