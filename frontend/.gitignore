@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Playwright artifacts
+/test-results/
+/playwright-report/

@@ -1,0 +1,215 @@
+import { Dialog } from '@base-ui/react/dialog'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowUp, Bookmark, Check, KeyRound, ShieldCheck, Sparkles, Square, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+
+import { ApiError, api, unwrap } from '@/api/client'
+import { streamEvents } from '@/api/sse'
+import type { AskEvent, GroundedAnswer, RepoDetail, Schema } from '@/api/types'
+import { languageQuery, settingsQuery } from './queries'
+import { RepositoryActions } from './repositories'
+import { repoParams, searchModes, words } from './common'
+import { Answer, Citations, LanguageMatrix, Notice, PageTitle, Pane, Pending, QueryState, Section } from './ui'
+import type { OpenSource } from './common'
+
+const providersQuery = { queryKey: ['providers'], queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/providers', { signal })) }
+
+export function ConsentControl({ repo }: { repo: RepoDetail }) {
+  const { id } = repo
+  const config = useQuery(settingsQuery)
+  const client = useQueryClient()
+  const [confirm, setConfirm] = useState(false)
+  const current = config.data?.ai
+  const provider = current?.provider
+  const model = provider ? current.models[provider].answer : undefined
+  const consent = useMutation({
+    mutationFn: async (granted: boolean) => unwrap(await api.POST('/api/repos/{repo_id}/consent', { params: { path: repoParams(id) }, body: { granted, provider, model } })),
+    onSuccess: (result) => {
+      client.setQueryData<RepoDetail>(['repo', id], (previous) => previous ? { ...previous, ai_consent: result.ai_consent } : previous)
+      void client.invalidateQueries({ queryKey: ['repo', id] })
+      setConfirm(false)
+    },
+  })
+  return <div className="flow">
+    <div className="consent-control"><ShieldCheck size={19} /><div><strong>AI consent</strong><p className="muted">Allow the selected provider to receive relevant code excerpts for {repo.name}.</p></div>
+      <button className={'switch' + (repo.ai_consent ? ' enabled' : '')} type="button" role="switch" aria-label="AI consent" aria-checked={repo.ai_consent}
+        disabled={consent.isPending || (!repo.ai_consent && !provider)} onClick={() => repo.ai_consent ? consent.mutate(false) : setConfirm(true)}><span /></button>
+    </div>
+    {config.error && <Notice error>{config.error.message}</Notice>}
+    {consent.error && !confirm && <Notice error>{consent.error.message}</Notice>}
+    <Dialog.Root open={confirm} onOpenChange={setConfirm}><Dialog.Portal><Dialog.Backdrop className="dialog-backdrop" /><Dialog.Popup className="dialog">
+      <div className="dialog-header"><Dialog.Title>Allow AI for {repo.name}?</Dialog.Title><Dialog.Close className="icon-btn" aria-label="Close"><X size={17} /></Dialog.Close></div>
+      <Dialog.Description>CodeAtlas will send selected code excerpts to the provider below when you request AI features. You can revoke consent in Settings.</Dialog.Description>
+      <dl className="detail-list"><div><dt>Provider</dt><dd>{provider}</dd></div><div><dt>Model</dt><dd className="mono">{model}</dd></div></dl>
+      <p className="muted">The full repository stays local.</p>
+      {consent.error && <Notice error>{consent.error.message}</Notice>}
+      <div className="actions"><Dialog.Close className="btn">Cancel</Dialog.Close><button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate(true)}>Allow selected excerpts</button></div>
+    </Dialog.Popup></Dialog.Portal></Dialog.Root>
+  </div>
+}
+
+type Exchange = { question: string; answer?: GroundedAnswer; draft: string; context?: Extract<AskEvent, { type: 'context' }>; error?: string; stopped?: boolean }
+
+export function Ask({ repo, open }: { repo: RepoDetail; open: OpenSource }) {
+  const { id } = repo
+  const [question, setQuestion] = useState('')
+  const [exchanges, setExchanges] = useState<Exchange[]>([])
+  const [running, setRunning] = useState(false)
+  const [view, setView] = useState<'ask' | 'saved'>('ask')
+  const controller = useRef<AbortController>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const client = useQueryClient()
+  const saved = useQuery({
+    queryKey: ['data', id, 'saved'],
+    enabled: view === 'saved',
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/saved-answers', { params: { path: repoParams(id) }, signal })),
+  })
+  const save = useMutation({
+    mutationFn: async (body: Schema<'SaveAnswerRequest'>) => unwrap(await api.POST('/api/repos/{repo_id}/saved-answers', { params: { path: repoParams(id) }, body })),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['data', id, 'saved'] }) },
+  })
+  const remove = useMutation({
+    mutationFn: async (answer_id: number) => {
+      const result = await api.DELETE('/api/repos/{repo_id}/saved-answers/{answer_id}', { params: { path: { ...repoParams(id), answer_id } } })
+      if (!result.response.ok) unwrap(result)
+    },
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['data', id, 'saved'] }) },
+  })
+  useEffect(() => () => controller.current?.abort(), [])
+  useEffect(() => { if (running) scroll.current?.scrollIntoView?.({ block: 'nearest' }) }, [exchanges, running])
+
+  async function submit(value: string) {
+    const text = value.trim()
+    if (!text || !repo.ai_consent || controller.current) return
+    const request = new AbortController()
+    controller.current = request
+    setQuestion('')
+    setRunning(true)
+    setExchanges((previous) => [...previous, { question: text, draft: '' }])
+    const update = (fn: (exchange: Exchange) => Exchange) => setExchanges((previous) => previous.map((exchange, index) => index === previous.length - 1 ? fn(exchange) : exchange))
+    try {
+      let complete = false
+      for await (const event of streamEvents<AskEvent>(`/api/repos/${encodeURIComponent(id)}/ask`, {
+        method: 'POST', body: { question: text, level: 'technical', use_cache: true } satisfies Schema<'AskRequest'>, signal: request.signal,
+      })) {
+        if (event.type === 'context') update((exchange) => ({ ...exchange, context: event }))
+        if (event.type === 'delta') update((exchange) => ({ ...exchange, draft: exchange.draft + event.text }))
+        if (event.type === 'error') throw new ApiError(event.problem)
+        if (event.type === 'final') {
+          update((exchange) => ({ ...exchange, answer: event.answer }))
+          complete = true
+          break
+        }
+      }
+      if (!complete && !request.signal.aborted) throw new Error('The stream ended before the validated answer arrived.')
+      if (request.signal.aborted) update((exchange) => ({ ...exchange, stopped: true }))
+    } catch (error) {
+      if (request.signal.aborted) update((exchange) => ({ ...exchange, stopped: true }))
+      else update((exchange) => ({ ...exchange, error: error instanceof Error ? error.message : String(error) }))
+    } finally {
+      controller.current = null
+      setRunning(false)
+    }
+  }
+
+  return <Pane>
+    <PageTitle title="Ask" detail="Ask questions about the indexed source and follow citations back to the code." />
+    <div className="segmented"><button className={view === 'ask' ? 'active' : ''} onClick={() => setView('ask')}><Sparkles size={15} /> Conversation</button><button className={view === 'saved' ? 'active' : ''} onClick={() => setView('saved')}><Bookmark size={15} /> Saved answers</button></div>
+    {view === 'ask' ? <>
+      {!repo.ai_consent && <Section title="Repository consent"><ConsentControl repo={repo} /></Section>}
+      {exchanges.length === 0 && repo.ai_consent && <div className="empty ask-empty"><Sparkles size={25} /><p>Ask about a file, a symbol, or an execution path.</p></div>}
+      {exchanges.map((exchange, index) => <article className="exchange flow" key={index}>
+        <h2>{exchange.question}</h2>
+        {exchange.context && <details><summary>Retrieved context · {exchange.context.items.length} excerpts</summary><Citations items={exchange.context.items.map((item) => item.citation)} open={open} />{exchange.context.graph_summary && <p className="muted">{exchange.context.graph_summary}</p>}</details>}
+        {exchange.error && <Notice error>{exchange.error}</Notice>}
+        {exchange.stopped && <Notice>Generation stopped before citation validation.</Notice>}
+        {exchange.answer ? <><Answer answer={exchange.answer} open={open} follow={(value) => setQuestion(value)} />
+          <button className="btn" disabled={save.isPending || save.data?.question === exchange.question} onClick={() => exchange.answer && save.mutate({ question: exchange.question, answer: exchange.answer })}>
+            {save.data?.question === exchange.question ? <><Check size={15} /> Saved</> : <><Bookmark size={15} /> Save answer</>}
+          </button></> : exchange.draft && <div className="draft preserve"><small>{exchange.error || exchange.stopped ? 'Unvalidated draft' : 'Streaming · awaiting citation validation'}</small><p>{exchange.draft}</p></div>}
+      </article>)}
+      {save.error && <Notice error>{save.error.message}</Notice>}
+      <div ref={scroll} />
+      <form className="ask-form" onSubmit={(event) => { event.preventDefault(); void submit(question) }}>
+        <textarea aria-label="Question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask a question about this repository…" rows={3} required onKeyDown={(event) => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void submit(question) }
+        }} />
+        <div className="ask-actions"><small className="muted"><kbd>Ctrl Enter</kbd> to send</small>
+          {running ? <button type="button" className="btn" onClick={() => controller.current?.abort()}><Square size={14} /> Stop</button> :
+            <button className="btn primary" disabled={!question.trim() || !repo.ai_consent}>Send <ArrowUp size={17} /></button>}</div>
+      </form>
+      {running && <Pending label="Reading answer stream…" />}
+    </> : <QueryState query={saved}>{saved.data && <div className="flow">
+      {saved.data.items.length === 0 && <p className="muted">No answers saved for this repository.</p>}
+      {remove.error && <Notice error>{remove.error.message}</Notice>}
+      {saved.data.items.map((item) => <details key={item.id}><summary>{item.question}</summary><div className="flow"><Answer answer={item.answer} open={open} /><button className="btn danger" disabled={remove.isPending} onClick={() => remove.mutate(item.id)}><Trash2 size={15} /> Remove saved answer</button></div></details>)}
+    </div>}</QueryState>}
+  </Pane>
+}
+
+function SettingsForm({ initial, providers }: { initial: Schema<'Settings'>; providers: Schema<'ProvidersResponse'> }) {
+  const [provider, setProvider] = useState(initial.ai.provider ?? providers.active_provider ?? 'mock')
+  const [models, setModels] = useState(initial.ai.models)
+  const [embedding, setEmbedding] = useState(initial.embeddings)
+  const [search, setSearch] = useState(initial.search)
+  const client = useQueryClient()
+  const update = useMutation({
+    mutationFn: async (body: Schema<'SettingsUpdate'>) => unwrap(await api.PUT('/api/settings', { body })),
+    onSuccess: (value) => {
+      client.setQueryData(['settings'], value)
+      void client.invalidateQueries({ queryKey: ['providers'] })
+    },
+  })
+  const modelChoices = providers.providers.find((item) => item.name === provider)?.models ?? []
+  const embeddingChoices = providers.embeddings.find((item) => item.name === embedding.provider)?.models ?? []
+  return <form className="flow" onSubmit={(event) => { event.preventDefault(); update.mutate({ ai: { provider, models }, embeddings: embedding, search }) }}>
+    <Section title="Provider and models">
+      <div className="filter-row"><label>Active provider<select value={provider} onChange={(event) => setProvider(event.target.value as Schema<'ProviderName'>)}>{providers.providers.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
+        {(['answer', 'fast'] as const).map((key) => <label key={key}>{key === 'answer' ? 'Answer model' : 'Fast model'}<input list="available-models" value={models[provider][key]} onChange={(event) => setModels({ ...models, [provider]: { ...models[provider], [key]: event.target.value } })} required /></label>)}
+        <datalist id="available-models">{modelChoices.map((model) => <option key={model} value={model}>{model}</option>)}</datalist>
+      </div>
+      <p className="muted">Set provider keys in the operating system keyring or environment before starting CodeAtlas.</p>
+      <ul className="rows">{providers.providers.map((item) => <li key={item.name}><div className="actions"><KeyRound size={15} /><strong>{item.name}</strong>{item.name !== 'mock' && <code>{item.name.toUpperCase()}_API_KEY</code>}</div><span className="pill">{item.configured ? 'Configured' : 'Key required'}{item.key_source ? ' · ' + item.key_source : ''}</span></li>)}</ul>
+    </Section>
+    <Section title="Embeddings and search">
+      <div className="filter-row"><label>Embedding provider<select value={embedding.provider} onChange={(event) => {
+        const value = event.target.value as Schema<'EmbeddingProviderName'>
+        setEmbedding({ ...embedding, provider: value, model: providers.embeddings.find((item) => item.name === value)?.models[0] ?? '' })
+      }}>{providers.embeddings.map((item) => <option key={item.name} value={item.name} disabled={!item.available}>{item.name}{item.external ? ' · external' : ''}</option>)}</select></label>
+        <label>Embedding model<input list="embedding-models" value={embedding.model} onChange={(event) => setEmbedding({ ...embedding, model: event.target.value })} required /></label>
+        <datalist id="embedding-models">{embeddingChoices.map((model) => <option key={model} value={model}>{model}</option>)}</datalist>
+        <label>Default search mode<select value={search.default_mode} onChange={(event) => setSearch({ ...search, default_mode: event.target.value as Schema<'SearchMode'> })}>{searchModes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      </div>
+      <label className="check"><input type="checkbox" checked={search.exclude_secrets_from_search} onChange={(event) => setSearch({ ...search, exclude_secrets_from_search: event.target.checked })} /> Exclude secret-like files from local search</label>
+    </Section>
+    {update.error && <Notice error>{update.error.message}</Notice>}
+    <div className="actions"><button className="btn primary" disabled={update.isPending}>Save settings</button>{update.isSuccess && <output className="accent">Settings saved</output>}</div>
+  </form>
+}
+
+export function Settings({ repo, light, setLight }: { repo?: RepoDetail; light: boolean; setLight: (light: boolean) => void }) {
+  const config = useQuery(settingsQuery)
+  const providers = useQuery(providersQuery)
+  const languages = useQuery(languageQuery)
+  const usage = useQuery({
+    queryKey: ['usage', repo?.id],
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/usage', { params: { query: { repo_id: repo?.id } }, signal })),
+  })
+  return <Pane>
+    <PageTitle title="Settings" detail="Appearance, language support, and local AI configuration." />
+    <Section title="Appearance"><label className="inline-field">Theme <select value={light ? 'light' : 'dark'} onChange={(event) => setLight(event.target.value === 'light')}><option value="dark">Dark</option><option value="light">Light</option></select></label></Section>
+    {repo && <Section title="Repository"><ConsentControl repo={repo} /><RepositoryActions repo={repo.id} name={repo.name} /></Section>}
+    <QueryState query={config}><QueryState query={providers}>{config.data && providers.data && <SettingsForm initial={config.data} providers={providers.data} />}</QueryState></QueryState>
+    <Section title="Language support"><QueryState query={languages}>{languages.data && <LanguageMatrix languages={languages.data.languages} />}</QueryState></Section>
+    <Section title="AI usage"><QueryState query={usage}>{usage.data && <>
+      <div className="actions"><span className="pill">{usage.data.totals.requests} requests</span><span className="pill">{usage.data.totals.cached_requests} cached</span><span className="pill">{usage.data.totals.input_tokens} input tokens</span><span className="pill">{usage.data.totals.output_tokens} output tokens</span></div>
+      {([['By provider', usage.data.by_provider, 'provider', 'model'], ['By repository', usage.data.by_repo, 'repo_name', 'repo_id'], ['By day', usage.data.by_day, 'day', 'provider']] as const).map(([label, rows, primary, secondary]) => <details key={label}><summary>{label}</summary><ul className="rows">{rows.map((row, index) => <li key={index}><span>{String(Reflect.get(row, primary))} <small className="mono muted">{String(Reflect.get(row, secondary))}</small></span><span>{row.requests} requests · {row.failed_requests} failed · {row.input_tokens + row.output_tokens} tokens</span></li>)}</ul></details>)}
+    </>}</QueryState></Section>
+    <Section title="Keyboard shortcuts"><ul className="shortcut-list"><li>Command palette <kbd>Ctrl K</kbd></li><li>Jump to a page <kbd>G</kbd> then its shortcut</li><li>Close active panel <kbd>Esc</kbd></li><li>Go to definition <kbd>F12</kbd></li><li>Find references <kbd>Shift F12</kbd></li></ul></Section>
+  </Pane>
+}
+
+export function AiResult({ result, open }: { result: { ai_status: Schema<'AiStatus'>; ai_error: string | null; answer?: GroundedAnswer | null; feedback?: GroundedAnswer | null }; open: OpenSource }) {
+  const answer = result.answer ?? result.feedback
+  return answer ? <Answer answer={answer} open={open} /> : <Notice>{result.ai_error ?? words(result.ai_status)}</Notice>
+}
