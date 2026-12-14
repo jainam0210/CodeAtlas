@@ -74,3 +74,11 @@ End every task with a short report covering:
 - what is not done
 - deviations from SPEC (also recorded in `docs/DESIGN_DECISIONS.md`)
 - measured numbers, if any, with the command that produced them
+
+## Git and branch rules
+- Never work on main. The owner creates a branch for every task before you start.
+- Never run a git command that changes state. For any such need, print
+  COMMAND: <exact command> and WHY: <one or two sentences>, then wait.
+  Read-only git (status, diff, log, show, branch --show-current) is fine.
+- Never add Co-authored-by trailers or "Generated with" lines to anything.
+- The owner alone commits, pushes and merges.
