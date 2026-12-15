@@ -75,7 +75,7 @@ def offline_ai_and_embeddings() -> Iterator[None]:
 
     shared: dict[str, HashEmbedder] = {}
 
-    def load(model_name: str, cache_dir: Path) -> HashEmbedder:
+    def load(model_name: str, cache_dir: Path, runtime: object) -> HashEmbedder:
         return shared.setdefault(model_name, HashEmbedder(model_name))
 
     with pytest.MonkeyPatch.context() as mp:

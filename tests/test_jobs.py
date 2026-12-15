@@ -5,14 +5,20 @@ API_REQUESTS.md, "Mock-to-backend integration")."""
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
+from typing import Any
 
 import pytest
 from helpers import git, init_git
 
 from codeatlas.config import AppConfig
-from codeatlas.indexing import jobs
-from codeatlas.store import app_store
+from codeatlas.indexing import jobs, pipeline
+from codeatlas.indexing.chunking import Chunk
+from codeatlas.parsing import worker
+from codeatlas.parsing.facts import FileFacts
+from codeatlas.resolve.context import EdgeOut, FileRow, Lookup
+from codeatlas.store import app_store, index_store
 
 
 def _repo_and_run(conn: sqlite3.Connection, root: Path) -> int:
@@ -111,6 +117,142 @@ def test_failed_job_records_terminal_state_atomically(
     assert repo is not None
     assert repo.status == "error"
     assert repo.error
+
+
+@pytest.mark.parametrize("phase", ["resolve", "parse", "chunk"])
+def test_file_exception_leaves_rest_indexed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phase: str
+) -> None:
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "a_broken.py").write_text("def broken():\n    return 1\n", "utf-8")
+    (root / "z_good.py").write_text("def good():\n    return 2\n\ngood()\n", "utf-8")
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    run_id = _repo_and_run(conn, root)
+    repo_id = "demo-00000000"
+    real_resolve, real_parse, real_chunk = (
+        pipeline.resolve_file,
+        worker.parse_source,
+        pipeline.chunk_file,
+    )
+
+    def resolve(ctx: Lookup, row: FileRow) -> list[EdgeOut]:
+        if row.path == "a_broken.py":
+            raise RuntimeError("fixture failure")
+        return real_resolve(ctx, row)
+
+    def parse(job: worker.ParseJob, source: bytes) -> FileFacts:
+        if job.path == "a_broken.py":
+            raise RuntimeError("fixture failure")
+        return real_parse(job, source)
+
+    def chunk(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
+        if path == "a_broken.py":
+            raise RuntimeError("fixture failure")
+        return real_chunk(path, text, facts)
+
+    with monkeypatch.context() as patch:
+        module, name, fake = {
+            "resolve": (pipeline, "resolve_file", resolve),
+            "parse": (worker, "parse_source", parse),
+            "chunk": (pipeline, "chunk_file", chunk),
+        }[phase]
+        patch.setattr(module, name, fake)
+        assert jobs.run_job(config, run_id) is not None
+    run = app_store.get_run(conn, run_id)
+    assert run is not None
+    assert run.status == "succeeded"
+    assert len(run.errors) == 1
+    assert run.errors[0]["path"] == "a_broken.py"
+    assert run.errors[0]["phase"] == phase
+    assert "RuntimeError: fixture failure" in run.errors[0]["message"]
+    db = index_store.open_index(config.index_db(repo_id), read_only=True)
+    files = index_store.stored_files(db)
+    broken, good = files["a_broken.py"], files["z_good.py"]
+    assert broken.parse_status == "partial"
+    assert broken.parse_error == f"{phase}: RuntimeError: fixture failure"
+    assert good.parse_status == "ok"
+    assert (
+        db.execute("SELECT name FROM symbols WHERE file_id = ?", (good.id,)).fetchone()[0] == "good"
+    )
+    assert db.execute(
+        "SELECT 1 FROM edges WHERE origin_file_id = ? AND type = 'calls'", (good.id,)
+    ).fetchone()
+    assert db.execute("SELECT 1 FROM chunks WHERE file_id = ?", (good.id,)).fetchone()
+    assert bool(db.execute("SELECT 1 FROM chunks WHERE file_id = ?", (broken.id,)).fetchone()) == (
+        phase != "chunk"
+    )
+
+    retry = app_store.create_run(conn, repo_id, "incremental")
+    assert jobs.run_job(config, retry.id) is not None
+    assert index_store.stored_files(db)["a_broken.py"].parse_status == "ok"
+    assert (
+        db.execute("SELECT name FROM symbols WHERE file_id = ?", (broken.id,)).fetchone()[0]
+        == "broken"
+    )
+    assert db.execute("SELECT 1 FROM edges WHERE origin_file_id = ?", (broken.id,)).fetchone()
+    assert db.execute("SELECT 1 FROM chunks WHERE file_id = ?", (broken.id,)).fetchone()
+    db.close()
+    conn.close()
+
+
+def test_job_manager_runs_one_job_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A second import waits as ``queued`` until the first finishes (bounded memory)."""
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    run_ids: list[int] = []
+    for name in ("one", "two", "three"):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "m.py").write_text("def f():\n    return 1\n", "utf-8")
+        repo = jobs.register_repo(conn, config, path=str(root))
+        run_ids.append(app_store.create_run(conn, repo.id, "full").id)
+    conn.close()
+    real_run_job = jobs.run_job
+    lock = threading.Lock()
+    active = peak = 0
+    others: dict[int, list[str]] = {}
+
+    def tracked(cfg: AppConfig, run_id: int, **kwargs: Any) -> pipeline.IndexReport | None:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            db = app_store.open_app(cfg.app_db)
+            statuses = [app_store.get_run(db, r) for r in run_ids if r != run_id]
+            others[run_id] = [r.status for r in statuses if r is not None]
+            db.close()
+            return real_run_job(cfg, run_id, **kwargs)
+        finally:
+            with lock:
+                active -= 1
+
+    monkeypatch.setattr(jobs, "run_job", tracked)
+    manager = jobs.JobManager(config)
+    for run_id in run_ids:
+        manager.submit(run_id)
+    assert manager.join(timeout=60)
+    manager.stop()
+    assert peak == 1
+    assert others == {
+        run_ids[0]: ["queued", "queued"],
+        run_ids[1]: ["succeeded", "queued"],
+        run_ids[2]: ["succeeded", "succeeded"],
+    }
+
+
+def test_default_parse_workers_are_capped(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(worker.os, "cpu_count", lambda: 22)
+    assert worker.default_workers(0) == worker.MAX_DEFAULT_WORKERS == 6
+    assert worker.default_workers(10) == 10  # an explicit setting wins
+    monkeypatch.setattr(worker.os, "cpu_count", lambda: 4)
+    assert worker.default_workers(0) == 3
+    monkeypatch.setattr(worker.os, "cpu_count", lambda: None)
+    assert worker.default_workers(0) == 1
 
 
 def test_local_git_repo_reports_checked_out_branch(tmp_path: Path) -> None:

@@ -8,6 +8,7 @@ pairs.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,7 @@ from codeatlas.search.embeddings import (
     Embedder,
     EmbedderFactory,
     EmbeddingUnavailableError,
+    LocalRuntime,
     embedding_count,
     embeddings_disabled,
     load_local_embedder,
@@ -28,6 +30,12 @@ from codeatlas.store.index_store import get_meta
 
 def models_dir(config: AppConfig) -> Path:
     return config.home / "models"
+
+
+def local_runtime(config: AppConfig) -> LocalRuntime:
+    """Local model limits from configuration (threads 0 = min(8, cpu_count))."""
+    threads = config.embed_threads or min(8, os.cpu_count() or 1)
+    return LocalRuntime(threads, config.embed_max_tokens)
 
 
 def embedder_factory(config: AppConfig, settings: dict[str, Any], repo: RepoRow) -> EmbedderFactory:
@@ -41,7 +49,9 @@ def embedder_factory(config: AppConfig, settings: dict[str, Any], repo: RepoRow)
             from codeatlas.ai.embedding import gemini_embedder
 
             return gemini_embedder(config, settings, repo, emb["model"])
-        return load_local_embedder(emb["model"], emb["fallback_model"], models_dir(config))
+        return load_local_embedder(
+            emb["model"], emb["fallback_model"], models_dir(config), local_runtime(config)
+        )
 
     return build
 
@@ -87,4 +97,4 @@ def query_embedder(
         from codeatlas.ai.embedding import gemini_embedder
 
         return gemini_embedder(config, settings, repo, model)
-    return load_local_embedder(model, model, models_dir(config))
+    return load_local_embedder(model, model, models_dir(config), local_runtime(config))

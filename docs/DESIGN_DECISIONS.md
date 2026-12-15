@@ -291,6 +291,51 @@ This section supersedes the earlier notes that describe 501 responses for semant
 - **Defaults:** Gemini uses `gemini-3.5-flash-lite` for answers and `gemini-3.1-flash-lite` for fast requests. Groq uses `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. Saved model selections are respected. The adapters ask the user to choose a supported model in Settings when a selected model is unavailable. [Gemini deprecations](https://aistudio.google.com/docs/deprecations), [Groq deprecations](https://console.groq.com/docs/deprecations)
 - **Gemini client lifetime:** the synchronous SDK client stays open through stream consumption and is closed on completion or cancellation.
 
+## Fix round: import cycles and indexing memory
+
+### Resolution through import cycles
+- **Problem:** importing pallets/flask failed with `RecursionError`. Python bindings were computed per file and memoized, and a re-export lookup started a fresh path (`depth=0`, empty `seen`) inside that computation. Mutual re-exports between a package and its modules therefore recursed through the memo without end.
+- **Decision:** a name is resolved lazily, one name at a time. Python and TS/JS lookups carry the visited `(file, name)` path and depth through re-exports, star imports and `export *`. `Lookup.memo` marks a key as in progress. Re-entering an in-progress key returns the caller's fallback, which is `unresolved` with reason `import cycle`, or raises if the caller supplied no fallback.
+- **Memo keys:** memoized results are keyed only by `(file, name)`. A memoized entry is computed only from a fresh path, so the result does not depend on which file asked first. The §9.4 invariant tests still pass.
+- **Other resolvers:** Go, Java/Kotlin, Rust and C/C++ do not follow re-exports. Java's type lookup recurses only on a strictly shorter name, and the MRO walk already tracks visited classes.
+- **Tests:**
+  - `tests/test_resolve.py::test_python_package_import_cycles`: package and module mutual re-exports, relative imports both ways, and a star import in a cycle.
+  - `test_typescript_and_javascript_export_cycles`.
+  - `test_memo_recursion_and_exception_cleanup`.
+
+### One failing file never fails the index (SPEC §9.3)
+- **Decision:** an unexpected exception while parsing, resolving or chunking one file is caught for that file. The file becomes `partial`, with `parse_error` = `<phase>: <Exception>: <message>`, and the message is secret-redacted and cut to 300 characters. It is recorded as a job error, and the run continues.
+- **Retry:** the next refresh re-processes such a file even if its content is unchanged. Deterministic partial results, such as the Python `ast` fallback, are not retried.
+- **Test:** `tests/test_jobs.py::test_file_exception_leaves_rest_indexed[parse|resolve|chunk]`.
+
+### Indexing memory
+Measured on a 22-thread, 14.5 GB machine with `scripts/measure_index_rss.py` (psutil sampling every 50 ms):
+
+| Run | Parse workers (RSS) | Embed phase, main process (RSS) |
+|---|---|---|
+| pallets/flask, previous defaults | 1,283 MB (21 workers) | killed at a 5 GB cap |
+| pallets/flask, defaults below | 399 MB (6 workers) | 1,168 MB, phase took 253 s |
+
+Every other phase stayed under 80 MB in the main process.
+
+The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930 MB resident once loaded. Attention memory grows with the square of the input length, and that model accepts 8,192 tokens.
+
+- **Tokens per chunk:** the tokenizer truncates each chunk at `CODEATLAS_EMBED_MAX_TOKENS` = 512 tokens. The embedded text starts with path and qualified name, so truncation drops only the tail of long chunks; keyword search still covers the full text. A model whose tokenizer cannot be capped is refused with a reason rather than run uncapped.
+  - **Rejected:** splitting long chunks into several vectors. It changes the chunk-to-vector model of SPEC §10.3 for a small recall gain.
+- **Model batch:** one chunk per onnxruntime call (`embeddings.MODEL_BATCH`).
+  - Measured with 8 threads and 512-token inputs: 1 chunk per call peaked at 991 MB, while 2, 4 and 8 per call peaked at 1.5–1.6 GB.
+  - Per maximum-length chunk, single calls were about 10% slower. On flask's real chunks they were twice as fast as batches of 8 (253 s against 519 s), because there is no padding to the longest input.
+- **Database batch:** `CODEATLAS_EMBED_BATCH_SIZE` = 16 chunks are read from SQLite (keyset pages by chunk id), embedded and committed together. Only one page of text and vectors is in memory at a time.
+- **Threads:** `CODEATLAS_EMBED_THREADS` = 0 means `min(8, cpu_count)` onnxruntime threads. 4, 8 and 16 threads took 7.0, 5.7 and 5.5 s per batch, at the same memory.
+- **Arena:** the onnxruntime CPU memory arena is off. With it on, the largest batch's buffers stayed resident for the life of the server process.
+- **Parse pool:** `CODEATLAS_PARSE_WORKERS` = 0 means `max(1, min(cpu_count − 1, 6))`. Each worker holds its own parsers, about 65 MB.
+  - **Deviation:** SPEC §6.1 says `max(1, cpu_count − 1)`. That used 1.3 GB on a 22-thread machine.
+- **Facts:** the pipeline releases parsed facts once they are stored. Resolution reloads them into one global index (it needs all of them), which is released after chunking.
+- **One job at a time:** the server's `JobManager` already ran jobs one at a time, in FIFO order. A second import stays `queued` until the first finishes: `GET /jobs/{id}` reports `status: "queued"`, and its event stream sends no `phase` event until the job starts. `test_job_manager_runs_one_job_at_a_time` now pins this down.
+  - **Not covered:** a `codeatlas import` CLI process runs outside the server's queue.
+- **Budget test:** `tests/test_memory_budget.py` (`slow`) imports a generated 2,000-file repository with the real model, in a subprocess. It asserts peak RSS ≤ 1,536 MB for the indexing process and ≤ 2,048 MB including parse workers. Both budgets can be overridden with `CODEATLAS_TEST_RSS_BUDGET_MB` and `CODEATLAS_TEST_RSS_TOTAL_BUDGET_MB`.
+  - Measured: 1,077 MB process and 1,095 MB total, 9,310 chunks embedded in 6 min 41 s.
+
 ## Tooling
 
 ### Frontend toolchain

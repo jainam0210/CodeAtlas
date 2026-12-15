@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -13,7 +15,7 @@ from helpers import HashEmbedder, connect, copy_fixture
 from codeatlas.config import AppConfig
 from codeatlas.indexing.pipeline import index_repository
 from codeatlas.search import embeddings as emb
-from codeatlas.search.semantic import semantic_status
+from codeatlas.search.semantic import embedder_factory, local_runtime, semantic_status
 from codeatlas.search.vectors import VectorCache, load_vectors
 from codeatlas.store.index_store import open_index
 
@@ -158,7 +160,7 @@ def test_local_loader_falls_back_and_caches(
 ) -> None:
     loaded: list[str] = []
 
-    def load(name: str, cache_dir: Path) -> HashEmbedder:
+    def load(name: str, cache_dir: Path, runtime: emb.LocalRuntime) -> HashEmbedder:
         loaded.append(name)
         if name == "primary":
             raise OSError("download failed")
@@ -171,13 +173,81 @@ def test_local_loader_falls_back_and_caches(
     assert first.model_id == "fallback"
     assert loaded == ["primary", "fallback", "primary"]  # failures are retried, successes cached
 
-    def always_fail(name: str, cache_dir: Path) -> HashEmbedder:
+    def always_fail(name: str, cache_dir: Path, runtime: emb.LocalRuntime) -> HashEmbedder:
         raise RuntimeError("no onnxruntime")
 
     monkeypatch.setattr(emb, "_load_fastembed", always_fail)
     monkeypatch.setattr(emb, "_LOCAL", {})
     with pytest.raises(emb.EmbeddingUnavailableError, match=r"primary.*fallback"):
         emb.load_local_embedder("primary", "fallback", tmp_path)
+
+
+def test_local_loader_applies_configured_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[emb.LocalRuntime] = []
+
+    def load(name: str, cache_dir: Path, runtime: emb.LocalRuntime) -> HashEmbedder:
+        seen.append(runtime)
+        return HashEmbedder(name)
+
+    monkeypatch.setattr(emb, "_load_fastembed", load)
+    monkeypatch.setattr(emb, "_LOCAL", {})
+    config = AppConfig(home=tmp_path, embed_threads=2, embed_max_tokens=256, embed_batch_size=8)
+    settings = {"embeddings": {"provider": "local", "model": "m", "fallback_model": "m"}}
+    embedder_factory(config, settings, cast(Any, None))()
+    assert seen == [emb.LocalRuntime(threads=2, max_tokens=256)]
+    default = local_runtime(AppConfig(home=tmp_path))
+    assert default.max_tokens == 512
+    assert 1 <= default.threads <= 8
+
+
+class FakeTokenizer:
+    def __init__(self, truncation: dict[str, Any] | None) -> None:
+        self.truncation = truncation
+
+    def enable_truncation(self, max_length: int, direction: str = "right") -> None:
+        self.truncation = {"max_length": max_length, "direction": direction}
+
+
+def test_cap_tokens_lowers_but_never_raises_the_model_limit() -> None:
+    model = SimpleNamespace(
+        model=SimpleNamespace(tokenizer=FakeTokenizer({"max_length": 8192, "direction": "left"}))
+    )
+    assert emb.cap_tokens(model, 512) == 512
+    assert model.model.tokenizer.truncation == {"max_length": 512, "direction": "left"}
+    short = SimpleNamespace(model=SimpleNamespace(tokenizer=FakeTokenizer({"max_length": 128})))
+    assert emb.cap_tokens(short, 512) == 128
+    unset = SimpleNamespace(model=SimpleNamespace(tokenizer=FakeTokenizer(None)))
+    assert emb.cap_tokens(unset, 512) == 512
+    with pytest.raises(emb.EmbeddingUnavailableError, match="cannot be limited"):
+        emb.cap_tokens(SimpleNamespace(model=SimpleNamespace()), 512)
+
+
+def test_embed_missing_streams_small_batches(shop: tuple[Path, Path]) -> None:
+    root, db = shop
+    run(root, db, None)
+    conn = open_index(db)
+    # Several chunks sharing one content hash, spread over different pages.
+    first, last = conn.execute("SELECT MIN(id), MAX(id) FROM chunks").fetchone()
+    conn.execute("UPDATE chunks SET content_hash = 'shared' WHERE id IN (?, ?)", (first, last))
+    conn.commit()
+    pending = chunk_hashes(db, secret=False)
+    embedder = HashEmbedder()
+    progress: list[tuple[int, int]] = []
+    count = emb.embed_missing(
+        conn, embedder, batch_size=3, progress=lambda _, done, total: progress.append((done, total))
+    )
+    conn.close()
+    assert count == len(pending)
+    assert sum(embedder.calls) == len(pending)  # 'shared' was embedded once
+    assert max(embedder.calls) <= 3
+    assert embedded_hashes(db, embedder.model_id) == pending
+    assert progress[0] == (0, len(pending))
+    assert progress[-1] == (len(pending), len(pending))
+    conn = open_index(db)
+    assert emb.embed_missing(conn, embedder, batch_size=3) == 0
+    conn.close()
 
 
 def test_vector_index_cosine_top_k_and_revision_cache(shop: tuple[Path, Path]) -> None:
@@ -230,6 +300,8 @@ def test_real_local_model_embeds_fixture(tmp_path: Path) -> None:
     embedder = emb.load_local_embedder(
         "jinaai/jina-embeddings-v2-base-code", "BAAI/bge-small-en-v1.5", models
     )
+    tokenizer = cast(Any, embedder)._model.model.tokenizer
+    assert tokenizer.truncation["max_length"] <= 512
     started = time.perf_counter()
     conn = open_index(db)
     report = index_repository(

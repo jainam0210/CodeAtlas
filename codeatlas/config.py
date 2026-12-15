@@ -62,10 +62,21 @@ class AppConfig(BaseSettings):
 
     # Parsing (SPEC §6.1)
     parse_timeout_s: float = Field(default=10.0, gt=0)
-    #: Worker processes for parsing; 0 = max(1, cpu_count - 1).
+    #: Worker processes for parsing; 0 = max(1, min(cpu_count - 1, 6)). Each worker holds
+    #: its own parsers (about 60 MB), so the default is capped for 16 GB machines.
     parse_workers: int = Field(default=0, ge=0)
     #: Batches with at most this many files are parsed in-process (no pool start-up cost).
     parse_inprocess_max_files: int = Field(default=24, ge=0)
+
+    # Local embeddings (SPEC §10.3). Attention memory grows with the square of the sequence
+    # length, so tokens per chunk and chunks per batch bound the embed phase's memory.
+    #: Tokens of each chunk the local model sees; longer chunks are truncated.
+    embed_max_tokens: int = Field(default=512, ge=16, le=8192)
+    #: Chunks read from SQLite, embedded and written per transaction. The local model itself
+    #: embeds one chunk per call (``embeddings.MODEL_BATCH``).
+    embed_batch_size: int = Field(default=16, ge=1, le=256)
+    #: onnxruntime intra-op threads; 0 = min(8, cpu_count).
+    embed_threads: int = Field(default=0, ge=0)
 
     # Architecture (SPEC §7.4)
     architecture_group_depth: int = Field(default=2, ge=1, le=5)

@@ -19,8 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
 
+from codeatlas.ai.redaction import redact
 from codeatlas.ingest.languages import grammar_for
-from codeatlas.ingest.safety import safe_open_bytes
+from codeatlas.ingest.safety import UnsafePathError, safe_open_bytes
+from codeatlas.ingest.sources import redact_credentials
 from codeatlas.parsing.configs import config_kind, extract_config
 from codeatlas.parsing.facts import FileFacts
 
@@ -97,7 +99,7 @@ def _alarm(signum: int, frame: FrameType | None) -> None:
 
 
 def parse_one(job: ParseJob, timeout_s: float) -> FileFacts:
-    """Read and parse one file; never raises (errors become ``parse_status='error'``)."""
+    """Read and parse one file; report failures in the returned facts."""
     use_alarm = (
         hasattr(signal, "setitimer") and threading.current_thread() is threading.main_thread()
     )
@@ -111,8 +113,10 @@ def parse_one(job: ParseJob, timeout_s: float) -> FileFacts:
         return _error(job, f"parsing exceeded the {timeout_s:g} s per-file timeout")
     except RecursionError:
         return _error(job, "file is too deeply nested to parse")
-    except Exception as exc:  # one bad file must never abort the run
+    except (OSError, UnsafePathError) as exc:
         return _error(job, f"{type(exc).__name__}: {str(exc)[:300]}")
+    except Exception as exc:  # one bad file must never abort the run
+        return _unexpected_error(job, exc)
     finally:
         if use_alarm:
             signal.setitimer(signal.ITIMER_REAL, 0)
@@ -130,8 +134,23 @@ def _error(job: ParseJob, message: str) -> FileFacts:
     )
 
 
+def _unexpected_error(job: ParseJob, exc: Exception) -> FileFacts:
+    detail = redact(redact_credentials(str(exc)))[0][:300]
+    facts = _error(job, f"parse: {type(exc).__name__}: {detail}")
+    facts.parse_status = "partial"
+    return facts
+
+
+#: Default cap on parse workers. Each spawned worker holds its own parsers and grammars,
+#: so ``cpu_count - 1`` workers on a 22-thread machine used 1.3 GB for parsing alone.
+MAX_DEFAULT_WORKERS = 6
+
+
 def default_workers(configured: int) -> int:
-    return configured if configured > 0 else max(1, (os.cpu_count() or 2) - 1)
+    """``configured`` when set, else ``max(1, min(cpu_count - 1, MAX_DEFAULT_WORKERS))``."""
+    if configured > 0:
+        return configured
+    return max(1, min((os.cpu_count() or 2) - 1, MAX_DEFAULT_WORKERS))
 
 
 def parse_many(
@@ -150,7 +169,11 @@ def parse_many(
     job_list = list(jobs)
     if len(job_list) <= inprocess_max or workers <= 1:
         for job in job_list:
-            yield job, parse_one(job, timeout_s)
+            try:
+                facts = parse_one(job, timeout_s)
+            except Exception as exc:
+                facts = _unexpected_error(job, exc)
+            yield job, facts
         return
     ctx = multiprocessing.get_context("spawn")
     pending = iter(job_list)
@@ -210,7 +233,7 @@ def _pool_round(
                         lost.append(job)
                         raise
                     except Exception as exc:
-                        facts = _error(job, f"parser worker failed: {type(exc).__name__}")
+                        facts = _unexpected_error(job, exc)
                     yield job, facts
                     submit_next()
         except BrokenProcessPool:

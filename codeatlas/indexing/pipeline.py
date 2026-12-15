@@ -27,13 +27,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from codeatlas.ai.redaction import redact
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo import repo as gitrepo
 from codeatlas.gitinfo.history import update_history
 from codeatlas.gitinfo.runner import GitError
 from codeatlas.indexing.chunking import chunk_file, identifier_terms
 from codeatlas.ingest.discovery import DiscoveredFile, Limits, discover
-from codeatlas.ingest.safety import UnsafePathError, safe_open_bytes
+from codeatlas.ingest.safety import safe_open_bytes
+from codeatlas.ingest.sources import redact_credentials
 from codeatlas.parsing.configs import config_kind
 from codeatlas.parsing.facts import FileFacts
 from codeatlas.parsing.worker import (
@@ -44,7 +46,7 @@ from codeatlas.parsing.worker import (
     parse_many,
 )
 from codeatlas.resolve.common import RANK
-from codeatlas.resolve.context import GlobalIndex, Lookup, file_keys
+from codeatlas.resolve.context import FileRow, GlobalIndex, Lookup, file_keys
 from codeatlas.resolve.registry import resolve_file
 from codeatlas.search.embeddings import EmbedderFactory, EmbeddingUnavailableError, embed_missing
 from codeatlas.store import index_store as st
@@ -113,7 +115,10 @@ def _classify(discovered: list[DiscoveredFile], stored: dict[str, st.StoredFile]
             old.parse_error if old.parse_status == "skipped" else None,
         )
         new_skip = (f.skip_reason is not None, f.skip_reason)
-        if old.sha256 != f.sha256 or old_skip != new_skip or old.language != f.language:
+        retry = old.parse_status == "partial" and (old.parse_error or "").startswith(
+            ("parse: ", "resolve: ", "chunk: ")
+        )
+        if old.sha256 != f.sha256 or old_skip != new_skip or old.language != f.language or retry:
             ch.modified.append((old.id, f))
         else:
             ch.unchanged.append((old.id, f))
@@ -146,13 +151,6 @@ def _load_facts(conn: sqlite3.Connection, ids: list[int]) -> dict[int, FileFacts
         ):
             out[fid] = FileFacts.from_json(raw)
     return out
-
-
-def _read_text(root: Path, path: str) -> str | None:
-    try:
-        return safe_open_bytes(root, path).decode("utf-8", "replace")
-    except (OSError, UnsafePathError):
-        return None
 
 
 class Indexer:
@@ -330,7 +328,6 @@ class Indexer:
         for f in to_parse:
             context, key = contexts.for_file(f.path, f.language)
             jobs.append(ParseJob(str(self.root), f.path, f.language, context, key))
-        new_facts: dict[int, FileFacts] = {}
         total = len(jobs)
         workers = default_workers(self.config.parse_workers)
         results = []
@@ -357,8 +354,9 @@ class Indexer:
                     report.errors.append(
                         {"path": job.path, "phase": "parse", "message": facts.parse_error}
                     )
-                new_facts[fid] = facts
         report.parsed = len(results)
+        # The facts are stored now; resolution reloads them into one global index.
+        del results, manifest_facts, stored_manifest, old_facts
         self.progress("parse", total, total)
         lap("parse")
         self._check()
@@ -385,9 +383,8 @@ class Indexer:
                 | st.files_with_unresolved_names(self.conn, new_names)
             )
             resolve_ids &= set(index.files)
-        report.resolved = self._resolve(
-            index, sorted(resolve_ids, key=lambda i: index.files[i].path)
-        )
+        order = sorted((index.files[i].path, i) for i in resolve_ids)
+        report.resolved = self._resolve(index, [i for _, i in order], report)
         lap("resolve")
         self._check()
 
@@ -405,7 +402,8 @@ class Indexer:
 
         # -- chunk -----------------------------------------------------------------------
         chunk_ids = set(index.files) if full else changed_ids
-        self._chunk(index, found.files, chunk_ids)
+        self._chunk(index, found.files, chunk_ids, report)
+        del index  # every remaining phase reads SQLite
         lap("chunk")
         with self.conn:
             st.gc_embeddings(self.conn)
@@ -463,7 +461,12 @@ class Indexer:
             return
         try:
             embedder = self.embedder()
-            report.embedded = embed_missing(self.conn, embedder, progress=self.progress)
+            report.embedded = embed_missing(
+                self.conn,
+                embedder,
+                progress=self.progress,
+                batch_size=self.config.embed_batch_size,
+            )
         except IndexCancelledError:
             raise
         except EmbeddingUnavailableError as exc:
@@ -484,7 +487,17 @@ class Indexer:
         with self.conn:
             st.set_meta(self.conn, "embedding_error", reason)
 
-    def _resolve(self, index: GlobalIndex, ids: list[int]) -> int:
+    def _file_failure(self, row: FileRow, phase: str, exc: Exception, report: IndexReport) -> None:
+        detail = redact(redact_credentials(str(exc)))[0][:300]
+        message = f"{type(exc).__name__}: {detail}"
+        report.errors.append({"path": row.path, "phase": phase, "message": message})
+        (prior,) = self.conn.execute(
+            "SELECT parse_error FROM files WHERE id = ?", (row.id,)
+        ).fetchone()
+        error = f"{phase}: {message}"
+        st.set_parse_status(self.conn, row.id, "partial", f"{error}\n{prior}" if prior else error)
+
+    def _resolve(self, index: GlobalIndex, ids: list[int], report: IndexReport) -> int:
         ctx = Lookup(index)
         ext_cache: dict[tuple[str, str], int] = {}
         total = len(ids)
@@ -493,7 +506,13 @@ class Indexer:
             for n, fid in enumerate(ids, 1):
                 row = index.files[fid]
                 with ctx.tracking() as tracker:
-                    edges = resolve_file(ctx, row)
+                    try:
+                        edges = resolve_file(ctx, row)
+                    except IndexCancelledError:
+                        raise
+                    except Exception as exc:
+                        self._file_failure(row, "resolve", exc, report)
+                        edges = []
                 st.replace_edges(self.conn, fid, edges, ext_cache)
                 st.replace_deps(self.conn, fid, tracker.keys)
                 if n % 200 == 0:
@@ -631,7 +650,9 @@ class Indexer:
             edges,
         )
 
-    def _chunk(self, index: GlobalIndex, files: list[DiscoveredFile], ids: set[int]) -> None:
+    def _chunk(
+        self, index: GlobalIndex, files: list[DiscoveredFile], ids: set[int], report: IndexReport
+    ) -> None:
         by_path = {f.path: f for f in files}
         targets = sorted((index.files[i] for i in ids if i in index.files), key=lambda r: r.path)
         total = len(targets)
@@ -647,11 +668,19 @@ class Indexer:
                 f = by_path.get(row.path)
                 if f is None or f.skip_reason or f.metadata_only:
                     continue
-                text = _read_text(self.root, row.path)
-                if text is None:
+                try:
+                    source = safe_open_bytes(self.root, row.path).decode("utf-8", "replace")
+                    chunks = [
+                        (chunk, identifier_terms(chunk.text))
+                        for chunk in chunk_file(row.path, source, row.facts)
+                    ]
+                except IndexCancelledError:
+                    raise
+                except Exception as exc:
+                    self._file_failure(row, "chunk", exc, report)
                     continue
                 syms = index.syms_by_file.get(row.id, [])
-                for chunk in chunk_file(row.path, text, row.facts):
+                for chunk, terms in chunks:
                     sym_id = (
                         syms[chunk.symbol_index].id
                         if chunk.symbol_index is not None and chunk.symbol_index < len(syms)
@@ -672,10 +701,11 @@ class Indexer:
                     self.conn.execute(
                         "INSERT INTO chunks_fts (rowid, text, path, identifiers) "
                         "VALUES (?, ?, ?, ?)",
-                        (cur.lastrowid, chunk.text, row.path, identifier_terms(chunk.text)),
+                        (cur.lastrowid, chunk.text, row.path, terms),
                     )
                 if n % 200 == 0:
                     self.progress("chunk", n, total)
+                    self._check()
         self.progress("chunk", total, total)
 
 

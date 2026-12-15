@@ -8,6 +8,11 @@
   code is never re-embedded, and changing the model embeds only the missing pairs.
 * Chunks of secret-like files are never embedded, locally or externally (SPEC §10.2).
 * ``CODEATLAS_EMBEDDINGS=off`` turns embedding off; semantic modes then say why.
+* Memory is bounded (DESIGN_DECISIONS "Indexing memory"): the local model sees at most
+  ``max_tokens`` tokens of a chunk and one chunk per call, chunks are read from SQLite,
+  embedded and written ``batch_size`` at a time, and onnxruntime runs with a fixed thread
+  count and without its CPU memory arena, which would otherwise keep the largest batch's
+  buffers for the life of the process.
 """
 
 from __future__ import annotations
@@ -16,7 +21,8 @@ import logging
 import os
 import sqlite3
 import threading
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -26,10 +32,14 @@ import numpy.typing as npt
 log = logging.getLogger(__name__)
 
 EMBEDDINGS_ENV = "CODEATLAS_EMBEDDINGS"
-#: Characters of chunk text sent to the embedder. Chunks are at most 120 lines; this bounds
-#: the attention cost of 8k-token models on unusually long lines.
+#: Characters of chunk text sent to the embedder. Chunks are at most 120 lines; this only
+#: bounds tokenizer work on unusually long lines. ``LocalRuntime.max_tokens`` bounds memory.
 MAX_EMBED_CHARS = 6000
-BATCH_SIZE = 16
+#: Chunks per onnxruntime call. Measured with jina-embeddings-v2-base-code, 8 threads and
+#: 512-token inputs: one chunk per call peaked at 991 MB RSS, while 2, 4 and 8 per call
+#: peaked at 1.5-1.6 GB, for about 10% more time per chunk. Unpadded single inputs also
+#: waste no work on chunks of very different lengths.
+MODEL_BATCH = 1
 
 type Vector = npt.NDArray[np.float32]
 type Matrix = npt.NDArray[np.float32]
@@ -80,6 +90,31 @@ def from_blob(blob: bytes) -> Vector:
     return out
 
 
+@dataclass(frozen=True, slots=True)
+class LocalRuntime:
+    """Resource limits for a local model (``AppConfig.embed_*``)."""
+
+    threads: int = 8
+    max_tokens: int = 512
+
+
+def cap_tokens(model: Any, max_tokens: int) -> int:
+    """Lower the truncation length of a fastembed model's tokenizer to ``max_tokens``.
+
+    Returns the limit now in force. Raises :class:`EmbeddingUnavailableError` when the model
+    has no tokenizer to cap: running it uncapped could take gigabytes on long chunks.
+    """
+    tokenizer = getattr(getattr(model, "model", None), "tokenizer", None)
+    if tokenizer is None or not hasattr(tokenizer, "enable_truncation"):
+        raise EmbeddingUnavailableError(
+            "The embedding model's input length cannot be limited, so it was not used."
+        )
+    current = tokenizer.truncation or {}
+    limit = min(int(current.get("max_length") or max_tokens), max_tokens)
+    tokenizer.enable_truncation(max_length=limit, direction=current.get("direction", "right"))
+    return limit
+
+
 class FastEmbedEmbedder:
     """A loaded fastembed ``TextEmbedding`` model."""
 
@@ -98,7 +133,7 @@ class FastEmbedEmbedder:
         if not texts:
             return np.zeros((0, 0), dtype=np.float32)
         with self._lock:
-            rows = list(self._model.embed(list(texts), batch_size=BATCH_SIZE))
+            rows = list(self._model.embed(list(texts), batch_size=MODEL_BATCH))
         return normalize(np.vstack(rows).astype(np.float32))
 
     def embed_query(self, text: str) -> Vector:
@@ -108,35 +143,44 @@ class FastEmbedEmbedder:
         return out
 
 
-def _load_fastembed(model_name: str, cache_dir: Path) -> Embedder:
-    """Load one fastembed model (downloads it on first use)."""
+def _load_fastembed(model_name: str, cache_dir: Path, runtime: LocalRuntime) -> Embedder:
+    """Load one fastembed model (downloads it on first use) within ``runtime``'s limits."""
     from fastembed import TextEmbedding
 
     cache_dir.mkdir(parents=True, exist_ok=True)
-    model = TextEmbedding(model_name=model_name, cache_dir=str(cache_dir))
+    model = TextEmbedding(
+        model_name=model_name,
+        cache_dir=str(cache_dir),
+        threads=runtime.threads,
+        enable_cpu_mem_arena=False,
+    )
+    cap_tokens(model, runtime.max_tokens)
     return FastEmbedEmbedder(model, model_name)
 
 
-_LOCAL: dict[tuple[str, str], Embedder] = {}
+_LOCAL: dict[tuple[str, str, LocalRuntime], Embedder] = {}
 _LOCAL_LOCK = threading.Lock()
 
 
-def load_local_embedder(model: str, fallback: str, cache_dir: Path) -> Embedder:
+def load_local_embedder(
+    model: str, fallback: str, cache_dir: Path, runtime: LocalRuntime | None = None
+) -> Embedder:
     """The configured local model, else the fallback; each model is loaded once per process.
 
     Raises :class:`EmbeddingUnavailableError` with both failure reasons when neither loads.
     """
     if embeddings_disabled():
         raise EmbeddingUnavailableError(f"Embeddings are turned off ({EMBEDDINGS_ENV}=off).")
+    limits = runtime or LocalRuntime()
     errors: list[str] = []
     with _LOCAL_LOCK:
         for name in dict.fromkeys((model, fallback)):
-            key = (name, str(cache_dir))
+            key = (name, str(cache_dir), limits)
             cached = _LOCAL.get(key)
             if cached is not None:
                 return cached
             try:
-                embedder = _load_fastembed(name, cache_dir)
+                embedder = _load_fastembed(name, cache_dir, limits)
             except Exception as exc:  # download, disk or onnxruntime failures
                 log.warning("could not load embedding model %s: %s", name, type(exc).__name__)
                 errors.append(f"{name}: {type(exc).__name__}: {str(exc)[:200]}")
@@ -152,30 +196,44 @@ type EmbedderFactory = Callable[[], Embedder]
 type ProgressFn = Callable[[str, int, int], None]
 
 
-def _missing(conn: sqlite3.Connection, model: str) -> list[tuple[str, str, str | None, str]]:
-    rows = conn.execute(
-        """
-        SELECT c.content_hash, f.path, s.qualified_name, c.text
-        FROM chunks c
-        JOIN files f ON f.id = c.file_id
-        LEFT JOIN symbols s ON s.id = c.symbol_id
-        WHERE f.is_secret_like = 0
-          AND NOT EXISTS (
-              SELECT 1 FROM embeddings e WHERE e.content_hash = c.content_hash AND e.model = ?
-          )
-        ORDER BY c.id
-        """,
-        (model,),
-    ).fetchall()
-    seen: dict[str, tuple[str, str, str | None, str]] = {}
-    for h, path, qn, text in rows:
-        seen.setdefault(h, (h, path, qn, text))
-    return list(seen.values())
+_PENDING_SQL = """
+    FROM chunks c
+    JOIN files f ON f.id = c.file_id
+    LEFT JOIN symbols s ON s.id = c.symbol_id
+    WHERE f.is_secret_like = 0
+      AND NOT EXISTS (
+          SELECT 1 FROM embeddings e WHERE e.content_hash = c.content_hash AND e.model = ?
+      )
+"""
 
 
-def _batches[T](items: Sequence[T], size: int) -> Iterable[Sequence[T]]:
-    for i in range(0, len(items), size):
-        yield items[i : i + size]
+def _pending_count(conn: sqlite3.Connection, model: str) -> int:
+    row = conn.execute(f"SELECT COUNT(DISTINCT c.content_hash) {_PENDING_SQL}", (model,)).fetchone()
+    return int(row[0])
+
+
+def _pending_batches(
+    conn: sqlite3.Connection, model: str, size: int
+) -> Iterator[list[tuple[str, str, str | None, str]]]:
+    """Chunks still missing a vector, ``size`` rows at a time in chunk id order.
+
+    Pages are read by id, not held in memory, and each page is queried after the previous
+    one was written, so a hash shared by several chunks is embedded once.
+    """
+    last_id = 0
+    while True:
+        rows = conn.execute(
+            f"SELECT c.id, c.content_hash, f.path, s.qualified_name, c.text {_PENDING_SQL} "
+            "AND c.id > ? ORDER BY c.id LIMIT ?",
+            (model, last_id, size),
+        ).fetchall()
+        if not rows:
+            return
+        last_id = rows[-1][0]
+        batch: dict[str, tuple[str, str, str | None, str]] = {}
+        for _, h, path, qn, text in rows:
+            batch.setdefault(h, (h, path, qn, text))
+        yield list(batch.values())
 
 
 def embed_missing(
@@ -183,18 +241,18 @@ def embed_missing(
     embedder: Embedder,
     *,
     progress: ProgressFn | None = None,
-    batch_size: int = 64,
+    batch_size: int = 16,
 ) -> int:
     """Embed every chunk whose ``(content_hash, model)`` pair is missing. Returns the count.
 
-    Each batch is committed on its own, so an interrupted run keeps finished work.
+    Each batch is committed on its own, so an interrupted run keeps finished work, and only
+    one batch of chunk text and vectors is in memory at a time.
     """
-    todo = _missing(conn, embedder.model_id)
-    total = len(todo)
+    total = _pending_count(conn, embedder.model_id)
     report = progress or (lambda phase, done, n: None)
     report("embed", 0, total)
     done = 0
-    for batch in _batches(todo, batch_size):
+    for batch in _pending_batches(conn, embedder.model_id, batch_size):
         vectors = embedder.embed_documents([document_text(p, qn, t) for _, p, qn, t in batch])
         with conn:
             conn.executemany(
@@ -206,8 +264,9 @@ def embed_missing(
                 ],
             )
         done += len(batch)
+        del vectors
         report("embed", done, total)
-    return total
+    return done
 
 
 def embedding_count(conn: sqlite3.Connection, model: str) -> int:
