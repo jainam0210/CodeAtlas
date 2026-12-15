@@ -40,14 +40,15 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      // Build the SPA into codeatlas/server/static, then serve it from the real app.
-      command: `pnpm --dir ../frontend build && cd .. && uv run uvicorn --factory codeatlas.server.app:dev_app --host 127.0.0.1 --port ${REAL_PORT}`,
+      // Keep Playwright's build alongside its temporary registry and import fixtures.
+      command: `pnpm --dir ../frontend build --outDir "$CODEATLAS_E2E_STATIC" && cd .. && uv run uvicorn --app-dir e2e/support --factory serve:app --host 127.0.0.1 --port ${REAL_PORT}`,
       url: `${REAL_URL}/api/languages`,
       // Any HTTP answer means the server is up; /api answers 401 without the session cookie.
       reuseExistingServer: false,
       timeout: 180_000,
       env: {
         CODEATLAS_HOME: path.join(E2E_ROOT, 'home'),
+        CODEATLAS_E2E_STATIC: path.join(E2E_ROOT, 'static'),
         CODEATLAS_SESSION_TOKEN: E2E_TOKEN,
         CODEATLAS_NO_BROWSER: '1',
         CODEATLAS_EMBEDDINGS: 'off',
