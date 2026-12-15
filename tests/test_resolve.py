@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from helpers import FIXTURES, connect, copy_fixture, edge_set, edges, index
 
+from codeatlas.resolve.common import Target
+from codeatlas.resolve.context import GlobalIndex, Lookup
 from codeatlas.resolve.registry import RESOLVERS, language_matrix
 from codeatlas.server.models.settings import LanguagesResponse
 from codeatlas.store.index_store import get_meta_json
@@ -260,6 +262,72 @@ def test_typescript_edge_cases(tmp_path: Path) -> None:
     assert "no file found" in str(unresolved(c, "./missing")["reason"])
     externals = dict(c.execute("SELECT name, ecosystem FROM externals").fetchall())
     assert externals["fs"] == "node"
+
+
+def test_python_package_import_cycles(tmp_path: Path) -> None:
+    root = FIXTURES.parent / "import_cycles" / "python"
+    db = tmp_path / "index.db"
+    report = index(root, db, full=True)
+    assert report.files_total == report.resolved == 5
+    assert report.errors == []
+    with connect(db) as conn:
+        has(
+            conn,
+            ("imports", "flasklike/views.py", "flasklike/helpers.py", "confirmed"),
+            ("imports", "flasklike/helpers.py", "flasklike/__init__.py", "confirmed"),
+            ("calls", "client.py", "flasklike.views.render", "confirmed"),
+            ("calls", "flasklike.helpers.dispatch", "flasklike.views.render", "confirmed"),
+            ("calls", "flasklike.views.render", "flasklike.helpers.decorate", "confirmed"),
+            ("calls", "flasklike.views.render", "flasklike.helpers.label", "confirmed"),
+        )
+        assert unresolved(conn, "flasklike.missing")["reason"] == "import cycle"
+        assert unresolved(conn, "missing")["reason"] == "import cycle"
+        assert unresolved(conn, "star_loop")["reason"] == "import cycle"
+        star_references = [e for e in edges(conn, ["references"]) if e["name"] == ".star_loop"]
+        assert len(star_references) == 1
+        assert star_references[0]["confidence"] == "unresolved"
+        assert json.loads(str(star_references[0]["meta"]))["reason"] == "import cycle"
+
+
+def test_typescript_and_javascript_export_cycles(tmp_path: Path) -> None:
+    root = FIXTURES.parent / "import_cycles" / "typescript"
+    db = tmp_path / "index.db"
+    report = index(root, db, full=True)
+    assert report.files_total == report.resolved == 5
+    assert report.errors == []
+    with connect(db) as conn:
+        has(
+            conn,
+            ("imports", "barrel.ts", "second.ts", "confirmed"),
+            ("imports", "second.ts", "barrel.ts", "confirmed"),
+            ("references", "client.js", "leaf.anchored", "confirmed"),
+            ("calls", "client.js", "leaf.anchored", "confirmed"),
+        )
+        for name in ("namedLoop", "localLoop", "starLoop", "barrel.starLoop", "./barrel#starLoop"):
+            assert unresolved(conn, name)["reason"] == "import cycle"
+
+
+def test_memo_recursion_and_exception_cleanup() -> None:
+    ctx = Lookup(GlobalIndex([], []))
+
+    def cycle() -> Target:
+        ctx.note("file:1")
+        return ctx.memo("member", cycle, on_cycle=lambda: Target.none("import cycle"))
+
+    with ctx.tracking() as first:
+        assert ctx.memo("member", cycle).reason == "import cycle"
+    with ctx.tracking() as cached:
+        assert ctx.memo("member", cycle).reason == "import cycle"
+    assert first.keys == cached.keys == {"file:1"}
+
+    def fail() -> int:
+        ctx.note("file:2")
+        raise RuntimeError("unexpected error")
+
+    with ctx.tracking() as failed, pytest.raises(RuntimeError, match="unexpected error"):
+        ctx.memo("retry", fail)
+    assert failed.keys == {"file:2"}
+    assert ctx.memo("retry", lambda: 3) == 3
 
 
 def test_language_matrix_matches_the_api_model() -> None:

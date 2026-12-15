@@ -4,13 +4,15 @@ and name-based inference (SPEC §6.4)."""
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
-from typing import Literal
+from dataclasses import dataclass, field, replace
+from typing import Literal, cast
 
 from codeatlas.parsing.facts import FileFacts
 from codeatlas.resolve.context import EdgeOut, FileRow, Lookup, SymRow
 
 type Conf = Literal["confirmed", "inferred", "unresolved"]
+type ImportPath = frozenset[tuple[int, str]]
+IMPORT_CYCLE = "import cycle"
 RANK = {"confirmed": 2, "inferred": 1, "unresolved": 0}
 CLASS_KINDS = frozenset({"class", "interface", "struct", "enum", "trait"})
 CALLABLE_KINDS = frozenset({"function", "method", "class", "struct"})
@@ -57,7 +59,7 @@ class Target:
 
     def weaken(self, confidence: str) -> Target:
         if self.kind != "none" and stronger(self.confidence, confidence):
-            self.confidence = confidence  # type: ignore[assignment]
+            return replace(self, confidence=cast(Conf, confidence))
         return self
 
 

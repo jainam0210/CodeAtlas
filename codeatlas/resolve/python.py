@@ -16,7 +16,9 @@ from dataclasses import dataclass
 from codeatlas.parsing.facts import FileFacts, ImportFact
 from codeatlas.resolve.common import (
     CLASS_KINDS,
+    IMPORT_CYCLE,
     EdgeSink,
+    ImportPath,
     Target,
     defines_edges,
     enclosing_chain,
@@ -123,45 +125,85 @@ class PythonResolver:
         self.ctx = ctx
         self.modules = PythonModules(ctx)
 
-    # -- per-file bindings (memoized) ---------------------------------------------------
-    def bindings(self, file_id: int) -> dict[str, Binding]:
-        return self.ctx.memo(("py-bindings", file_id), lambda: self._bindings(file_id))
-
-    def _bindings(self, file_id: int) -> dict[str, Binding]:
-        row = self.ctx.file(file_id)
-        out: dict[str, Binding] = {}
-        if row is None or row.facts is None:
-            return out
-        for imp in row.facts.imports:
+    def _import_sources(
+        self, file_id: int
+    ) -> tuple[dict[str, tuple[ImportFact, str]], list[ImportFact]]:
+        """Collect the declarations without following any imports."""
+        named: dict[str, tuple[ImportFact, str]] = {}
+        stars: list[ImportFact] = []
+        facts = self.ctx.facts(file_id)
+        for imp in facts.imports if facts is not None else ():
             if imp.kind == "import":
-                if imp.alias:
-                    out[imp.alias] = Binding(self.modules.resolve(imp, row.path), imp.module)
-                else:
-                    top = imp.module.split(".", 1)[0]
-                    out[top] = Binding(
-                        self.modules.resolve(ImportFact(top, "import", imp.line), row.path), top
-                    )
+                name = imp.alias or imp.module.split(".", 1)[0]
+                named[name] = (imp, name)
             elif imp.kind == "from":
-                mod_target = self.modules.resolve(imp, row.path)
                 for n in imp.names:
                     if n.name == "*":
-                        self._star(mod_target, out)
-                        continue
-                    out[n.alias or n.name] = self._from_name(imp, n.name, mod_target, row.path)
-        return out
+                        stars.append(imp)
+                    else:
+                        named[n.alias or n.name] = (imp, n.name)
+        return named, stars
 
-    def _from_name(self, imp: ImportFact, name: str, mod: Target, importer: str) -> Binding:
+    def _binding(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Binding | None:
+        named, stars = self.ctx.memo(
+            ("py-import-sources", file_id), lambda: self._import_sources(file_id)
+        )
+        importer = self.ctx.index.files[file_id].path
+        source = named.get(name)
+        if source is not None:
+            imp, original = source
+            if imp.kind == "import":
+                if imp.alias:
+                    return Binding(self.modules.resolve(imp, importer), imp.module)
+                return Binding(
+                    self.modules.resolve(ImportFact(original, "import", imp.line), importer),
+                    original,
+                )
+            mod = self.modules.resolve(imp, importer)
+            return self._from_name(imp, original, mod, importer, depth, seen)
+
+        cycle = None
+        for imp in stars:
+            mod = self.modules.resolve(imp, importer)
+            if mod.kind != "file" or mod.file_id is None:
+                continue
+            facts = self.ctx.facts(mod.file_id)
+            if facts is None:
+                continue
+            implicit = facts.all_names is None
+            if implicit and name.startswith("_"):
+                continue
+            if facts.all_names is not None and name not in facts.all_names:
+                continue
+            found = self._module_member(mod.file_id, name, depth + 1, seen, submodules=not implicit)
+            if found.kind != "none":
+                confidence = "inferred" if implicit else mod.confidence
+                return Binding(found.weaken(confidence))
+            if found.reason == IMPORT_CYCLE:
+                cycle = Binding(found)
+        return cycle
+
+    def _from_name(
+        self, imp: ImportFact, name: str, mod: Target, importer: str, depth: int, seen: ImportPath
+    ) -> Binding:
         dotted = f"{imp.module}.{name}" if imp.module else name
+        found = None
         if mod.kind == "file" and mod.file_id is not None:
-            found = self.module_member(mod.file_id, name, 0, frozenset())
+            # A fresh path can reuse the full lookup; recursive queries keep their own path.
+            found = (
+                self._module_member(mod.file_id, name, depth + 1, seen)
+                if seen
+                else self.module_member(mod.file_id, name)
+            )
             if found.kind == "file":
-                # A package's submodule (``from . import pricing``): an import of that file.
                 return Binding(found.weaken(mod.confidence), dotted)
             if found.kind != "none":
                 return Binding(found.weaken(mod.confidence))
         sub = self.modules.resolve(imp, importer, name)
         if sub.kind == "file":
             return Binding(sub, dotted)  # a submodule (also covers namespace packages)
+        if found is not None and found.reason == IMPORT_CYCLE:
+            return Binding(found)
         if mod.kind == "external":
             assert mod.external is not None
             return Binding(Target.of_external(mod.external[0], mod.external[1]))
@@ -169,44 +211,35 @@ class PythonResolver:
             return Binding(mod)
         return Binding(Target.none(f"{name!r} is not defined in {imp.module or '.'}"))
 
-    def _star(self, mod: Target, out: dict[str, Binding]) -> None:
-        if mod.kind != "file" or mod.file_id is None:
-            return
-        facts = self.ctx.facts(mod.file_id)
-        if facts is None:
-            return
-        syms = self.ctx.symbols_of(mod.file_id)
-        if facts.all_names is not None:
-            for name in facts.all_names:
-                found = self.module_member(mod.file_id, name, 0, frozenset())
-                if found.kind != "none":
-                    out.setdefault(name, Binding(found.weaken(mod.confidence)))
-            return
-        for sym in syms:
-            if sym.parent_id is None and not sym.name.startswith("_"):
-                out.setdefault(sym.name, Binding(Target.of_sym(sym, "inferred", "star import")))
+    def module_member(self, file_id: int, name: str) -> Target:
+        """Resolve a definition or re-export from a fresh lookup path."""
+        return self.ctx.memo(
+            ("py-member", file_id, name),
+            lambda: self._module_member(file_id, name, 0, frozenset()),
+            on_cycle=lambda: Target.none(IMPORT_CYCLE),
+        )
 
-    # -- lookups ----------------------------------------------------------------------------
-    def module_member(self, file_id: int, name: str, depth: int, seen: frozenset[int]) -> Target:
-        """``name`` defined or re-exported by module ``file_id``."""
-        if depth > MAX_DEPTH or file_id in seen:
-            return Target.none("re-export chain too deep or circular")
-        syms = self.ctx.symbols_of(file_id)
-        sym = top_level(syms, name)
-        if sym is not None and not (
-            sym.kind in ("variable", "constant") and name in self.bindings(file_id)
-        ):
+    def _module_member(
+        self, file_id: int, name: str, depth: int, seen: ImportPath, *, submodules: bool = True
+    ) -> Target:
+        key = (file_id, name)
+        if key in seen:
+            return Target.none(IMPORT_CYCLE)
+        if depth > MAX_DEPTH:
+            return Target.none("re-export chain too deep")
+        sym = top_level(self.ctx.symbols_of(file_id), name)
+        if sym is not None and sym.kind not in ("variable", "constant"):
             return Target.of_sym(sym, "confirmed")
-        binding = self.bindings(file_id).get(name)
-        if binding is not None:
-            t = binding.target
-            if t.kind == "symbol" and t.sym is not None:
-                return Target.of_sym(t.sym, t.confidence, "re-exported")
-            return Target(
-                t.kind, t.confidence, t.sym, t.file_id, t.external, t.reason, t.candidates
-            )
+        binding = self._binding(file_id, name, depth, seen | {key})
+        if sym is not None and (binding is None or binding.target.kind == "none"):
+            return Target.of_sym(sym, "confirmed")
+        if binding is not None and binding.target.kind != "none":
+            target = binding.target
+            if target.kind == "symbol" and target.sym is not None:
+                return Target.of_sym(target.sym, target.confidence, "re-exported")
+            return target
         row = self.ctx.file(file_id)
-        if row is not None and row.path.rsplit("/", 1)[-1].startswith("__init__."):
+        if submodules and row is not None and row.path.rsplit("/", 1)[-1].startswith("__init__."):
             directory = dirname(row.path)
             prefix = f"{directory}/{name}" if directory else name
             fid = self.ctx.first_existing(
@@ -214,6 +247,8 @@ class PythonResolver:
             )
             if fid is not None:
                 return Target.of_file(fid, "confirmed")
+        if binding is not None:
+            return binding.target
         return Target.none(f"{name!r} not found in module")
 
     def bases_of(self, cls: SymRow) -> list[Target]:
@@ -256,8 +291,12 @@ class PythonResolver:
             if head.kind in ("external", "none"):
                 return head
             if head.kind == "file" and head.file_id is not None:
-                found = self.module_member(head.file_id, part, 0, frozenset())
-                if found.kind == "none" and module_name is not None:
+                found = self.module_member(head.file_id, part)
+                if (
+                    found.kind == "none"
+                    and found.reason != IMPORT_CYCLE
+                    and module_name is not None
+                ):
                     found = self.modules.absolute(f"{module_name}.{part}", importer)
                 module_name = f"{module_name}.{part}" if module_name else None
                 head = found.weaken(head.confidence)
@@ -274,7 +313,7 @@ class PythonResolver:
         """Resolve the leading part of a dotted name. ``import a.b`` makes ``a.b`` usable
         even when ``a`` itself is a namespace package, so the longest imported module
         prefix is tried first."""
-        binding = self.bindings(file_id).get(parts[0])
+        binding = self._binding(file_id, parts[0], 0, frozenset())
         if binding is not None and binding.module is not None and len(parts) > 1:
             facts = self.ctx.facts(file_id)
             imported = {
@@ -305,11 +344,11 @@ class PythonResolver:
             if local is not None:
                 return Target.of_sym(local, "confirmed")
         sym = top_level(syms, name)
-        if sym is not None and not (
-            sym.kind in ("variable", "constant") and name in self.bindings(file_id)
-        ):
+        if sym is not None and sym.kind not in ("variable", "constant"):
             return Target.of_sym(sym, "confirmed")
-        binding = self.bindings(file_id).get(name)
+        binding = self._binding(file_id, name, 0, frozenset())
+        if sym is not None and (binding is None or binding.target.kind == "none"):
+            return Target.of_sym(sym, "confirmed")
         if binding is not None:
             return binding.target
         return Target.none(f"name {name!r} is not defined or imported")
@@ -352,7 +391,10 @@ class PythonResolver:
             bindings = (
                 []
                 if imp.wildcard
-                else [(n, self._from_name(imp, n.name, target, row.path)) for n in imp.names]
+                else [
+                    (n, self._from_name(imp, n.name, target, row.path, 0, frozenset()))
+                    for n in imp.names
+                ]
             )
             submodules = [(n, b) for n, b in bindings if b.module is not None]
             if target.kind == "file" or not submodules:
@@ -362,8 +404,15 @@ class PythonResolver:
                 full = f"{label}{n.name}" if label.endswith(".") else f"{label}.{n.name}"
                 if binding.module is not None:
                     sink.add("imports", src, t, name=full, line=imp.line)
-                elif t.kind == "symbol" and target.kind == "file":
+                elif target.kind == "file" and (t.kind == "symbol" or t.reason == IMPORT_CYCLE):
                     sink.add("references", src, t, name=full, line=imp.line)
+            if imp.wildcard and target.file_id is not None:
+                imported = self.ctx.facts(target.file_id)
+                for name in imported.all_names or () if imported else ():
+                    found = self.module_member(target.file_id, name)
+                    if found.reason == IMPORT_CYCLE:
+                        full = f"{label}{name}" if label.endswith(".") else f"{label}.{name}"
+                        sink.add("references", src, found, name=full, line=imp.line)
 
     def _inheritance(self, row: FileRow, syms: list[SymRow], sink: EdgeSink) -> None:
         for sym in syms:
@@ -408,7 +457,7 @@ class PythonResolver:
             if name in DYNAMIC_EVAL:
                 return Target.none("dynamic evaluation (eval/exec)")
             target = self.resolve_name(row.id, name, enclosing)
-            if target.kind == "none":
+            if target.kind == "none" and target.reason != IMPORT_CYCLE:
                 if name in BUILTINS:
                     return None
                 return unique_by_name(
@@ -435,6 +484,8 @@ class PythonResolver:
         head = receiver.split(".", 1)[0]
         typed = self._typed_receiver(row, facts, syms, receiver, enclosing)
         if typed is not None:
+            if typed.reason == IMPORT_CYCLE:
+                return typed
             if typed.kind == "external":
                 return None  # instance of an external class
             assert typed.sym is not None
@@ -445,11 +496,11 @@ class PythonResolver:
         if base.kind == "external":
             return None
         if base.kind == "file" and base.file_id is not None:
-            return self._callable(
-                self.module_member(base.file_id, name, 0, frozenset()).weaken(base.confidence)
-            )
+            return self._callable(self.module_member(base.file_id, name).weaken(base.confidence))
         if base.kind == "symbol" and base.sym is not None and base.sym.kind in CLASS_KINDS:
             return self.find_method(base.sym, name).weaken(base.confidence)
+        if base.reason == IMPORT_CYCLE:
+            return base
         return method_by_name(self.ctx, name, PY, receiver)
 
     def _callable(self, target: Target) -> Target | None:
@@ -482,8 +533,8 @@ class PythonResolver:
         if value is None:
             return None
         target = self.resolve_dotted(row.id, value, enclosing)
-        if target.kind == "external":
-            return Target("external", "confirmed", external=target.external)
+        if target.kind == "external" or target.reason == IMPORT_CYCLE:
+            return target
         if target.kind == "symbol" and target.sym is not None and target.sym.kind in CLASS_KINDS:
             return target
         return None

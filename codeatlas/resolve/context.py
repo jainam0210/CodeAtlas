@@ -178,6 +178,7 @@ class Lookup:
         self.index = index
         self.tracker = Tracker()
         self._memo: dict[Any, tuple[Any, frozenset[str]]] = {}
+        self._pending: dict[Any, Tracker] = {}
 
     # -- tracking ------------------------------------------------------------------------
     @contextmanager
@@ -190,20 +191,31 @@ class Lookup:
         finally:
             self.tracker = previous
 
-    def memo(self, key: Any, compute: Callable[[], T]) -> T:
+    def memo(
+        self, key: Any, compute: Callable[[], T], *, on_cycle: Callable[[], T] | None = None
+    ) -> T:
         """Cache ``compute()`` across files. The keys it recorded are replayed into the
         current tracker on every hit, so cached work still counts as a dependency."""
         hit = self._memo.get(key)
-        if hit is None:
-            outer = self.tracker
-            with self.tracking() as inner:
+        if hit is not None:
+            self.tracker.keys.update(hit[1])
+            return hit[0]  # type: ignore[no-any-return]
+        pending = self._pending.get(key)
+        if pending is not None:
+            if on_cycle is None:
+                raise RuntimeError("cyclic resolver memo lookup without a fallback")
+            self.tracker.keys.update(pending.keys)
+            return on_cycle()
+        outer = self.tracker
+        with self.tracking() as inner:
+            self._pending[key] = inner
+            try:
                 value = compute()
-            hit = (value, frozenset(inner.keys))
-            self._memo[key] = hit
-            outer.keys.update(inner.keys)
-            return value
-        self.tracker.keys.update(hit[1])
-        return hit[0]  # type: ignore[no-any-return]
+            finally:
+                del self._pending[key]
+                outer.keys.update(inner.keys)
+        self._memo[key] = (value, frozenset(inner.keys))
+        return value
 
     def note(self, key: str) -> None:
         self.tracker.add(key)

@@ -9,7 +9,9 @@ from typing import Any
 from codeatlas.parsing.facts import FileFacts, ImportFact
 from codeatlas.resolve.common import (
     CLASS_KINDS,
+    IMPORT_CYCLE,
     EdgeSink,
+    ImportPath,
     Target,
     defines_edges,
     enclosing_chain,
@@ -203,13 +205,6 @@ def _probes(base: str) -> list[str]:
 
 
 @dataclass(slots=True)
-class TsBinding:
-    target: Target
-    module_file: int | None = None  # namespace / require bindings
-    external: bool = False
-
-
-@dataclass(slots=True)
 class TsConfig:
     directory: str
     base_url: str | None
@@ -232,18 +227,19 @@ class TsResolver:
                 path = f"{cur}/{name}" if cur else name
                 fid = self.ctx.path_exists(path)
                 if fid is not None:
-                    return self._load_tsconfig(fid, path, 0)
+                    return self._load_tsconfig(fid, path, frozenset())
             if not cur:
                 return None
             cur = dirname(cur)
 
-    def _load_tsconfig(self, fid: int, path: str, depth: int) -> TsConfig:
+    def _load_tsconfig(self, fid: int, path: str, seen: frozenset[int]) -> TsConfig:
+        seen = seen | {fid}
         facts = self.ctx.facts(fid)
         cfg: dict[str, Any] = (facts.config or {}) if facts else {}
         directory = dirname(path)
         base: TsConfig | None = None
         extends = cfg.get("extends")
-        if isinstance(extends, str) and extends.startswith(".") and depth < 3:
+        if isinstance(extends, str) and extends.startswith(".") and len(seen) < 4:
             target = posixpath.normpath(posixpath.join(directory, extends))
             candidates = (
                 [target]
@@ -251,10 +247,8 @@ class TsResolver:
                 else [target + ".json", f"{target}/tsconfig.json"]
             )
             parent_id = self.ctx.first_existing(candidates)
-            if parent_id is not None:
-                base = self._load_tsconfig(
-                    parent_id, self.ctx.index.files[parent_id].path, depth + 1
-                )
+            if parent_id is not None and parent_id not in seen:
+                base = self._load_tsconfig(parent_id, self.ctx.index.files[parent_id].path, seen)
         base_url = cfg.get("baseUrl")
         paths = cfg.get("paths") or {}
         resolved_base = (
@@ -365,12 +359,20 @@ class TsResolver:
         return external_for(spec)
 
     # -- exports -------------------------------------------------------------------------
-    def module_export(
-        self, file_id: int, name: str, depth: int = 0, seen: frozenset[int] = frozenset()
-    ) -> Target:
-        if depth > MAX_DEPTH or file_id in seen:
-            return Target.none("re-export chain too deep or circular")
-        seen = seen | {file_id}
+    def module_export(self, file_id: int, name: str) -> Target:
+        return self.ctx.memo(
+            ("ts-export", file_id, name),
+            lambda: self._module_export(file_id, name, 0, frozenset()),
+            on_cycle=lambda: Target.none(IMPORT_CYCLE),
+        )
+
+    def _module_export(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Target:
+        key = (file_id, name)
+        if key in seen:
+            return Target.none(IMPORT_CYCLE)
+        if depth > MAX_DEPTH:
+            return Target.none("re-export chain too deep")
+        seen = seen | {key}
         facts = self.ctx.facts(file_id)
         if facts is None:
             return Target.none("module has no facts")
@@ -381,9 +383,9 @@ class TsResolver:
                 sym = top_level(syms, exp.local)
                 if sym is not None:
                     return Target.of_sym(sym, "confirmed")
-                binding = self.bindings(file_id).get(exp.local)
+                binding = self._binding(file_id, exp.local, depth, seen)
                 if binding is not None:
-                    return binding.target
+                    return binding
         if name != "default":
             sym = top_level(syms, name)
             if sym is not None and sym.fact.exported:
@@ -397,48 +399,47 @@ class TsResolver:
                     continue
                 if exported_as == name:
                     target = self.resolve_spec(imp.module, path)
-                    if target.kind != "file" or target.file_id is None:
+                    if target.kind != "file" or target.file_id is None or n.name == "*":
                         return target
-                    if n.name == "*":
-                        return target
-                    return self.module_export(target.file_id, n.name, depth + 1, seen)
+                    return self._module_export(target.file_id, n.name, depth + 1, seen)
+        cycle = None
         for imp in facts.imports:
             if imp.kind == "reexport" and imp.wildcard and name != "default":
                 target = self.resolve_spec(imp.module, path)
                 if target.kind == "file" and target.file_id is not None:
-                    found = self.module_export(target.file_id, name, depth + 1, seen)
+                    found = self._module_export(target.file_id, name, depth + 1, seen)
                     if found.kind != "none":
                         return found
-        return Target.none(f"{name!r} is not exported by {path}")
+                    if found.reason == IMPORT_CYCLE:
+                        cycle = found
+        return cycle or Target.none(f"{name!r} is not exported by {path}")
 
-    # -- bindings ------------------------------------------------------------------------------
-    def bindings(self, file_id: int) -> dict[str, TsBinding]:
-        return self.ctx.memo(("ts-bindings", file_id), lambda: self._bindings(file_id))
-
-    def _bindings(self, file_id: int) -> dict[str, TsBinding]:
+    def _import_sources(self, file_id: int) -> dict[str, tuple[str, str | None]]:
         facts = self.ctx.facts(file_id)
-        out: dict[str, TsBinding] = {}
-        if facts is None:
-            return out
-        path = self.ctx.index.files[file_id].path
-        for imp in facts.imports:
+        sources: dict[str, tuple[str, str | None]] = {}
+        for imp in facts.imports if facts is not None else ():
             if imp.kind not in ("import", "require"):
                 continue
-            target = self.resolve_spec(imp.module, path)
             if imp.alias:
-                out[imp.alias] = TsBinding(
-                    target,
-                    target.file_id if target.kind == "file" else None,
-                    target.kind == "external",
-                )
+                sources[imp.alias] = (imp.module, None)
             for n in imp.names:
-                local = n.alias or n.name
-                if target.kind == "file" and target.file_id is not None:
-                    found = self.module_export(target.file_id, n.name)
-                    out[local] = TsBinding(found)
-                else:
-                    out[local] = TsBinding(target, None, target.kind == "external")
-        return out
+                sources[n.alias or n.name] = (imp.module, n.name)
+        return sources
+
+    def _binding(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Target | None:
+        imports = self.ctx.memo(
+            ("ts-import-sources", file_id), lambda: self._import_sources(file_id)
+        )
+        source = imports.get(name)
+        if source is None:
+            return None
+        spec, imported = source
+        target = self.resolve_spec(spec, self.ctx.index.files[file_id].path)
+        if imported is None or target.kind != "file" or target.file_id is None:
+            return target
+        if not seen:
+            return self.module_export(target.file_id, imported)
+        return self._module_export(target.file_id, imported, depth + 1, seen)
 
     # -- classes ---------------------------------------------------------------------------
     def bases_of(self, cls: SymRow) -> list[Target]:
@@ -507,11 +508,9 @@ class TsResolver:
         sym = top_level(syms, name)
         if sym is not None:
             return Target.of_sym(sym, "confirmed")
-        binding = self.bindings(file_id).get(name)
+        binding = self._binding(file_id, name, 0, frozenset())
         if binding is not None:
-            if binding.module_file is not None:
-                return Target.of_file(binding.module_file, binding.target.confidence)
-            return binding.target
+            return binding
         return Target.none(f"name {name!r} is not defined or imported")
 
     # -- per file ------------------------------------------------------------------------------
@@ -561,7 +560,7 @@ class TsResolver:
             if n.name == "*":
                 continue
             found = self.module_export(target.file_id, n.name)
-            if found.kind == "symbol":
+            if found.kind == "symbol" or found.reason == IMPORT_CYCLE:
                 sink.add("references", src, found, name=f"{imp.module}#{n.name}", line=imp.line)
 
     def _call(
@@ -580,6 +579,8 @@ class TsResolver:
             return Target.none(reason or "dynamic call")
         if kind == "new":
             target = self.resolve_name(row.id, callee, enclosing)
+            if target.reason == IMPORT_CYCLE:
+                return target
             if target.kind == "external" or (
                 target.kind == "none" and callee.split(".", 1)[0] in JS_GLOBALS
             ):
@@ -597,7 +598,7 @@ class TsResolver:
             target = self.resolve_name(row.id, name, enclosing)
             if target.kind == "external":
                 return None
-            if target.kind == "none":
+            if target.kind == "none" and target.reason != IMPORT_CYCLE:
                 if name in JS_GLOBALS:
                     return None
                 return self._infer(name, {"function"})
@@ -617,6 +618,8 @@ class TsResolver:
             return method_by_name(self.ctx, name, TSJS, receiver)
         typed = self._typed(row, facts, receiver, enclosing)
         if typed is not None:
+            if typed.reason == IMPORT_CYCLE:
+                return typed
             if typed.kind == "external":
                 return None
             if typed.sym is not None:
@@ -632,6 +635,8 @@ class TsResolver:
             and base.sym.kind in CLASS_KINDS | {"module"}
         ):
             return self.find_member(base.sym, name).weaken(base.confidence)
+        if base.reason == IMPORT_CYCLE:
+            return base
         return method_by_name(self.ctx, name, TSJS, receiver)
 
     def _typed(
@@ -644,7 +649,7 @@ class TsResolver:
         if value is None:
             return None
         target = self.resolve_name(row.id, value, enclosing)
-        if target.kind == "external":
+        if target.kind == "external" or target.reason == IMPORT_CYCLE:
             return target
         if target.kind == "symbol" and target.sym is not None and target.sym.kind in CLASS_KINDS:
             return target
