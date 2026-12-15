@@ -1,3 +1,4 @@
+import type { ProviderCatalog } from '@/api/step5-contract'
 import type { Schema } from '@/api/types'
 
 import { REPO_ID } from './base'
@@ -57,13 +58,18 @@ export function applySettingsUpdate(
   }
 }
 
-export const providers: Schema<'ProvidersResponse'> = {
+// TODO-contract B7: catalog entries are independent of the saved model IDs.
+export const providers: ProviderCatalog = {
   providers: [
     {
       name: 'gemini',
       configured: true,
       key_source: 'env',
       models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+      available_models: [
+        { id: 'gemini-3.5-flash-lite', free_tier: true },
+        { id: 'gemini-3.1-flash-lite', free_tier: true },
+      ],
       default_model: 'gemini-3.5-flash-lite',
       supports_embeddings: true,
       supports_structured_output: true,
@@ -73,6 +79,10 @@ export const providers: Schema<'ProvidersResponse'> = {
       configured: false,
       key_source: null,
       models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
+      available_models: [
+        { id: 'openai/gpt-oss-120b', free_tier: true },
+        { id: 'openai/gpt-oss-20b', free_tier: true },
+      ],
       default_model: 'openai/gpt-oss-120b',
       supports_embeddings: false,
       supports_structured_output: true,
@@ -82,6 +92,11 @@ export const providers: Schema<'ProvidersResponse'> = {
       configured: true,
       key_source: null,
       models: ['mock-answer', 'mock-fast'],
+      available_models: [
+        { id: 'mock-answer', free_tier: true },
+        { id: 'mock-fast', free_tier: true },
+        { id: 'mock-premium', free_tier: false },
+      ],
       default_model: 'mock-answer',
       supports_embeddings: true,
       supports_structured_output: true,

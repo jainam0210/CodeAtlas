@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch'
 
+import { fetchApi } from './reachability'
 import type { paths } from './schema'
 import type { Problem } from './types'
 
@@ -11,7 +12,7 @@ export const api = createClient<paths>({
   baseUrl: globalThis.location?.origin ?? 'http://127.0.0.1:8765',
   credentials: 'same-origin',
   // Resolve fetch per request so interceptors installed later (MSW in tests) apply.
-  fetch: (request) => globalThis.fetch(request),
+  fetch: fetchApi,
 })
 
 /** Thrown for non-2xx responses; carries the RFC 7807 problem body. */
@@ -33,15 +34,16 @@ const UNKNOWN_PROBLEM: Problem = {
   instance: null,
 }
 
+export function problemFromBody(body: unknown, status: number): Problem {
+  return typeof body === 'object' && body !== null && 'detail' in body && typeof body.detail === 'string' && body.detail.trim()
+    ? { ...UNKNOWN_PROBLEM, ...body, detail: body.detail, status }
+    : { ...UNKNOWN_PROBLEM, status, detail: `The server returned an unexpected response (HTTP ${status}).` }
+}
+
 /** Unwrap an openapi-fetch result, throwing ApiError on failure (for TanStack Query). */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {
-    const err = result.error
-    const problem =
-      typeof err === 'object' && err !== null && 'detail' in err
-        ? (err as Problem)
-        : { ...UNKNOWN_PROBLEM, status: result.response.status }
-    throw new ApiError(problem)
+    throw new ApiError(problemFromBody(result.error, result.response.status))
   }
   return result.data
 }

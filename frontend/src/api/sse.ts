@@ -3,8 +3,8 @@
  * credentials with custom options). Each SSE message's `data` is one JSON event whose
  * `type` field equals the SSE event name.
  */
-import { ApiError } from './client'
-import type { Problem } from './types'
+import { ApiError, problemFromBody } from './client'
+import { fetchApi } from './reachability'
 
 export interface SseOptions {
   method?: 'GET' | 'POST'
@@ -16,7 +16,7 @@ export async function* streamEvents<T extends { type: string }>(
   url: string,
   { method = 'GET', body, signal }: SseOptions = {},
 ): AsyncGenerator<T> {
-  const response = await fetch(url, {
+  const response = await fetchApi(url, {
     method,
     credentials: 'same-origin',
     headers: {
@@ -27,19 +27,8 @@ export async function* streamEvents<T extends { type: string }>(
     signal,
   })
   if (!response.ok || response.body === null) {
-    let problem: Problem
-    try {
-      problem = (await response.json()) as Problem
-    } catch {
-      problem = {
-        type: 'about:blank',
-        title: 'Stream failed',
-        status: response.status,
-        detail: `The event stream could not be opened (HTTP ${response.status}).`,
-        instance: null,
-      }
-    }
-    throw new ApiError(problem)
+    const problem: unknown = await response.json().catch(() => null)
+    throw new ApiError(problemFromBody(problem, response.status))
   }
   yield* parseSse<T>(response.body, signal)
 }

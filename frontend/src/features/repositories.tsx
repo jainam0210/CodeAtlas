@@ -1,17 +1,17 @@
+import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CircleDot, Command, FolderGit2, FolderOpen, GitBranch, Globe2, HardDrive, Plus, RefreshCw, Terminal, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CircleDot, Command, FolderGit2, FolderOpen, GitBranch, Globe2, HardDrive, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Dialog } from '@base-ui/react/dialog'
 
 import { ApiError, api, unwrap } from '@/api/client'
 import { streamEvents } from '@/api/sse'
 import type { Job, JobEvent, RepoSummary, Schema } from '@/api/types'
-import { href } from './navigation'
+import { href, readRoute } from './navigation'
 import { formatNumber, repoParams } from "./common"
 import { repoQuery, reposQuery, useRefresh } from "./queries"
 import { reportRequestFailure } from './request-errors'
-import { LanguageBar, Notice, Pending, QueryState } from './ui'
+import { LanguageBar, Notice, Pending, QueryState, RequestError } from './ui'
 
 export function JobProgress({ id, repo }: { id: number; repo: string }) {
   const client = useQueryClient()
@@ -154,7 +154,11 @@ export function Dashboard({ openPalette }: { openPalette: () => void }) {
           const detail = detailById.get(repo.id)
           const job = detail?.active_job_id ?? recentJobs[repo.id]
           return <li className="repo-card" key={repo.id}>
-            <div className="repo-card-head"><div className="repo-icon">{repo.source_kind === 'url' ? <FolderGit2 size={19} /> : <Terminal size={19} />}</div><Status status={repo.status} /></div>
+            <div className="repo-card-head"><div className="repo-icon">{repo.source_kind === 'url' ? <FolderGit2 size={19} /> : <Terminal size={19} />}</div><div className="actions"><Status status={repo.status} /><DeleteRepository repo={repo} compact onRemoved={() => setRecentJobs((jobs) => {
+              const remaining = { ...jobs }
+              delete remaining[repo.id]
+              return remaining
+            })} /></div></div>
             <h3><a href={href({ repo: repo.id })}>{repo.name}<ArrowUpRight size={16} aria-hidden /></a></h3>
             <p className="mono repo-address" title={repo.source}>{repo.source}</p>
             {repo.error && <p className="repo-error"><CircleDot size={13} /> {repo.error}</p>}
@@ -169,32 +173,46 @@ export function Dashboard({ openPalette }: { openPalette: () => void }) {
   </main>
 }
 
-export function RepositoryActions({ repo, name }: { repo: string; name: string }) {
-  const refresh = useRefresh(repo)
+function DeleteRepository({ repo, compact, onRemoved }: { repo: RepoSummary; compact?: boolean; onRemoved?: () => void }) {
   const client = useQueryClient()
-  const [confirm, setConfirm] = useState(false)
+  const [open, setOpen] = useState(false)
   const remove = useMutation({
     mutationFn: async () => {
-      const result = await api.DELETE('/api/repos/{repo_id}', { params: { path: repoParams(repo) } })
+      const result = await api.DELETE('/api/repos/{repo_id}', { params: { path: repoParams(repo.id) } })
       if (!result.response.ok) unwrap(result)
     },
-    onSuccess: () => {
-      client.setQueryData<RepoSummary[]>(['repos'], (items) => items?.filter((item) => item.id !== repo))
-      void client.invalidateQueries({ queryKey: ['repos'] })
-      window.location.hash = href({})
+    onSuccess: async () => {
+      await client.cancelQueries({ queryKey: reposQuery.queryKey })
+      client.setQueryData<RepoSummary[]>(reposQuery.queryKey, (items) => items?.filter((item) => item.id !== repo.id))
+      const repositoryQueries = [['repo', repo.id], ['data', repo.id], ['consent-receipt', repo.id], ['usage', repo.id]]
+      for (const queryKey of repositoryQueries) client.removeQueries({ queryKey })
+      onRemoved?.()
+      setOpen(false)
+      if (readRoute().repo === repo.id) window.location.hash = href({})
+      void client.invalidateQueries({ queryKey: reposQuery.queryKey })
     },
   })
+  return <AlertDialog.Root open={open} onOpenChange={(next) => {
+    if (remove.isPending) return
+    if (next) remove.reset()
+    setOpen(next)
+  }}>
+    <AlertDialog.Trigger className={compact ? 'icon-btn' : 'btn danger'} aria-label={compact ? `Remove ${repo.name}` : undefined}
+      title={compact ? 'Remove repository' : undefined}><Trash2 size={15} />{!compact && 'Remove repository'}</AlertDialog.Trigger>
+    <AlertDialog.Portal><AlertDialog.Backdrop className="dialog-backdrop" /><AlertDialog.Popup className="dialog">
+      <AlertDialog.Title>Remove {repo.name}?</AlertDialog.Title>
+      <AlertDialog.Description>CodeAtlas will delete its index and saved data. Your local source stays in place.</AlertDialog.Description>
+      {remove.error && <RequestError error={remove.error} />}
+      <div className="actions"><AlertDialog.Close className="btn" disabled={remove.isPending}>Cancel</AlertDialog.Close><button className="btn danger" onClick={() => remove.mutate()} disabled={remove.isPending}>{remove.isPending ? 'Removing…' : 'Remove repository'}</button></div>
+    </AlertDialog.Popup></AlertDialog.Portal>
+  </AlertDialog.Root>
+}
+
+export function RepositoryActions({ repo }: { repo: RepoSummary }) {
+  const refresh = useRefresh(repo.id)
   return <div className="flow">
-    <div className="actions"><button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending}><RefreshCw size={15} /> Refresh index</button><button className="btn danger" onClick={() => setConfirm(true)}>Remove repository</button></div>
-    {refresh.error && <Notice error>{refresh.error.message}</Notice>}
-    <Dialog.Root open={confirm} onOpenChange={setConfirm}>
-      <Dialog.Portal><Dialog.Backdrop className="dialog-backdrop" /><Dialog.Popup className="dialog">
-        <div className="dialog-header"><Dialog.Title>Remove {name}?</Dialog.Title><Dialog.Close className="icon-btn" aria-label="Close"><X size={18} /></Dialog.Close></div>
-        <Dialog.Description>CodeAtlas will delete its index and saved data. Your local source stays in place.</Dialog.Description>
-        {remove.error && <Notice error>{remove.error.message}</Notice>}
-        <div className="actions"><Dialog.Close className="btn">Cancel</Dialog.Close><button className="btn danger" onClick={() => remove.mutate()} disabled={remove.isPending}>Remove repository</button></div>
-      </Dialog.Popup></Dialog.Portal>
-    </Dialog.Root>
+    <div className="actions"><button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending}><RefreshCw size={15} /> Refresh index</button><DeleteRepository repo={repo} /></div>
+    {refresh.error && <RequestError error={refresh.error} />}
     {refresh.isPending && <Pending label="Starting refresh…" />}
   </div>
 }

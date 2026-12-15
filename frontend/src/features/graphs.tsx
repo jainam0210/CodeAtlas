@@ -11,7 +11,8 @@ import type { InspectSymbol, OpenSource } from './common'
 import { capGraph, CAP, edgeTypes, limitGraph, MAX_GRAPH_ELEMENTS, nodeTypes } from './graph-data'
 import type { GraphCanvasProps, GraphSelection, Kind, Node, Relation, Strength } from './graph-data'
 import { symbolsQuery } from './queries'
-import { Interpretation } from './overview'
+import { Interpretation } from './interpretation'
+import type { RepoAi } from './consent'
 
 const Canvas = lazy(() => import('./graph-canvas'))
 
@@ -88,7 +89,7 @@ function CallScope({ id, target, setTarget, depth, confidence, nodes, select, op
   </div>
 }
 
-export function GraphPage({ id, kind, consent, select, open, initialFocus }: { id: string; initialFocus?: string; kind: 'dependencies' | 'calls' | 'architecture'; consent: boolean; select: (selection: GraphSelection) => void; open: OpenSource }) {
+export function GraphPage({ id, kind, ai, select, open, initialFocus }: { id: string; initialFocus?: string; kind: 'dependencies' | 'calls' | 'architecture'; ai: RepoAi; select: (selection: GraphSelection) => void; open: OpenSource }) {
   const [focus, setFocus] = useState(initialFocus ?? '')
   const [entry, setEntry] = useState('')
   const [depth, setDepth] = useState(2)
@@ -100,7 +101,6 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
   const [filters, setFilters] = useState(false)
   const [layers, setLayers] = useState(false)
   const [grouped, setGrouped] = useState(false)
-  const [ai, setAi] = useState(false)
   const [groupDepth, setGroupDepth] = useState<number>()
   const [showMetrics, setShowMetrics] = useState(false)
   const view = kind === 'dependencies' ? (grouped ? 'package' : 'file') : kind === 'calls' ? 'symbol' : 'architecture'
@@ -111,9 +111,9 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/metrics', { params: { path: repoParams(id) }, signal })),
   })
   const groupQuery = useQuery({
-    queryKey: ['data', id, 'architecture', ai && consent, groupDepth],
+    queryKey: ['data', id, 'architecture', false, groupDepth],
     enabled: kind === 'architecture',
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/architecture', { params: { path: repoParams(id), query: { ai: ai && consent, group_depth: groupDepth } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/architecture', { params: { path: repoParams(id), query: { ai: false, group_depth: groupDepth } }, signal })),
   })
   const graphScope = {
     view, focus: focus || undefined, depth, direction, node_types: nodeType ? [nodeType] : undefined,
@@ -194,7 +194,7 @@ export function GraphPage({ id, kind, consent, select, open, initialFocus }: { i
         <Section title="External integrations">{architecture.integrations.length ? <ul className="rows">{architecture.integrations.map((group) => <li key={group.category}><strong>{group.category}</strong><code>{group.externals.join(', ')}</code></li>)}</ul> : <p className="muted">No integrations were classified.</p>}</Section>
       </div>
       {architecture.cycles.length > 0 && <Section title="Cycles"><ul className="compact">{architecture.cycles.map((cycle, index) => <li key={index}><code>{cycle.members.join(' → ')}</code></li>)}</ul></Section>}
-      <Interpretation data={architecture} requested={ai} request={() => setAi(true)} open={open} consent={consent} architecture />
+      <Interpretation key={JSON.stringify([ai.provider, ai.model, ai.granted, groupDepth])} id={id} kind="architecture" groupDepth={groupDepth} open={open} ai={ai} />
     </>}</QueryState>}
   </Pane>
 }

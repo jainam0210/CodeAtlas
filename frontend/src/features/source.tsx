@@ -38,7 +38,7 @@ export function Source({ id, location, open, showPanel, openPalette }: { id: str
   }
   if (!location) return <div className="empty source-empty"><FolderOpen size={30} /><h1>Source</h1><p>Choose a file in the explorer or find it in the command palette.</p><button className="btn" onClick={openPalette}>Find a file <kbd>Ctrl K</kbd></button></div>
   return <div className="source-page">
-    <div className="source-toolbar"><div className="breadcrumbs mono"><FileCode2 size={16} />{location.path.split('/').map((part, index) => <span key={index}>{part}</span>)}</div>
+    <div className="source-toolbar"><div className="breadcrumbs mono" title={location.path}><FileCode2 size={16} />{location.path.split('/').map((part, index) => <span key={index}>{part}</span>)}</div>
       <div className="actions">
         <button className="icon-btn" title="Go to definition (F12)" aria-label="Go to definition" onClick={() => lookupCursor(false)}><CornerDownRight size={16} /></button>
         <button className="icon-btn" title="Find references (Shift+F12)" aria-label="Find references" onClick={() => lookupCursor(true)}><GitBranch size={16} /></button>

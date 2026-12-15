@@ -1,26 +1,31 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Braces, FileCode2, GitBranch, Layers3, Network, RefreshCw, Sparkles, Zap } from 'lucide-react'
+import { ArrowRight, Braces, FileCode2, GitBranch, Layers3, Network, RefreshCw, Zap } from 'lucide-react'
 import { useState } from 'react'
 
 import { api, unwrap } from '@/api/client'
-import type { RepoDetail, Schema } from '@/api/types'
+import type { Schema } from '@/api/types'
+import type { RepoWithConsent } from '@/api/step5-contract'
+import { useRepoAi } from './consent'
+import { Interpretation } from './interpretation'
 import { href } from './navigation'
 import { languageQuery, useRefresh } from "./queries"
 import { JobProgress, Status } from './repositories'
-import { Answer, Citations, EvidenceLink, FileLink, LanguageBar, LanguageMatrix, Markdown, Notice, PageTitle, Pane, QueryState, Section } from './ui'
-import { formatNumber, repoParams, words } from './common'
+import { EvidenceLink, FileLink, LanguageBar, LanguageMatrix, Notice, PageTitle, Pane, QueryState, Section } from './ui'
+import { formatNumber, repoParams } from './common'
 import type { OpenSource } from './common'
 
-export function Interpretation({ data, requested, request, open, consent, architecture }: { data: { ai_status: Schema<'AiStatus'>; ai_error: string | null; ai: Schema<'AIInterpretation'> | null }; requested: boolean; request: () => void; open: OpenSource; consent: boolean; architecture?: boolean }) {
-  const interpretation = data.ai
-  const items = interpretation ? [interpretation.purpose, interpretation.architectural_style, ...interpretation.patterns].filter((item) => item != null) : []
-  return <Section title="AI interpretation" action={<button className="btn" disabled={!consent || requested} onClick={request}><Sparkles size={15} />{requested ? 'Requested' : 'Generate'}</button>}>
-    {architecture && <p className="muted">Inferred interpretation</p>}
-    {!consent && <p className="muted">Enable AI consent in repository Settings to generate an interpretation.</p>}
-    {requested && data.ai_status !== 'ready' && <Notice>{data.ai_error ?? words(data.ai_status)}</Notice>}
-    {items.map((item, index) => <div className="flow interpretation" key={index}><div className="actions"><strong>{item.title}</strong><span className="pill">{item.confidence}</span></div><Markdown>{item.text}</Markdown><Citations items={item.citations} open={open} /></div>)}
-    {!!interpretation?.not_enough_evidence.length && <Notice><strong>Insufficient evidence</strong><ul className="compact">{interpretation.not_enough_evidence.map((item) => <li key={item}>{item}</li>)}</ul></Notice>}
-    {interpretation?.answer && <Answer answer={interpretation.answer} open={open} />}
+function Endpoints({ items, open }: { items: Schema<'EndpointInfo'>[]; open: OpenSource }) {
+  const [expanded, setExpanded] = useState<boolean>()
+  const [filter, setFilter] = useState('')
+  const visible = expanded ?? items.length <= 10
+  const term = filter.trim().toLowerCase()
+  const matches = items.filter((item) => `${item.method} ${item.path} ${item.evidence.path}`.toLowerCase().includes(term))
+  return <Section title={`Endpoints (${items.length})`} action={items.length > 0 && <button className="btn" aria-expanded={visible} aria-controls="overview-endpoints" onClick={() => setExpanded(!visible)}>{visible ? 'Hide endpoints' : 'Show endpoints'}</button>}>
+    {items.length === 0 ? <p className="muted">No endpoints were detected.</p> : <div id="overview-endpoints" hidden={!visible}><div className="flow">
+      <input aria-label="Filter endpoints" placeholder="Filter by method or path…" value={filter} onChange={(event) => setFilter(event.target.value)} />
+      {term && <output className="muted">{matches.length} of {items.length} endpoints</output>}
+      {matches.length ? <ul className="rows">{matches.map((endpoint) => <li key={endpoint.id}><div><strong className="mono">{endpoint.method} {endpoint.path}</strong><EvidenceLink evidence={endpoint.evidence} open={open} /></div></li>)}</ul> : <p className="muted">No endpoints match this filter.</p>}
+    </div></div>}
   </Section>
 }
 
@@ -28,17 +33,16 @@ function Structure({ items, open }: { items: Schema<'StructureEntry'>[]; open: O
   return <ul className="compact structure">{items.map((item) => <li key={item.path}>{item.kind === 'file' ? <FileLink path={item.path} open={open} /> : <><code>{item.path}/</code><small> · {item.files} files</small>{item.children.length > 0 && <Structure items={item.children} open={open} />}</>}</li>)}</ul>
 }
 
-export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource }) {
+export function Overview({ repo, open }: { repo: RepoWithConsent; open: OpenSource }) {
   const { id } = repo
-  const [ai, setAi] = useState(false)
+  const ai = useRepoAi(repo)
   const refresh = useRefresh(id)
   const indexed = repo.status === 'ready' || repo.stats != null
-  const overviewQuery = (requestAi: boolean) => ({
-    queryKey: ['data', id, 'overview', requestAi],
-    queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/repos/{repo_id}/overview', { params: { path: repoParams(id), query: { ai: requestAi } }, signal })),
+  const overview = useQuery({
+    queryKey: ['data', id, 'overview', false],
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/overview', { params: { path: repoParams(id), query: { ai: false } }, signal })),
+    enabled: indexed,
   })
-  const overview = useQuery({ ...overviewQuery(false), enabled: indexed })
-  const interpretation = useQuery({ ...overviewQuery(true), enabled: !!overview.data && ai && repo.ai_consent })
   const languages = useQuery(languageQuery)
   const stats = repo.stats
   const job = repo.active_job_id ?? refresh.data?.job.id ?? (repo.status === 'error' ? repo.last_run?.id : undefined)
@@ -51,6 +55,7 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
     {refresh.error && <Notice error>{refresh.error.message}</Notice>}
     {job != null && <JobProgress key={job} repo={id} id={job} />}
     {repo.error && <Notice error>{repo.error}</Notice>}
+    {indexed && <Interpretation key={JSON.stringify([ai.provider, ai.model, ai.granted])} id={id} kind="overview" open={open} ai={ai} />}
     {stats && <div className="metrics-strip">
       {([{ label: 'Files indexed', value: stats.files, icon: FileCode2 }, { label: 'Lines of code', value: stats.loc, icon: Braces }, { label: 'Symbols', value: stats.symbols, icon: Layers3 }, { label: 'Relationships', value: stats.edges, icon: Network }] as const).map((metric) => <div className="metric" key={metric.label}><span><metric.icon size={15} /> {metric.label}</span><strong>{formatNumber(metric.value)}</strong></div>)}
     </div>}
@@ -63,7 +68,7 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
       </div>
     </>}
     {indexed && <QueryState query={overview}>{facts && overview.data && <>
-      <div><h2>Extracted from the repository</h2>{facts.description && <Markdown>{facts.description}</Markdown>}{facts.description_evidence && <EvidenceLink evidence={facts.description_evidence} open={open} />}</div>
+      <div><h2>Extracted from the repository</h2>{facts.description && <p className="preserve">{facts.description}</p>}{facts.description_evidence && <EvidenceLink evidence={facts.description_evidence} open={open} />}</div>
       <div className="two-col">
         <Section title="Suggested starting points" action={<Zap size={16} className="accent" />}>
           {facts.starting_points.length > 0 ? <ul className="rows">{facts.starting_points.map((point) => <li key={point.path}><div><FileLink path={point.path} open={open} /><small>{point.reason}</small></div></li>)}</ul> : <p className="muted">No starting points were identified.</p>}
@@ -75,7 +80,7 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
       </div>
       <div className="two-col">
         <Section title="Entry points"><ul className="rows">{facts.entry_points.map((entry, index) => <li key={index}><div><strong>{entry.label}</strong>{entry.command && <small className="mono">{entry.command}</small>}<EvidenceLink evidence={entry.evidence} open={open} /></div></li>)}</ul>{facts.entry_points.length === 0 && <p className="muted">No entry points were detected.</p>}</Section>
-        <Section title="Endpoints"><ul className="rows">{facts.endpoints.map((endpoint) => <li key={endpoint.id}><div><strong className="mono">{endpoint.method} {endpoint.path}</strong><EvidenceLink evidence={endpoint.evidence} open={open} /></div></li>)}</ul>{facts.endpoints.length === 0 && <p className="muted">No endpoints were detected.</p>}</Section>
+        <Endpoints items={facts.endpoints} open={open} />
       </div>
       <div className="two-col">
         <Section title="Important files"><ul className="rows">{facts.important_files.map((file) => <li key={file.path}><div><FileLink path={file.path} open={open} /><small>{file.reasons.join(' · ')}</small></div></li>)}</ul></Section>
@@ -87,8 +92,6 @@ export function Overview({ repo, open }: { repo: RepoDetail; open: OpenSource })
       </div>
       <Section title="Build and run instructions">{facts.build_instructions.length > 0 ? facts.build_instructions.map((item, index) => <details key={index}><summary>{item.title}</summary><pre>{item.text}</pre>{item.evidence && <EvidenceLink evidence={item.evidence} open={open} />}</details>) : <p className="muted">No instructions were extracted.</p>}</Section>
       <Section title="Dependency cycles">{facts.cycles.length > 0 ? <ul className="compact">{facts.cycles.map((cycle, index) => <li key={index}><code>{cycle.members.join(' → ')}</code></li>)}</ul> : <p className="muted">No cycles were reported.</p>}</Section>
-      {ai && repo.ai_consent ? <QueryState query={interpretation}>{interpretation.data && <Interpretation data={interpretation.data} requested request={() => setAi(true)} open={open} consent />}</QueryState>
-        : <Interpretation data={overview.data} requested={false} request={() => setAi(true)} open={open} consent={repo.ai_consent} />}
     </>}</QueryState>}
     <footer className="page-footer"><GitBranch size={15} />{repo.branch ?? repo.default_branch ?? 'Local directory'}{repo.head_commit && <code>{repo.head_commit.slice(0, 10)}</code>}</footer>
   </Pane>

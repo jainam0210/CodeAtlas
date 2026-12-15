@@ -67,12 +67,16 @@ function buildUrl(path: string, op: Operation): string {
   return `${ORIGIN}${concrete}${query.size ? `?${query}` : ''}`
 }
 
-async function grantConsent() {
+async function selectProvider() {
   await fetch(`${ORIGIN}/api/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ai: { provider: 'gemini' } }),
   })
+}
+
+async function grantConsent() {
+  await selectProvider()
   await fetch(`${ORIGIN}/api/repos/${REPO}/consent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -152,6 +156,8 @@ describe('mock behaviour', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: 'What happens when a task is created?' }),
     }
+    expect((await fetch(url, init)).status).toBe(503)
+    await selectProvider()
     expect((await fetch(url, init)).status).toBe(403)
     await grantConsent()
     const events: AskEvent[] = []
