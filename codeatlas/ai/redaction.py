@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 MASK = "[REDACTED]"
+_LINE_BREAK = re.compile(r"\r\n|[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 #: (name, pattern, group to mask; 0 = whole match)
 _PATTERNS: list[tuple[str, re.Pattern[str], int]] = [
@@ -42,9 +43,9 @@ _PATTERNS: list[tuple[str, re.Pattern[str], int]] = [
         "assigned-secret",
         re.compile(
             r"(?i)\b[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key)"
-            r"[\w.-]*[\"']?\s*(?:=|:|:=|=>)\s*[\"']([^\"'\s]{4,})[\"']"
+            r"""[\w.-]*["']?\s*(?:=|:|:=|=>)\s*(["'])((?:\\[^\r\n]|(?!\1)[^\\\r\n]){4,})\1"""
         ),
-        1,
+        2,
     ),
 ]
 
@@ -57,12 +58,14 @@ def redact(text: str) -> tuple[str, int]:
         def mask(m: re.Match[str], group: int = group) -> str:
             nonlocal count
             count += 1
-            if group == 0:
-                return MASK
             start, end = m.span(group)
+            covered = m.group(group)
+            replacement = MASK + "".join(
+                separator.group() + MASK for separator in _LINE_BREAK.finditer(covered)
+            )
             base = m.start()
             whole = m.group(0)
-            return whole[: start - base] + MASK + whole[end - base :]
+            return whole[: start - base] + replacement + whole[end - base :]
 
         text = pattern.sub(mask, text)
     return text, count

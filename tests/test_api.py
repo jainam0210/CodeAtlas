@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Iterator
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,7 @@ from helpers import HashEmbedder, commit_all, copy_fixture, init_git, read_until
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs as jobs_mod
 from codeatlas.server.app import create_app, dev_app
-from codeatlas.server.security import SESSION_COOKIE
+from codeatlas.server.security import ORIGIN_PROOF_HEADER, SESSION_COOKIE
 from codeatlas.store import app_store
 
 
@@ -71,10 +72,13 @@ def test_repo_lifecycle(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     assert detail["stats"]["files"] > 10
     assert detail["stats"]["symbols"] > 10
     assert detail["capabilities"]["git"] is True
+    assert detail["capabilities"]["git_last_commit"] == detail["head_commit"]
     assert detail["capabilities"]["semantic_search"] is True
     assert detail["capabilities"]["semantic_reason"] is None
     assert detail["default_branch"] == "main"  # local git repo: the checked-out branch
     assert detail["last_run"]["status"] == "succeeded"
+    if Path("/proc/self/statm").exists():
+        assert detail["last_run"]["peak_process_tree_rss_mb"] > 0
     assert detail["active_job_id"] is None
     langs = {s["language"] for s in detail["stats"]["languages"]}
     assert {"python", "markdown"} <= langs
@@ -512,44 +516,48 @@ def test_dev_app_repeats_the_sign_in_url_on_every_start(
 
 def test_dev_script_prints_the_sign_in_url_after_both_servers(tmp_path: Path) -> None:
     """Runs the real script with stand-ins for uvicorn and Vite that print after a delay."""
-    ports = []
-    for _ in range(2):
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            ports.append(s.getsockname()[1])
-    listen = (
-        f"exec {sys.executable} -c 'import socket, sys, time; time.sleep(0.3); "
-        's = socket.create_server(("127.0.0.1", int(sys.argv[1]))); '
-        "print(sys.argv[2], flush=True); time.sleep(60)'"
-    )
-    for name, body in (
-        (
-            "uv",
-            f'case "$*" in *secrets*) echo tok-123 ;; *) {listen} {ports[0]} backend-up ;; esac',
-        ),
-        ("pnpm", f'echo "args: $*"; {listen} {ports[1]} vite-up'),
-    ):
-        (tmp_path / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
-        (tmp_path / name).chmod(0o755)
-    source = (Path(__file__).parents[1] / "scripts" / "dev.sh").read_text()
-    (tmp_path / "scripts").mkdir()
-    script = tmp_path / "scripts" / "dev.sh"
-    script.write_text(source.replace("8765", str(ports[0])).replace("5173", str(ports[1])))
-    proc = subprocess.Popen(
-        ["bash", str(script)],
-        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        bufsize=0,
-        start_new_session=True,
-    )
-    try:
-        text = read_until(proc.stdout, "?token=")
-    finally:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.communicate(timeout=30)
+    with ExitStack() as stack:
+        sockets = [stack.enter_context(socket.socket()) for _ in range(2)]
+        for sock in sockets:
+            sock.bind(("127.0.0.1", 0))
+        ports = [sock.getsockname()[1] for sock in sockets]
+        fds = [sock.fileno() for sock in sockets]
+        listen = (
+            f"exec {sys.executable} -c 'import socket, sys, time; time.sleep(0.3); "
+            "s = socket.socket(fileno=int(sys.argv[1])); s.listen(); "
+            "print(sys.argv[2], flush=True); time.sleep(60)'"
+        )
+        for name, body in (
+            (
+                "uv",
+                f'case "$*" in *secrets*) echo tok-123 ;; *) '
+                f'echo "backend flags: $*"; {listen} {fds[0]} backend-up ;; esac',
+            ),
+            ("pnpm", f'echo "args: $*"; {listen} {fds[1]} vite-up'),
+        ):
+            (tmp_path / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+            (tmp_path / name).chmod(0o755)
+        source = (Path(__file__).parents[1] / "scripts" / "dev.sh").read_text()
+        (tmp_path / "scripts").mkdir()
+        script = tmp_path / "scripts" / "dev.sh"
+        script.write_text(source.replace("8765", str(ports[0])).replace("5173", str(ports[1])))
+        proc = subprocess.Popen(
+            ["bash", str(script)],
+            env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=0,
+            start_new_session=True,
+            pass_fds=tuple(fds),
+        )
+        try:
+            text = read_until(proc.stdout, "?token=")
+        finally:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate(timeout=30)
     assert f"http://127.0.0.1:{ports[1]}/?token=tok-123" in text
     assert "--clearScreen false" in text
+    assert "--no-access-log" in text
     assert max(text.index("backend-up"), text.index("vite-up")) < text.index("?token=")
 
 
@@ -564,12 +572,18 @@ def test_token_exchange_sets_cookie_and_redirects(tmp_path: Path) -> None:
         assert SESSION_COOKIE not in bad.cookies
         ok = client.get("/", params={"token": TEST_TOKEN})
         assert ok.status_code == 303
-        assert ok.headers["location"] == "/"
+        target, _, proof = ok.headers["location"].partition("#codeatlas-session=")
+        assert target == "/"
+        assert len(proof) == 64
         cookie = ok.headers["set-cookie"].lower()
-        assert f"{SESSION_COOKIE}={TEST_TOKEN}".lower() in cookie
+        assert cookie.startswith(f"{SESSION_COOKIE}_")
+        assert TEST_TOKEN not in cookie
         assert "httponly" in cookie
         assert "samesite=strict" in cookie
-        assert client.get("/api/repos").status_code == 200  # the cookie now authenticates
+        assert client.get("/api/repos").status_code == 401
+        assert client.get("/api/repos", headers={ORIGIN_PROOF_HEADER: proof}).status_code == 200
+        client.cookies.clear()
+        assert client.get("/api/repos", headers={ORIGIN_PROOF_HEADER: proof}).status_code == 401
         assert client.get("/").status_code == 503  # SPA not built: an explicit message
 
 

@@ -66,6 +66,7 @@ export function Overview({ repo, semantic, open }: { repo: RepoDetail; semantic?
     {refresh.error && <Notice error>{refresh.error.message}</Notice>}
     {job != null && <JobProgress key={job} repo={id} id={job} />}
     {semantic && <SemanticIndexingNotice state={semantic}>Every other feature is ready to use.</SemanticIndexingNotice>}
+    {repo.last_run?.peak_process_tree_rss_mb != null && <p className="muted">Last index run process-tree peak memory · {repo.last_run.peak_process_tree_rss_mb} MiB</p>}
     {repo.error && <Notice error>{repo.error}</Notice>}
     {indexed && <Interpretation key={JSON.stringify([ai.provider, ai.model, ai.granted])} id={id} kind="overview" open={open} ai={ai} />}
     {stats && <div className="metrics-strip">
@@ -91,7 +92,8 @@ export function Overview({ repo, semantic, open }: { repo: RepoDetail; semantic?
         <Section title="Major modules"><ul className="rows">{facts.major_modules.map((module) => <li key={module.id}><div><a className="text-link mono" href={href({ repo: id, page: 'architecture', target: module.id })}>{module.name}</a><small>{module.files} files · {module.layer}</small></div></li>)}</ul>{facts.major_modules.length === 0 && <p className="muted">No modules were grouped.</p>}</Section>
       </div>
       <div className="two-col">
-        <Section title="Entry points"><ul className="rows">{facts.entry_points.map((entry, index) => <li key={index}><div><strong>{entry.label}</strong>{entry.command && <small className="mono">{entry.command}</small>}<EvidenceLink evidence={entry.evidence} open={open} /></div></li>)}</ul>{facts.entry_points.length === 0 && <p className="muted">No entry points were detected.</p>}</Section>
+        {facts.changed_evidence_files?.length ? <Notice>Refresh to update overview evidence for {facts.changed_evidence_files.join(', ')}.</Notice> : null}
+        <Section title="Entry points and declarations"><ul className="rows">{facts.entry_points.map((entry, index) => <li key={index}><div><strong>{entry.label}</strong>{entry.target && <EvidenceLink evidence={entry.target} open={open} />}{entry.command && <small className="mono">{entry.command}</small>}<EvidenceLink evidence={entry.evidence} open={open} /></div></li>)}</ul>{facts.entry_points.length === 0 && <p className="muted">No entry points were detected.</p>}</Section>
         <Endpoints items={facts.endpoints} open={open} />
       </div>
       <div className="two-col">
@@ -100,7 +102,7 @@ export function Overview({ repo, semantic, open }: { repo: RepoDetail; semantic?
       </div>
       <div className="two-col">
         <Section title="Configuration and tests"><h3>Configuration files</h3>{facts.config_files.length === 0 && <p className="muted">None found.</p>}<ul className="compact">{facts.config_files.map((path) => <li key={path}><FileLink path={path} open={open} /></li>)}</ul><h3>Test directories</h3>{facts.test_directories.length > 0 ? facts.test_directories.map((path) => <TestDirectory key={path} id={id} path={path} open={open} />) : <p className="muted">None found.</p>}</Section>
-        <Section title="External dependencies"><ul className="rows">{facts.external_dependencies.map((item, index) => <li key={index}><div><code>{item.name}</code><small>{item.ecosystem} · {item.importers} importers {item.version_spec}</small>{item.evidence.map((evidence, evidenceIndex) => <EvidenceLink key={evidenceIndex} evidence={evidence} open={open} />)}</div></li>)}</ul></Section>
+        <Section title="External dependencies"><ul className="rows">{facts.external_dependencies.map((item, index) => <li key={index}><div><code>{item.name}</code><small>{item.ecosystem} · {item.importers} importers {item.version_spec}{item.declaration_scopes?.length ? ` · ${item.declaration_scopes.join(', ')}` : ''}</small>{item.evidence.map((evidence, evidenceIndex) => <EvidenceLink key={evidenceIndex} evidence={evidence} open={open} />)}</div></li>)}</ul></Section>
       </div>
       <Section title="Build and run instructions">{facts.build_instructions.length > 0 ? facts.build_instructions.map((item, index) => <details key={index}><summary>{item.title}</summary><pre>{item.text}</pre>{item.evidence && <EvidenceLink evidence={item.evidence} open={open} />}</details>) : <p className="muted">No instructions were extracted.</p>}</Section>
       <Section title="Dependency cycles">{facts.cycles.length > 0 ? <Cycles items={facts.cycles} open={open} /> : <p className="muted">No cycles were reported.</p>}</Section>

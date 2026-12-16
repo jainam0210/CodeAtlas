@@ -12,6 +12,7 @@ from codeatlas.ai.citations import (
     map_citation_ids,
     sanitize_markdown,
     validate_answer,
+    validate_claim,
 )
 from codeatlas.ai.schemas import AnswerOut, ClaimOut
 from codeatlas.ai.stream_json import AnswerTextExtractor
@@ -92,7 +93,8 @@ def test_mixed_valid_and_unknown_ids_keep_the_valid_one() -> None:
         )
     )
     claim = result.claims[0]  # type: ignore[attr-defined]
-    assert claim.validation == "supported"
+    assert claim.validation == "unsupported"
+    assert result.insufficient_evidence  # type: ignore[attr-defined]
     assert [c.id for c in claim.citations] == ["C2"]
     assert "C7" in result.validation.removed_citation_ids  # type: ignore[attr-defined]
 
@@ -187,3 +189,23 @@ def test_answer_text_extractor_without_answer_field() -> None:
     extractor = AnswerTextExtractor()
     assert extractor.feed('{"claims": []}') == ""
     assert not extractor.done
+
+
+def test_lexical_support_uses_the_final_range_and_whole_identifiers() -> None:
+
+    ctx = {"C1": ContextChunk("C1", "helper.py", 1, 2, None, None, {1: "other()", 2: "helper()"})}
+    for identifier, cid in (("helper", "C1:1"), ("help", "C1:2")):
+        claim, _ = validate_claim(
+            ClaimOut(text=f"Calls `{identifier}`", kind="repository", citations=[cid]), ctx
+        )
+        assert claim.validation == "weakly_supported"
+
+
+def test_unreasonably_large_citation_is_rejected_without_integer_conversion() -> None:
+
+    raw = ClaimOut.model_construct(
+        text="Observed.", kind="repository", citations=["C1:" + "9" * 5000]
+    )
+    claim, removed = validate_claim(raw, CTX)
+    assert claim.validation == "unsupported"
+    assert removed

@@ -8,19 +8,16 @@ import platform
 import queue
 import re
 import shutil
-import socket
 import subprocess
 import tarfile
 import tempfile
 import threading
 import time
 from datetime import UTC, datetime
-from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import (
-    HTTPCookieProcessor,
     ProxyHandler,
     Request,
     build_opener,
@@ -185,27 +182,21 @@ def environment(executable, env):
 class API:
     def __init__(self, port):
         self.base = f"http://127.0.0.1:{port}"
-        self.cookies = CookieJar()
-        self.opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(self.cookies))
+        self._token = None
+        self.opener = build_opener(ProxyHandler({}))
 
     def authenticate(self, token, timeout):
-        # Connecting can race with the server printing the URL before it starts listening.
+        self._token = token
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
-                with self.opener.open(f"{self.base}/?{urlencode({'token': token})}", timeout=2):
-                    pass
-            except (URLError, TimeoutError):
-                if not self.cookies:
-                    time.sleep(0.1)
-                    continue
-            if any(cookie.name == "codeatlas_session" for cookie in self.cookies):
-                self.request("/repos")
+                self.request("/repos", timeout=2)
                 return
-            raise RunnerError("CodeAtlas did not issue its session cookie.")
-        raise RunnerError("CodeAtlas did not accept loopback connections before the timeout.")
+            except RunnerError:
+                time.sleep(0.1)
+        raise RunnerError("CodeAtlas did not accept an authenticated loopback request.")
 
-    def request(self, route, *, method="GET", params=None, body=None):
+    def request(self, route, *, method="GET", params=None, body=None, timeout=60):
         url = self.base + "/api" + route
         if params:
             url += "?" + urlencode(params, doseq=True)
@@ -214,10 +205,15 @@ class API:
             url,
             data=data,
             method=method,
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            },
         )
+        if self._token:
+            req.add_unredirected_header("Cookie", f"codeatlas_session={self._token}")
         try:
-            with self.opener.open(req, timeout=60) as response:
+            with self.opener.open(req, timeout=timeout) as response:
                 return json.load(response)
         except HTTPError as exc:
             if exc.code == 501:
@@ -252,13 +248,7 @@ class API:
 
 @contextlib.contextmanager
 def serve(executable, env, *, timeout=30):
-    try:
-        with socket.socket() as listener:
-            listener.bind(("127.0.0.1", 0))
-            port = listener.getsockname()[1]
-    except OSError as exc:
-        raise RunnerError(f"Could not allocate a loopback port for CodeAtlas: {exc}") from exc
-    command = [executable, "serve", "--host", "127.0.0.1", "--port", str(port), "--no-browser"]
+    command = [executable, "serve", "--host", "127.0.0.1", "--port", "0", "--no-browser"]
     urls = queue.Queue()
     stubbed = threading.Event()
 
@@ -267,8 +257,8 @@ def serve(executable, env, *, timeout=30):
             if "codeatlas serve is not implemented yet" in line:
                 stubbed.set()
             match = TOKEN_URL.search(line)
-            if match and int(match[1]) == port:
-                urls.put(match[2])
+            if match:
+                urls.put((int(match[1]), match[2]))
         urls.put(None)
 
     with subprocess.Popen(  # noqa: S603 - resolved CodeAtlas executable and fixed arguments
@@ -282,17 +272,18 @@ def serve(executable, env, *, timeout=30):
         reader.start()
         try:
             try:
-                token = urls.get(timeout=timeout)
+                address = urls.get(timeout=timeout)
             except queue.Empty:
                 raise RunnerError(
                     "CodeAtlas serve did not print a session URL before the timeout."
                 ) from None
-            if token is None:
+            if address is None:
                 if stubbed.is_set():
                     raise RunnerError("CodeAtlas serve is not implemented in this checkout.")
                 raise RunnerError(
                     f"CodeAtlas serve exited before startup (exit {process.wait(timeout=2)})."
                 )
+            port, token = address
             api = API(port)
             api.authenticate(token, timeout)
             yield api, process.pid

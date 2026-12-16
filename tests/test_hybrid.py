@@ -185,3 +185,98 @@ def test_default_semantic_mode_falls_back_without_embeddings(tmp_path: Path) -> 
         assert "turned off" in detail["capabilities"]["semantic_reason"]
         job = client.get(f"/api/jobs/{detail['last_run']['id']}").json()
         assert any(e["phase"] == "embed" for e in job["errors"])
+
+
+def test_symbol_retrieval_calls_only_symbol_search(env: SearchEnv, monkeypatch) -> None:
+    from codeatlas.ai.context import search_rows
+    from codeatlas.search import service
+
+    def unexpected(*args):
+        pytest.fail("symbol retrieval invoked another ranking signal")
+
+    monkeypatch.setattr(service, "_keyword_cands", unexpected)
+    monkeypatch.setattr(service, "_semantic", unexpected)
+    searched = []
+    hits = search_rows(env, "apply_discount", mode="symbol", searched=searched)
+    assert any(hit.path == "shop/pricing.py" for hit in hits)
+    assert searched == ["Retrieval signals: symbol"]
+
+
+def test_all_search_modes_apply_secret_exclusion(env: SearchEnv) -> None:
+    from typing import get_args
+
+    from codeatlas.server.models.common import SearchMode
+
+    root = Path(env.repo.local_path)
+    secret = root / "secrets.py"
+    secret.write_text("def apply_discount(extra='synthetic-canary'):\n    return extra\n")
+    try:
+        index_repository(env.conn, root, env.config, use_git=False, embedder=HashEmbedder)
+        allowed = run_search(env, SearchRequest(q="apply_discount", mode="symbol"))
+        assert "secrets.py" in {item.path for item in allowed.items}
+        for mode in get_args(SearchMode.__value__):
+            page = run_search(
+                env, SearchRequest(q="apply_discount", mode=mode, exclude_secrets=True)
+            )
+            assert page.items
+            assert "secrets.py" not in {item.path for item in page.items}
+            assert "synthetic-canary" not in page.model_dump_json()
+    finally:
+        secret.unlink()
+        index_repository(env.conn, root, env.config, use_git=False, embedder=HashEmbedder)
+
+
+def test_partial_vectors_report_coverage_and_effective_signals(env: SearchEnv) -> None:
+    from codeatlas.store.index_store import get_meta_json, set_meta_json
+
+    original = get_meta_json(env.conn, "embedding_coverage", {})
+    with env.conn:
+        set_meta_json(
+            env.conn, "embedding_coverage", {**original, "covered": original["eligible"] - 1}
+        )
+    try:
+        page = run_search(env, SearchRequest(q="discount", mode="semantic"))
+        assert page.notice
+        assert "code chunks" in page.notice
+        assert page.semantic_available
+        assert page.effective_signals == ["semantic"]
+        assert page.embedding_model == original["model"]
+    finally:
+        with env.conn:
+            set_meta_json(env.conn, "embedding_coverage", original)
+
+
+def test_ask_fingerprint_changes_when_only_a_caller_is_added(env: SearchEnv) -> None:
+    from dataclasses import replace
+
+    from codeatlas.ai.qa import prepare_ask
+    from codeatlas.server.models.ai import AskRequest
+
+    conn = app_store.open_app(env.config.app_db)
+    try:
+        repo = app_store.set_consent(conn, env.repo.id, granted=True, provider="mock", model=None)
+    finally:
+        conn.close()
+    scoped = replace(
+        env,
+        repo=repo,
+        settings=app_store.merge_settings(env.settings, {"ai": {"provider": "mock"}}),
+    )
+    sid = env.conn.execute("SELECT id FROM symbols WHERE name = 'apply_discount'").fetchone()[0]
+    request = AskRequest(question="who invokes this?", mode="keyword", focus=f"symbol:{sid}")
+    first = prepare_ask(scoped, request, group_depth=1)
+    caller = Path(repo.local_path) / "extra_caller.py"
+    caller.write_text(
+        "from shop.pricing import apply_discount\n\ndef extra():\n    return apply_discount(5)\n"
+    )
+    try:
+        index_repository(env.conn, Path(repo.local_path), env.config, use_git=False)
+        second = prepare_ask(scoped, request, group_depth=1)
+        assert first.ctx.hashes == second.ctx.hashes
+        assert first.ctx.graph_summary != second.ctx.graph_summary
+        assert second.cache_key != first.cache_key
+    finally:
+        caller.unlink()
+        index_repository(
+            env.conn, Path(repo.local_path), env.config, use_git=False, embedder=HashEmbedder
+        )

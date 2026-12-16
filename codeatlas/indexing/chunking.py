@@ -21,6 +21,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from codeatlas.ai.redaction import redact
 from codeatlas.parsing.facts import FileFacts, SymbolFact
 
 WINDOW = 60
@@ -43,6 +44,7 @@ class Chunk:
     end_line: int
     text: str
     content_hash: str
+    provider_text: str = ""
 
 
 def split_identifier(ident: str) -> list[str]:
@@ -122,11 +124,25 @@ def chunk_file(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
     lines = text.splitlines()
     if not lines:
         return []
-    if facts is not None and facts.symbols:
-        out = _chunks(path, lines, facts.symbols)
-        if sum(len(c.text) for c in out) <= MAX_GROWTH * len(text) + GROWTH_ALLOWANCE:
-            return out
-    return _chunks(path, lines, [])
+    out = _chunks(path, lines, facts.symbols if facts is not None else [])
+    if sum(len(c.text) for c in out) > MAX_GROWTH * len(text) + GROWTH_ALLOWANCE:
+        out = _chunks(path, lines, [])
+
+    masked, count = redact("\n".join(lines))
+    if count:
+        # Split on the original line boundaries, including an unterminated last line.
+        masked_lines = masked.split("\n")
+        changed = {
+            i
+            for i, (raw, safe) in enumerate(zip(lines, masked_lines, strict=True), 1)
+            if raw != safe
+        }
+        for chunk in out:
+            if any(n in changed for n in range(chunk.start_line, chunk.end_line + 1)):
+                # Whole lines keep the original numbering even for column-cut chunks.
+                chunk.provider_text = "\n".join(masked_lines[chunk.start_line - 1 : chunk.end_line])
+                chunk.content_hash = _hash(chunk.content_hash, "redacted-v1", chunk.provider_text)
+    return out
 
 
 def _chunks(path: str, lines: list[str], symbols: list[SymbolFact]) -> list[Chunk]:

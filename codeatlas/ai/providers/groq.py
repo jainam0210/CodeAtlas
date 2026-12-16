@@ -99,7 +99,7 @@ class GroqProvider:
         )
 
     @staticmethod
-    def _messages(
+    def wire_messages(
         messages: Sequence[Message], json_schema: dict[str, Any] | None
     ) -> list[dict[str, str]]:
         out = [{"role": m.role, "content": m.content} for m in messages]
@@ -115,7 +115,10 @@ class GroqProvider:
         json_schema: dict[str, Any] | None,
         timeout: float,
     ) -> GenerateResult:
-        kwargs: dict[str, Any] = {"model": model, "messages": self._messages(messages, json_schema)}
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": self.wire_messages(messages, json_schema),
+        }
         if json_schema is not None:
             kwargs["response_format"] = {"type": "json_object"}
         try:
@@ -143,7 +146,10 @@ class GroqProvider:
         timeout: float,
         usage: Usage,
     ) -> Iterator[str]:
-        kwargs: dict[str, Any] = {"model": model, "messages": self._messages(messages, json_schema)}
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": self.wire_messages(messages, json_schema),
+        }
         if json_schema is not None:
             kwargs["response_format"] = {"type": "json_object"}
         yielded = False

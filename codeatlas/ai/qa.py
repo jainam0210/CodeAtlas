@@ -7,6 +7,7 @@ validated final payload. Explain: the same validation for a file, symbol or lear
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import time
 from collections.abc import Iterator
@@ -20,7 +21,7 @@ from codeatlas.ai.client import AiClient, parse_output
 from codeatlas.ai.context import BuiltContext, ask_context, file_context, symbol_context
 from codeatlas.ai.errors import AiError, ContextTooLargeError, ui_status
 from codeatlas.ai.grounded import grounded_answer
-from codeatlas.ai.prompts import TEMPLATE_VERSIONS, build_messages
+from codeatlas.ai.prompts import TEMPLATE_VERSIONS, build_messages, data_block
 from codeatlas.ai.providers.base import Usage
 from codeatlas.ai.schemas import AnswerOut
 from codeatlas.ai.stream_json import AnswerTextExtractor
@@ -39,10 +40,7 @@ from codeatlas.store.index_store import get_meta
 
 PROBLEM_BASE = "https://codeatlas.local/problems/"
 
-ASK_TASK = (
-    "Answer the user's question about this repository using the excerpts. Question:\n"
-    "<question>\n{question}\n</question>"
-)
+ASK_TASK = "Answer the user's question about this repository using the excerpts.\n{question}"
 
 
 class TargetNotFoundError(LookupError):
@@ -83,12 +81,23 @@ def prepare_ask(env: SearchEnv, body: AskRequest, *, group_depth: int) -> AskSes
         if ctx.graph_summary
         else None
     )
-    task = ASK_TASK.format(question=body.question)
+    task = ASK_TASK.format(question=data_block("question", body.question))
     prompt = Prompt(
         ctx, lambda excerpts: build_messages(task, excerpts, level=body.level, extra=extra)
     )
     key = client.cache_key(
-        TEMPLATE_VERSIONS["ask"], f"{body.level}\n{body.focus or ''}\n{body.question}", ctx.hashes
+        TEMPLATE_VERSIONS["ask"],
+        json.dumps(
+            [
+                body.level,
+                body.mode or "hybrid_graph",
+                body.focus,
+                body.question,
+                ctx.graph_summary,
+                [(e.path, e.start_line, e.end_line, e.symbol, e.commit) for e in ctx.excerpts],
+            ]
+        ),
+        ctx.hashes,
     )
     return AskSession(client, ctx, client.fit(prompt, AnswerOut), key, body.use_cache)
 
@@ -121,6 +130,8 @@ def ask_events(session: AskSession) -> Iterator[ApiModel]:
 
     hit = cache.get(client.conn, session.cache_key) if session.use_cache else None
     cached, _ = parse_output_dict(hit.get("output") if hit else None)
+    if hit is not None and cached is None:
+        cache.evict(client.conn, session.cache_key)
     if hit is not None and cached is not None:
         ctx.keep_first(cache.excerpt_count(hit))
         yield context_event()
@@ -168,13 +179,13 @@ def ask_events(session: AskSession) -> Iterator[ApiModel]:
                 extractor.raw,
                 error,
                 AnswerOut,
-                cache_key=session.cache_key,
                 excerpts=fitted.sent,
+                fitted=fitted,
             )
+            if repaired.excerpts != fitted.sent:
+                ctx.keep_first(repaired.excerpts)
+                yield context_event()
             value, usage, latency = repaired.value, repaired.usage, repaired.latency_ms
-        else:
-            entry = cache.entry(value.model_dump(mode="json"), fitted.sent)
-            cache.put(client.conn, session.cache_key, entry)
         answer = validate_answer(
             value,
             ctx.by_id,
@@ -182,6 +193,11 @@ def ask_events(session: AskSession) -> Iterator[ApiModel]:
             provider=client.provider,
             model=client.model,
             cached=False,
+        )
+        cache.put(
+            client.conn,
+            session.cache_key,
+            cache.entry(value.model_dump(mode="json"), len(ctx.excerpts)),
         )
         client.record("ok", usage, latency, validation=answer.validation)
         yield AskFinalEvent(
@@ -208,13 +224,6 @@ def parse_output_dict(data: Any) -> tuple[AnswerOut | None, str]:
 
 
 # -- explain ----------------------------------------------------------------------------------
-EXPLAIN_FILE = (
-    "Explain what the file `{path}` does, its main parts and how it fits into the repository."
-)
-EXPLAIN_SYMBOL = (
-    "Explain what `{name}` ({kind} in `{path}`) does, how it is used by its callers, and what "
-    "it depends on."
-)
 
 
 def explain(env: SearchEnv, body: ExplainRequest, *, group_depth: int) -> ExplainResponse:
@@ -240,7 +249,8 @@ def explain(env: SearchEnv, body: ExplainRequest, *, group_depth: int) -> Explai
                 ai_error="Secret-like files are never sent to an AI provider.",
                 answer=None,
             )
-        task = EXPLAIN_FILE.format(path=path)
+        task = "Explain the target file using the excerpts."
+        stage_extra = f"Target file: {path}"
         cache_q = f"file:{path}"
 
         def build_ctx(token_budget: int) -> BuiltContext:
@@ -267,7 +277,8 @@ def explain(env: SearchEnv, body: ExplainRequest, *, group_depth: int) -> Explai
                 ai_error="Secret-like files are never sent to an AI provider.",
                 answer=None,
             )
-        task = EXPLAIN_SYMBOL.format(name=sym[0], kind=sym[1], path=sym[2])
+        task = "Explain the target symbol using the excerpts."
+        stage_extra = f"Target symbol: {sym[0]} ({sym[1]}) in {sym[2]}"
         cache_q = f"symbol:{sym[0]}"
         symbol_id = body.symbol_id
 

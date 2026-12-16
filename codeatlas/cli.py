@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import socket
 import sys
 from enum import StrEnum
 from pathlib import Path
@@ -160,7 +161,9 @@ def main(
 @app.command()
 def serve(
     host: Annotated[str | None, typer.Option(help="Bind address (default 127.0.0.1).")] = None,
-    port: Annotated[int | None, typer.Option(min=1, max=65535, help="Port.")] = None,
+    port: Annotated[
+        int | None, typer.Option(min=0, max=65535, help="Port, or 0 to let the OS choose.")
+    ] = None,
     i_understand_network_exposure: Annotated[
         bool,
         typer.Option(
@@ -185,21 +188,32 @@ def serve(
 
     from codeatlas.server.app import create_app
 
-    bind_port = port or cfg.port
+    bind_port = cfg.port if port is None else port
     token = secrets.token_urlsafe(32)
     extra = () if bind in LOOPBACK_HOSTS else (bind,)
     application = create_app(cfg, session_token=token, extra_allowed_hosts=extra)
     url_host = "127.0.0.1" if bind in ("0.0.0.0", "::") else bind  # noqa: S104
     if ":" in url_host:
         url_host = f"[{url_host}]"
-    url = f"http://{url_host}:{bind_port}/?token={token}"
-    typer.echo(f"CodeAtlas {__version__} is running. Open:\n\n  {url}\n", err=True)
-    if not no_browser and os.environ.get("CODEATLAS_NO_BROWSER") != "1":
-        import threading
-        import webbrowser
 
-        threading.Timer(0.8, webbrowser.open, args=(url,)).start()
-    uvicorn.run(application, host=bind, port=bind_port, log_level="warning")
+    def announce(actual_port: int) -> None:
+        url = f"http://{url_host}:{actual_port}/?token={token}"
+        typer.echo(f"CodeAtlas {__version__} is running. Open:\n\n  {url}\n", err=True)
+        if not no_browser and os.environ.get("CODEATLAS_NO_BROWSER") != "1":
+            import threading
+            import webbrowser
+
+            threading.Timer(0.8, webbrowser.open, args=(url,)).start()
+
+    if bind_port == 0:
+        family = socket.AF_INET6 if ":" in bind else socket.AF_INET
+        with socket.create_server((bind, 0), family=family) as listener:
+            actual = listener.getsockname()[1]
+            announce(actual)
+            uvicorn.Server(uvicorn.Config(application, log_level="warning")).run(sockets=[listener])
+    else:
+        announce(bind_port)
+        uvicorn.run(application, host=bind, port=bind_port, log_level="warning")
 
 
 @app.command("import")

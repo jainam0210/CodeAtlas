@@ -44,6 +44,7 @@ export const lastRun: Schema<'IndexRunSummary'> = {
   files_renamed: 0,
   duration_ms: 2870,
   peak_rss_mb: 182.4,
+  peak_process_tree_rss_mb: 204.1,
   error: null,
 }
 
@@ -58,7 +59,7 @@ export function consentStatus(
   if (!active) detail = 'No AI provider is selected. Choose one in Settings.'
   else if (needsReconsent) detail = `Consent was given for another provider. Grant consent for ${active} first.`
   else if (!granted) detail = `AI consent has not been granted for this repository and ${active}.`
-  return { active_provider: active, granted, needs_reconsent: needsReconsent, detail, grants }
+  return { active_provider: active, granted, needs_reconsent: needsReconsent, detail, grants, embedding_model_grant: null }
 }
 
 export const repoDetail: Schema<'RepoDetail'> = {
@@ -90,6 +91,7 @@ export const repoDetail: Schema<'RepoDetail'> = {
   capabilities: {
     git: true,
     git_reason: null,
+    git_last_commit: COMMIT,
     semantic_search: true,
     semantic_reason: null,
   },
@@ -105,6 +107,7 @@ export const localRepoDetail: Schema<'RepoDetail'> = {
   stats: null,
   capabilities: {
     git: false,
+    git_last_commit: null,
     git_reason: 'This directory is not a git repository, so history features are hidden.',
     semantic_search: false,
     semantic_reason: 'No index yet.',
@@ -130,10 +133,10 @@ const PHASES: Schema<'JobPhase'>[] = [
   'clone',
   'discover',
   'parse',
+  'git',
   'resolve',
   'analyze',
   'chunk',
-  'git',
   'embed',
 ]
 
@@ -156,6 +159,7 @@ export function makeJob(id: number, repoId: string, overrides: Partial<Schema<'J
     files_renamed: 0,
     duration_ms: null,
     peak_rss_mb: null,
+    peak_process_tree_rss_mb: null,
     error: null,
     ...overrides,
   }
@@ -174,6 +178,7 @@ export const finishedJob = makeJob(7, REPO_ID, {
   files_modified: 2,
   duration_ms: 2870,
   peak_rss_mb: 182.4,
+  peak_process_tree_rss_mb: 204.1,
 })
 
 /** A complete event sequence for one full index job (streamed with delays by MSW). */

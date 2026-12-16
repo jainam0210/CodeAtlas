@@ -55,6 +55,7 @@ class RepoRow:
     ai_consent_at: str | None = None
     #: Providers this repository may be sent to. This, not ``ai_consent``, is the gate.
     consents: dict[str, Consent] = field(default_factory=dict)
+    embedding_consent_model: str | None = None
 
 
 @dataclass(slots=True)
@@ -76,6 +77,7 @@ class RunRow:
     duration_ms: int | None
     peak_rss_mb: float | None
     error: str | None
+    peak_process_tree_rss_mb: float | None = None
 
 
 _REPO_COLS = (
@@ -91,7 +93,8 @@ _CONSENTS = (
 _RUN_COLS = (
     "id, repo_id, kind, started_at, finished_at, status, phase, progress_json, errors_json, "
     '"commit", '
-    "files_added, files_modified, files_deleted, files_renamed, duration_ms, peak_rss_mb, error"
+    "files_added, files_modified, files_deleted, files_renamed, duration_ms, peak_rss_mb, "
+    "error, peak_process_tree_rss_mb"
 )
 
 
@@ -154,7 +157,7 @@ def create_repo(
 
 def get_repo(conn: sqlite3.Connection, repo_id: str) -> RepoRow | None:
     row = conn.execute(
-        f"SELECT {_REPO_COLS}, {_CONSENTS} FROM repos WHERE id = ?",  # noqa: S608
+        f"SELECT {_REPO_COLS}, {_CONSENTS}, embedding_consent_model FROM repos WHERE id = ?",  # noqa: S608
         (repo_id,),
     ).fetchone()
     return _repo(row) if row else None
@@ -164,7 +167,8 @@ def list_repos(conn: sqlite3.Connection) -> list[RepoRow]:
     return [
         _repo(r)
         for r in conn.execute(
-            f"SELECT {_REPO_COLS}, {_CONSENTS} FROM repos ORDER BY created_at, id"  # noqa: S608
+            f"SELECT {_REPO_COLS}, {_CONSENTS}, embedding_consent_model "  # noqa: S608
+            "FROM repos ORDER BY created_at, id"
         )
     ]
 
@@ -293,6 +297,7 @@ _RUN_UPDATABLE = frozenset(
         "files_renamed",
         "duration_ms",
         "peak_rss_mb",
+        "peak_process_tree_rss_mb",
         "error",
     }
 )
@@ -525,7 +530,7 @@ def ai_usage_rows(
     return list(
         conn.execute(
             "SELECT u.repo_id, r.name AS repo_name, u.provider, u.model, u.input_tokens, "  # noqa: S608
-            "u.output_tokens, u.latency_ms, u.cached, u.status, "
+            "u.output_tokens, u.latency_ms, u.cached, u.status, u.purpose, "
             "substr(u.created_at, 1, 10) AS day "
             f"FROM ai_usage u LEFT JOIN repos r ON r.id = u.repo_id {where} "
             "ORDER BY u.created_at",
@@ -558,6 +563,8 @@ def set_consent(
                 "DELETE FROM repo_consents WHERE repo_id = ? AND provider = COALESCE(?, provider)",
                 (repo_id, provider),
             )
+        if not granted and provider is None:
+            conn.execute("UPDATE repos SET embedding_consent_model = NULL WHERE id = ?", (repo_id,))
         latest = conn.execute(
             "SELECT provider, model FROM repo_consents WHERE repo_id = ? "
             "ORDER BY granted_at DESC LIMIT 1",

@@ -145,7 +145,11 @@ def test_ai_content_only_from_cache(
         final = json.loads(ask.text.strip().split("\n\n")[-1].split("data: ", 1)[1])
         client.post(
             f"/api/repos/{repo}/saved-answers",
-            json={"question": "How are orders priced?", "answer": final["answer"]},
+            json={
+                "question": "How are orders priced?",
+                "answer": final["answer"],
+                "save_proof": final["save_proof"],
+            },
         )
         saved = export(client, repo, "saved_answers", "md").text
         assert "## How are orders priced?" in saved
@@ -153,3 +157,78 @@ def test_ai_content_only_from_cache(
     finally:
         client.post(f"/api/repos/{repo}/consent", json={"granted": False})
         client.put("/api/settings", json={"ai": {"provider": "groq"}})
+
+
+def test_markdown_export_keeps_inline_values_and_multiline_blocks_inert() -> None:
+    from markdown_it import MarkdownIt
+
+    from codeatlas.export.markdown import fenced_text
+
+    value = "line one\n\n![example](https://example.invalid/picture.png) | edge\n~~~\nlast"
+    table = f"| Value |\n| --- |\n| {code(value)} |\n"
+    rendered = (
+        MarkdownIt("commonmark")
+        .enable("table")
+        .render(table + "\n" + "\n".join(fenced_text(value)))
+    )
+    assert "<img" not in rendered
+    assert "<td><code>" in rendered
+    assert '<pre><code class="language-text">' in rendered
+    assert "last" in rendered
+
+
+def test_insufficient_interpretation_status_and_learning_evidence_match_api(
+    env: tuple[TestClient, FastAPI, str],
+    mock_provider: MockProvider,
+) -> None:
+    client, _, repo = env
+    client.put(
+        "/api/settings",
+        json={
+            "ai": {
+                "provider": "mock",
+                "models": {"mock": {"answer": "mock-insufficient-export", "fast": "mock-fast"}},
+            }
+        },
+    )
+    client.post(f"/api/repos/{repo}/consent", json={"granted": True, "provider": "mock"})
+    try:
+        mock_provider.script(
+            json.dumps(
+                {
+                    "answer_markdown": "The available source is limited.",
+                    "insufficient_evidence": True,
+                    "patterns": [
+                        {
+                            "title": "Unknown pattern",
+                            "text": "Possible",
+                            "confidence": "possible",
+                            "citations": ["C999"],
+                        }
+                    ],
+                }
+            )
+        )
+        api = client.get(f"/api/repos/{repo}/overview", params={"ai": "true"}).json()
+        payload = export(client, repo, "overview", "json").json()["payload"]
+        assert api["ai_status"] == payload["ai_status"] == "insufficient_evidence"
+        assert api["ai"]["patterns"] == payload["ai"]["patterns"]
+        assert payload["ai"]["patterns"][0]["supported"] is False
+        assert "Unknown pattern** (unsupported)" in export(client, repo, "overview", "md").text
+        learn_api = client.get(f"/api/repos/{repo}/learning").json()
+        learn_md = export(client, repo, "learning", "md").text
+        evidence = next(
+            q["evidence"][0] for s in learn_api["stages"] for q in s["quizzes"] if q["evidence"]
+        )
+        assert cite(Citation.model_validate(evidence)) in learn_md
+    finally:
+        client.post(f"/api/repos/{repo}/consent", json={"granted": False})
+        client.put(
+            "/api/settings",
+            json={
+                "ai": {
+                    "provider": "groq",
+                    "models": {"mock": {"answer": "mock-answer", "fast": "mock-fast"}},
+                }
+            },
+        )

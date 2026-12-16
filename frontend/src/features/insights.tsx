@@ -93,6 +93,8 @@ export function GitInsights({ repo, open }: { repo: RepoDetail; open: OpenSource
   const cochange = useQuery({ queryKey: ['data', id, 'cochange', path], enabled, queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/git/cochange', { params: { path: repoParams(id), query: { path: path || undefined } }, signal })) })
   const choose = (file: string) => { setPath(file); setPage(1) }
   return <Pane><PageTitle title="Git insights" detail="Explore change activity, hotspots, and files that change together." />
+    {enabled && repo.capabilities.git_last_commit && <p className="muted">History through <code>{repo.capabilities.git_last_commit.slice(0, 12)}</code></p>}
+    {enabled && repo.capabilities.git_reason && <Notice>{repo.capabilities.git_reason}</Notice>}
     {!enabled ? <Notice>{repo.capabilities.git ? 'Index this repository to view its Git history.' : repo.capabilities.git_reason ?? 'Git history is unavailable for this repository.'}</Notice> : <>
       <Section title="Weekly churn" action={<label className="inline-field">Window <select value={weeks} onChange={(event) => setWeeks(Number(event.target.value))}><option value={12}>12 weeks</option><option value={20}>20 weeks</option><option value={52}>52 weeks</option></select></label>}>
         <QueryState query={activity}>{activity.data && <ActivityChart weeks={activity.data.weeks} />}</QueryState>

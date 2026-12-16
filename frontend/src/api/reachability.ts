@@ -21,11 +21,30 @@ function setUnreachable(value: boolean) {
   listeners.forEach((listener) => listener())
 }
 
+const sessionKey = 'codeatlas-session'
+
+export function captureSessionProof() {
+  const proof = new URLSearchParams(location.hash.slice(1)).get(sessionKey)
+  if (proof && /^[a-f0-9]{64}$/.test(proof)) {
+    sessionStorage.setItem(sessionKey, proof)
+    history.replaceState(history.state, '', location.pathname + location.search)
+  }
+}
+
 export async function fetchApi(input: RequestInfo | URL, init?: RequestInit) {
   const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
   let response: Response
   try {
-    response = await globalThis.fetch(input, init)
+    const url = new URL(input instanceof Request ? input.url : input, globalThis.location?.href)
+    const proof = url.origin === globalThis.location?.origin && url.pathname.startsWith('/api/')
+      ? globalThis.sessionStorage?.getItem(sessionKey) : null
+    if (proof) {
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+      headers.set('X-CodeAtlas-Origin-Proof', proof)
+      response = await globalThis.fetch(input, { ...init, headers, redirect: 'error' })
+    } else {
+      response = await globalThis.fetch(input, init)
+    }
   } catch (cause) {
     if (signal?.aborted || (cause instanceof Error && cause.name === 'AbortError')) throw cause
     setUnreachable(true)

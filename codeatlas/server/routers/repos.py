@@ -45,7 +45,7 @@ from codeatlas.server.services import (
     services,
 )
 from codeatlas.store import app_store
-from codeatlas.store.index_store import open_index
+from codeatlas.store.index_store import get_meta, open_index
 
 SSE_POLL_S = 0.25
 
@@ -115,7 +115,7 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
         settings = app_store.get_settings(conn, services(request).config)
     stats = repo.stats or {}
     has_stats = "files" in stats
-    semantic = _semantic(request, repo)
+    semantic, git_last_commit = _index_capabilities(request, repo)
     git_ok = bool(stats.get("git"))
     summary = repo_summary(repo)
     return RepoDetail(
@@ -133,6 +133,7 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
             # With git available: why the stored history is out of date.
             git_reason=stats.get("git_reason")
             or (None if git_ok else "The repository has not been indexed yet."),
+            git_last_commit=git_last_commit if git_ok else None,
             semantic_search=semantic.available,
             semantic_reason=semantic.reason,
         ),
@@ -141,13 +142,15 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
     )
 
 
-def _semantic(request: Request, repo: app_store.RepoRow) -> SemanticStatus:
+def _index_capabilities(
+    request: Request, repo: app_store.RepoRow
+) -> tuple[SemanticStatus, str | None]:
     db = services(request).config.index_db(repo.id)
     if not db.exists():
-        return SemanticStatus(False, None, "The repository has not been indexed yet.")
+        return SemanticStatus(False, None, "The repository has not been indexed yet."), None
     conn = open_index(db, read_only=True)
     try:
-        return semantic_status(conn)
+        return semantic_status(conn), get_meta(conn, "git_last_commit") or None
     finally:
         conn.close()
 
@@ -167,6 +170,7 @@ def _run_summary(run: app_store.RunRow) -> IndexRunSummary:
         files_renamed=job.files_renamed,
         duration_ms=job.duration_ms,
         peak_rss_mb=job.peak_rss_mb,
+        peak_process_tree_rss_mb=job.peak_process_tree_rss_mb,
         error=job.error,
     )
 

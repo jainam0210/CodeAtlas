@@ -54,9 +54,7 @@ def setup(
         branch=None,
     )
     repo = app_store.set_consent(app, "demo-00000000", granted=True, provider="mock", model=None)
-    settings = app_store.merge_settings(
-        app_store.get_settings(app, config), {"ai": {"provider": "mock", "max_retries": 3}}
-    )
+    settings = app_store.put_settings(app, config, {"ai": {"provider": "mock", "max_retries": 3}})
     app.close()
     sleeps: list[float] = []
     monkeypatch.setattr(client_mod, "sleep", sleeps.append)
@@ -478,3 +476,41 @@ def test_mock_step_delay_and_usage(mock_provider: MockProvider) -> None:
     result = mock_provider.generate(MESSAGES, model="m", json_schema=None, timeout=1)
     assert result.usage.output_tokens == 2
     assert mock_provider.payloads[0].messages == MESSAGES
+
+
+def test_retry_checks_live_consent(
+    setup: tuple[AiClient, list[float], AppConfig],
+    mock_provider: MockProvider,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _, config = setup
+    mock_provider.script(RateLimitedError("retry", retry_after=0), GOOD)
+
+    def revoke(_: float) -> None:
+        with app_store.open_app(config.app_db) as conn:
+            app_store.set_consent(conn, client.repo.id, granted=False, provider="mock", model=None)
+
+    monkeypatch.setattr(client_mod, "sleep", revoke)
+    with pytest.raises(NoConsentError):
+        client.generate_json(MESSAGES, AnswerOut)
+    assert len(mock_provider.payloads) == 1
+
+
+def test_repair_fits_the_serialized_input_budget(
+    setup: tuple[AiClient, list[float], AppConfig],
+    mock_provider: MockProvider,
+) -> None:
+    from dataclasses import replace
+
+    from codeatlas.ai.budget import request_tokens
+
+    client, _, _ = setup
+    schema = AnswerOut.model_json_schema()
+    budget = request_tokens(MESSAGES, "mock", schema) + 140
+    client.resolved = replace(client.resolved, token_budget=budget)
+    mock_provider.script("draft" * 800, GOOD)
+    assert client.generate_json(MESSAGES, AnswerOut).value.answer_markdown == "Fine."
+    assert len(mock_provider.payloads) == 2
+    repair = mock_provider.payloads[-1].messages
+    assert request_tokens(repair, "mock", schema) <= budget
+    assert "not valid JSON" in repair[-1].content

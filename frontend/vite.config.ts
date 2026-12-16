@@ -21,7 +21,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://127.0.0.1:8765', changeOrigin: false },
       // `make dev`: the backend exchanges /?token=… for its HttpOnly session cookie and
-      // redirects to /. Cookies are not port-specific, so the cookie then covers this server.
+      // redirects to / with the origin proof in the fragment.
       '^/\\?token=': { target: 'http://127.0.0.1:8765', changeOrigin: false },
     },
   },

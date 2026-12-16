@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from codeatlas.ai.schemas import AnswerOut, ClaimOut
+from codeatlas.ai.schemas import MAX_CITATION_LENGTH, MAX_CITATIONS, AnswerOut, ClaimOut
 from codeatlas.server.models.common import Citation, Claim, GroundedAnswer, ValidationStats
 
 NOT_ESTABLISHED = "The indexed source does not establish this."
@@ -85,11 +85,17 @@ def _identifiers(text: str) -> list[str]:
     return [m.group(1).strip() for m in _BACKTICK.finditer(text) if m.group(1).strip()]
 
 
-def _present(ident: str, chunk: ContextChunk) -> bool:
-    if ident in chunk.text:
+def _mentions(ident: str, line: str) -> bool:
+    return re.search(rf"(?<![\w$]){re.escape(ident)}(?![\w$])", line) is not None
+
+
+def _present(ident: str, chunk: ContextChunk, citation: Citation) -> bool:
+    if chunk.path == ident or chunk.path.endswith("/" + ident.removeprefix("./")):
         return True
-    # A cited path counts when it names the excerpt's file (``shop/api.py``, ``api.py``).
-    return chunk.path == ident or chunk.path.endswith("/" + ident.lstrip("./"))
+    return any(
+        _mentions(ident, chunk.lines.get(n, ""))
+        for n in range(citation.start_line, citation.end_line + 1)
+    )
 
 
 def _narrow(
@@ -106,7 +112,11 @@ def _narrow(
         start, end = max(start, lo), min(end, hi)
         if start > end:
             start, end = chunk.start_line, chunk.end_line
-    hits = [n for n in range(start, end + 1) if any(i in chunk.lines.get(n, "") for i in idents)]
+    hits = [
+        n
+        for n in range(start, end + 1)
+        if any(_mentions(i, chunk.lines.get(n, "")) for i in idents)
+    ]
     if hits:
         start, end = min(hits), max(hits)
     return start, end, clamped
@@ -118,8 +128,13 @@ def validate_claim(claim: ClaimOut, context: dict[str, ContextChunk]) -> tuple[C
     idents = _identifiers(claim.text)
     citations: list[Citation] = []
     seen: set[tuple[str, int, int]] = set()
-    for raw in claim.citations:
-        m = _CITE.match(raw or "")
+    if len(claim.citations) > MAX_CITATIONS:
+        removed.append("citation limit exceeded")
+    for raw in claim.citations[:MAX_CITATIONS]:
+        if len(raw) > MAX_CITATION_LENGTH:
+            removed.append("overlong citation")
+            continue
+        m = _CITE.match(raw)
         cid = m.group(1).upper() if m else (raw or "").strip()
         chunk = context.get(cid)
         if m is None or chunk is None:
@@ -148,7 +163,7 @@ def validate_claim(claim: ClaimOut, context: dict[str, ContextChunk]) -> tuple[C
         notes.append(
             "Removed citation ids not in the provided context: " + ", ".join(sorted(set(removed)))
         )
-    if claim.kind == "general":
+    if claim.kind == "general" and not removed:
         return (
             Claim(
                 text=claim.text,
@@ -159,13 +174,13 @@ def validate_claim(claim: ClaimOut, context: dict[str, ContextChunk]) -> tuple[C
             ),
             removed,
         )
-    if not citations:
-        validation = "unsupported" if removed else "unverified"
-        if validation == "unverified":
-            notes.append("Repository claim without citations.")
+    if removed:
+        validation = "unsupported"
+    elif not citations:
+        validation = "unverified"
+        notes.append("Repository claim without citations.")
     else:
-        cited = [context[c.id] for c in citations]
-        missing = [i for i in idents if not any(_present(i, ch) for ch in cited)]
+        missing = [i for i in idents if not any(_present(i, context[c.id], c) for c in citations)]
         if missing:
             validation = "weakly_supported"
             notes.append(
@@ -176,7 +191,7 @@ def validate_claim(claim: ClaimOut, context: dict[str, ContextChunk]) -> tuple[C
     return (
         Claim(
             text=claim.text,
-            kind="repository",
+            kind=claim.kind,
             citations=citations,
             validation=validation,  # type: ignore[arg-type]
             validation_notes=notes,
@@ -236,5 +251,7 @@ def validate_answer(
 
 def map_citation_ids(ids: Sequence[str], context: dict[str, ContextChunk]) -> list[Citation]:
     """Valid citations for a list of ids (used by quiz evidence and rubric items)."""
-    claim, _ = validate_claim(ClaimOut(text="", kind="repository", citations=list(ids)), context)
+    claim, _ = validate_claim(
+        ClaimOut.model_construct(text="", kind="repository", citations=list(ids)), context
+    )
     return claim.citations

@@ -10,8 +10,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 from fastapi.routing import APIRoute
 
 from codeatlas import __version__
@@ -21,7 +27,12 @@ from codeatlas.server.problems import PROBLEM_MEDIA_TYPE, ProblemError, install_
 from codeatlas.server.routers import ai, export, graph, learning, meta, overview, repos, search
 from codeatlas.server.routers import source as source_router
 from codeatlas.server.routers.params import SSE_OPENAPI
-from codeatlas.server.security import LOOPBACK_HOSTS, SESSION_COOKIE, HostValidationMiddleware
+from codeatlas.server.security import (
+    LOOPBACK_HOSTS,
+    HostValidationMiddleware,
+    browser_session,
+    require_session,
+)
 from codeatlas.server.services import Services
 from codeatlas.store import app_store
 
@@ -83,10 +94,11 @@ def create_app(
         generate_unique_id_function=_operation_id,
         docs_url=None,
         redoc_url=None,
-        openapi_url=f"{API_PREFIX}/openapi.json",
+        openapi_url=None,
     )
     app.state.config = cfg
     app.state.session_token = session_token
+    app.state.browser_session = browser_session(session_token)
     app.state.services = Services(cfg, jobs)
     install_problem_handlers(app)
     app.add_middleware(
@@ -94,6 +106,15 @@ def create_app(
     )
     for router in ROUTERS:
         app.include_router(router, prefix=API_PREFIX)
+
+    @app.get(
+        f"{API_PREFIX}/openapi.json",
+        include_in_schema=False,
+        dependencies=[Depends(require_session)],
+    )
+    def schema_document() -> JSONResponse:
+        return JSONResponse(app.openapi())
+
     _install_spa(app, static_dir)
 
     def openapi() -> dict[str, Any]:
@@ -141,8 +162,13 @@ def _install_spa(app: FastAPI, static_dir: Path) -> None:
                 "`codeatlas serve`, or by `make dev` when developing.",
                 status_code=401,
             )
-        response = RedirectResponse("/", status_code=303)
-        response.set_cookie(SESSION_COOKIE, expected, httponly=True, samesite="strict", path="/")
+        name, cookie, proof = request.app.state.browser_session
+        response = RedirectResponse(
+            f"/#codeatlas-session={proof}",
+            status_code=303,
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
+        response.set_cookie(name, cookie, httponly=True, samesite="strict", path="/")
         return response
 
     @app.get("/{path:path}", include_in_schema=False)

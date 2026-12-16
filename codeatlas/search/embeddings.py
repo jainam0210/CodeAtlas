@@ -29,6 +29,8 @@ from typing import Any, Protocol
 import numpy as np
 import numpy.typing as npt
 
+from codeatlas.ai.redaction import redact
+
 log = logging.getLogger(__name__)
 
 EMBEDDINGS_ENV = "CODEATLAS_EMBEDDINGS"
@@ -69,9 +71,12 @@ def embeddings_disabled() -> bool:
     return os.environ.get(EMBEDDINGS_ENV, "").strip().lower() in {"off", "0", "false", "no"}
 
 
-def document_text(path: str, qualified_name: str | None, text: str) -> str:
+def document_text(
+    path: str, qualified_name: str | None, text: str, *, external: bool = False
+) -> str:
     """What the embedder sees for a chunk: path and qualified name, then the code."""
-    return f"{path}\n{qualified_name or ''}\n{text}"[:MAX_EMBED_CHARS]
+    composed = f"{path}\n{qualified_name or ''}\n{text}"
+    return (redact(composed)[0] if external else composed)[:MAX_EMBED_CHARS]
 
 
 def normalize(matrix: Matrix) -> Matrix:
@@ -207,19 +212,22 @@ _PENDING_SQL = """
     JOIN files f ON f.id = c.file_id
     LEFT JOIN symbols s ON s.id = c.symbol_id
     WHERE f.is_secret_like = 0
+      AND (NOT ? OR c.provider_text IS NOT NULL)
       AND NOT EXISTS (
           SELECT 1 FROM embeddings e WHERE e.content_hash = c.content_hash AND e.model = ?
       )
 """
 
 
-def _pending_count(conn: sqlite3.Connection, model: str) -> int:
-    row = conn.execute(f"SELECT COUNT(DISTINCT c.content_hash) {_PENDING_SQL}", (model,)).fetchone()
+def _pending_count(conn: sqlite3.Connection, model: str, external: bool) -> int:
+    row = conn.execute(
+        f"SELECT COUNT(DISTINCT c.content_hash) {_PENDING_SQL}", (external, model)
+    ).fetchone()
     return int(row[0])
 
 
 def _pending_batches(
-    conn: sqlite3.Connection, model: str, size: int
+    conn: sqlite3.Connection, model: str, size: int, external: bool
 ) -> Iterator[list[tuple[str, str, str | None, str]]]:
     """Chunks still missing a vector, ``size`` rows at a time in chunk id order.
 
@@ -229,9 +237,11 @@ def _pending_batches(
     last_id = 0
     while True:
         rows = conn.execute(
-            f"SELECT c.id, c.content_hash, f.path, s.qualified_name, c.text {_PENDING_SQL} "
+            "SELECT c.id, c.content_hash, f.path, s.qualified_name, "
+            "CASE WHEN ? THEN COALESCE(NULLIF(c.provider_text, ''), c.text) ELSE c.text END "
+            f"{_PENDING_SQL} "
             "AND c.id > ? ORDER BY c.id LIMIT ?",
-            (model, last_id, size),
+            (external, external, model, last_id, size),
         ).fetchall()
         if not rows:
             return
@@ -254,12 +264,14 @@ def embed_missing(
     Each batch is committed on its own, so an interrupted run keeps finished work, and only
     one batch of chunk text and vectors is in memory at a time.
     """
-    total = _pending_count(conn, embedder.model_id)
+    total = _pending_count(conn, embedder.model_id, embedder.external)
     report = progress or (lambda phase, done, n: None)
     report("embed", 0, total)
     done = 0
-    for batch in _pending_batches(conn, embedder.model_id, batch_size):
-        vectors = embedder.embed_documents([document_text(p, qn, t) for _, p, qn, t in batch])
+    for batch in _pending_batches(conn, embedder.model_id, batch_size, embedder.external):
+        vectors = embedder.embed_documents(
+            [document_text(p, qn, t, external=embedder.external) for _, p, qn, t in batch]
+        )
         with conn:
             conn.executemany(
                 "INSERT OR REPLACE INTO embeddings (content_hash, model, dim, vector) "

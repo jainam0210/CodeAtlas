@@ -164,3 +164,24 @@ def test_normalise_output_rejoins_styled_wrapped_text() -> None:
         "\x1b[31m╰────────╯\x1b[0m\n"
     )
     assert normalise_output(raw) == f"machine; pass {EXPOSURE_FLAG} to confirm"
+
+
+def test_serve_hands_an_already_bound_ephemeral_socket_to_uvicorn(
+    cli: CliInvoker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import socket
+
+    seen: list[int] = []
+
+    def serve_bound_socket(_server, *, sockets) -> None:
+        (listener,) = sockets
+        address, port = listener.getsockname()
+        assert address == "127.0.0.1"
+        assert port > 0
+        assert listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN) == 1
+        seen.append(port)
+
+    monkeypatch.setattr(uvicorn.Server, "run", serve_bound_socket)
+    result = cli("serve", "--port", "0", "--no-browser")
+    assert result.exit_code == 0, result.output
+    assert f"http://127.0.0.1:{seen[0]}/?token=" in result.output

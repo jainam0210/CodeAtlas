@@ -144,6 +144,9 @@ def _totals(rows: list[Any]) -> dict[str, Any]:
         "requests": len(rows),
         "cached_requests": sum(1 for r in rows if r["cached"]),
         "failed_requests": sum(1 for r in rows if r["status"] != "ok"),
+        "unknown_embedding_input_requests": sum(
+            1 for r in rows if r["purpose"] == "embed" and r["input_tokens"] == 0
+        ),
         "input_tokens": sum(int(r["input_tokens"]) for r in rows),
         "output_tokens": sum(int(r["output_tokens"]) for r in rows),
         "avg_latency_ms": round(sum(latencies) / len(latencies), 1) if latencies else None,

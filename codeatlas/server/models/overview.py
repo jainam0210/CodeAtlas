@@ -77,6 +77,7 @@ class EntryPoint(ApiModel):
     label: str
     command: str | None = Field(description="Declared command text; never executed")
     evidence: Evidence
+    target: Evidence | None = None
 
 
 class EndpointInfo(ApiModel):
@@ -95,6 +96,7 @@ class ExternalDependency(ApiModel):
     category: str | None = Field(description="db-driver, http-client, cloud-sdk, queue, ...")
     version_spec: str | None
     importers: int = Field(description="Files with imports edges to this external")
+    declaration_scopes: list[str] | None = None
     evidence: list[Evidence]
 
 
@@ -133,6 +135,7 @@ class ExtractedOverview(ApiModel):
     build_instructions: list[BuildInstruction]
     cycles: list[CycleSummary]
     starting_points: list[StartingPoint]
+    changed_evidence_files: list[str] | None = None
 
 
 class InterpretationItem(ApiModel):
@@ -140,6 +143,7 @@ class InterpretationItem(ApiModel):
     text: str
     confidence: ConfidenceWord
     citations: list[Citation]
+    supported: bool | None = None
 
 
 class AIInterpretation(ApiModel):

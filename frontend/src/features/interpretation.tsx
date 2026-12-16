@@ -41,7 +41,7 @@ export function Interpretation({ id, kind, groupDepth, ai, open }: { id: string;
     {requested && ai.granted && response.isFetching && <Pending label="Generating interpretation…" />}
     {requested && ai.granted && response.error && <RequestError error={response.error} />}
     {result && result.ai_status !== 'ready' && <Notice error={result.ai_status !== 'insufficient_evidence'}>{result.ai_error?.trim() || statusMessages[result.ai_status]}</Notice>}
-    {items.map((item, index) => <div className="flow interpretation" key={index}><div className="actions"><strong>{item.title}</strong><span className="pill">{item.confidence}</span></div><Markdown>{item.text}</Markdown><Citations items={item.citations} open={open} /></div>)}
+    {items.map((item, index) => <div className="flow interpretation" key={index}><div className="actions"><strong>{item.title}</strong><span className="pill">{item.supported === false ? 'Unsupported' : item.confidence}</span></div><Markdown>{item.text}</Markdown><Citations items={item.citations} open={open} /></div>)}
     {!!interpretation?.not_enough_evidence.length && <Notice><strong>Insufficient evidence</strong><ul className="compact">{interpretation.not_enough_evidence.map((item) => <li key={item}>{item}</li>)}</ul></Notice>}
     {interpretation?.answer && <Answer answer={interpretation.answer} open={open} />}
   </Section>

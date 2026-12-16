@@ -170,6 +170,7 @@ export function usage(repoId: string | null): Schema<'UsageResponse'> {
     cached_requests: 5,
     failed_requests: 1,
     input_tokens: 41230,
+    unknown_embedding_input_requests: 0,
     output_tokens: 3922,
     avg_latency_ms: 1870.5,
   }
@@ -179,8 +180,8 @@ export function usage(repoId: string | null): Schema<'UsageResponse'> {
     by_repo: [{ ...totals, repo_id: repoId ?? REPO_ID, repo_name: 'taskboard' }],
     by_provider: [{ ...totals, provider: 'gemini', model: 'gemini-3.5-flash-lite' }],
     by_day: [
-      { requests: 9, cached_requests: 3, failed_requests: 1, input_tokens: 27400, output_tokens: 2511, avg_latency_ms: 1912.1, day: '2026-12-12', provider: 'gemini' },
-      { requests: 5, cached_requests: 2, failed_requests: 0, input_tokens: 13830, output_tokens: 1411, avg_latency_ms: 1795.6, day: '2026-12-13', provider: 'gemini' },
+      { requests: 9, cached_requests: 3, failed_requests: 1, input_tokens: 27400, unknown_embedding_input_requests: 0, output_tokens: 2511, avg_latency_ms: 1912.1, day: '2026-12-12', provider: 'gemini' },
+      { requests: 5, cached_requests: 2, failed_requests: 0, input_tokens: 13830, unknown_embedding_input_requests: 0, output_tokens: 1411, avg_latency_ms: 1795.6, day: '2026-12-13', provider: 'gemini' },
     ],
   }
 }

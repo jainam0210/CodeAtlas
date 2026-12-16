@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from codeatlas.ai.errors import LABELS, ContextTooLargeError
 from codeatlas.ai.providers.base import Message, inline_refs
+from codeatlas.ai.providers.groq import GroqProvider
 
 if TYPE_CHECKING:
     from codeatlas.ai.context import BuiltContext
@@ -33,6 +34,18 @@ def estimate_tokens(text: str) -> int:
     """About four characters per token. Real counts are higher for numbered code (by about
     a third, see DESIGN_DECISIONS "Context budgets"); provider budgets leave room for that."""
     return len(text) // 4 + 1
+
+
+def request_tokens(messages: Sequence[Message], provider: str, schema: dict[str, Any]) -> int:
+    """Estimate serialized input when the provider tokenizer is unavailable locally."""
+    if provider == "groq":
+        payload: object = GroqProvider.wire_messages(messages, schema)
+    else:
+        payload = {
+            "messages": [(m.role, m.content) for m in messages],
+            "schema": inline_refs(schema),
+        }
+    return len(json.dumps(payload, ensure_ascii=False).encode()) // 3 + 1
 
 
 def context_budget(settings: dict[str, Any]) -> int:
@@ -63,21 +76,19 @@ class Fitted:
     budget: int
     provider: str
     json_schema: dict[str, Any]
-    schema_in_prompt: bool
+    max_excerpts: int | None = None
     sent: int = 0
     messages: list[Message] = field(default_factory=list)
     shrinks: int = 0
 
     def __post_init__(self) -> None:
-        self._overhead = (
-            estimate_tokens(json.dumps(inline_refs(self.json_schema)))
-            if self.schema_in_prompt
-            else 0
-        )
-        self._fit(len(self.prompt.ctx.excerpts), self.budget)
+        count = len(self.prompt.ctx.excerpts)
+        if self.max_excerpts is not None:
+            count = min(count, self.max_excerpts)
+        self._fit(count, self.budget)
 
     def _cost(self, messages: Sequence[Message]) -> int:
-        return self._overhead + sum(estimate_tokens(m.content) for m in messages)
+        return request_tokens(messages, self.provider, self.json_schema)
 
     @property
     def tokens(self) -> int:

@@ -30,9 +30,17 @@ def get(conn: sqlite3.Connection, key: str) -> dict[str, Any] | None:
         return None
     try:
         value = json.loads(row[0])
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):
+        value = None
+    if not isinstance(value, dict):
+        evict(conn, key)
         return None
-    return value if isinstance(value, dict) else None
+    return value
+
+
+def evict(conn: sqlite3.Connection, key: str) -> None:
+    with conn:
+        conn.execute("DELETE FROM ai_cache WHERE key = ?", (key,))
 
 
 def entry(output: dict[str, Any], excerpts: int | None) -> dict[str, Any]:

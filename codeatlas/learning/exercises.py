@@ -73,8 +73,11 @@ def locate_symbol_exercise(graph: RepoGraph, symbol_node: str) -> Exercise | Non
     )
 
 
+MAX_EXERCISE_ANSWERS = 50
+
+
 def impact_exercise(graph: RepoGraph, file_node: str) -> Exercise | None:
-    if not importers(graph, file_node):
+    if not 0 < len(importers(graph, file_node)) <= MAX_EXERCISE_ANSWERS:
         return None
     return Exercise(
         id=f"ex:impact:{file_node.split(':', 1)[1]}",
@@ -104,7 +107,8 @@ def _shortest_call_path(graph: RepoGraph, source: str, target: str) -> list[str]
 
 def check_exercise(graph: RepoGraph, exercise_id: str, answer: list[str]) -> CheckResult | None:
     parts = exercise_id.split(":")
-    resolved = [r for a in answer if (r := resolve_answer(graph, a)) is not None]
+    resolved_items = {a: resolve_answer(graph, a) for a in answer}
+    resolved = [r for a in answer if (r := resolved_items[a]) is not None]
     if len(parts) == 4 and parts[1] == "trace" and parts[2].isdigit() and parts[3].isdigit():
         source, target = f"symbol:{parts[2]}", f"symbol:{parts[3]}"
         expected = _shortest_call_path(graph, source, target)
@@ -161,20 +165,22 @@ def check_exercise(graph: RepoGraph, exercise_id: str, answer: list[str]) -> Che
         found = importers(graph, file_node)
         expected_set = set(found)
         given = set(resolved)
-        union = expected_set | given
-        score = round(len(expected_set & given) / len(union), 4) if union else 0.0
+        if not 0 < len(expected_set) <= MAX_EXERCISE_ANSWERS:
+            return None
+        unknown = sum(r is None for r in resolved_items.values())
+        score = round(len(expected_set & given) / (len(expected_set | given) + unknown), 4)
         from codeatlas.learning.graphq import edge_citation
 
         evidence = [
             c for i, f in enumerate(sorted(found), 1) if (c := edge_citation(graph, found[f], i))
         ]
         return CheckResult(
-            correct=given == expected_set,
+            correct=given == expected_set and unknown == 0,
             score=score,
             expected=sorted(expected_set),
             explanation=(
                 f"{len(expected_set)} file(s) import `{node_label(graph, file_node)}` directly. "
-                "The score is the Jaccard overlap between your list and theirs."
+                "The score compares the two sets and counts unknown entries as mistakes."
             ),
             evidence=evidence[:10],
         )

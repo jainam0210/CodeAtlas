@@ -231,6 +231,7 @@ class UsageTotals(ApiModel):
     cached_requests: int
     failed_requests: int
     input_tokens: int
+    unknown_embedding_input_requests: int = 0
     output_tokens: int
     avg_latency_ms: float | None
 

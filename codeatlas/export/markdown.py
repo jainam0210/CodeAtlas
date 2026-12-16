@@ -36,7 +36,14 @@ def esc(text: str | None) -> str:
 
 def code(text: str | None) -> str:
     """Untrusted identifier or path as inline code (backticks inside are replaced)."""
-    return f"`{(text or '').replace('`', "'").replace('|', '\\|')}`"
+    inline = " ".join((text or "").splitlines()).replace("`", "'").replace("|", "\\|")
+    return f"`{inline}`" if inline else ""
+
+
+def fenced_text(text: str, indent: str = "") -> list[str]:
+    length = max((len(m.group()) for m in re.finditer(r"~+", text)), default=0)
+    fence = "~" * max(3, length + 1)
+    return [f"{indent}{fence}text", *(indent + line for line in text.splitlines()), indent + fence]
 
 
 def cite(c: Citation | Evidence, commit: str | None = None) -> str:
@@ -98,12 +105,12 @@ def interpretation(ai: AIInterpretation | None, status: str) -> list[str]:
         return [*out, f"_AI interpretation {reason}._", ""]
     for label, item in (("Purpose", ai.purpose), ("Architectural style", ai.architectural_style)):
         if item is not None:
-            out.append(
-                f"- **{label}** ({item.confidence}): {esc(item.text)}{cites(item.citations)}"
-            )
+            confidence = "unsupported" if item.supported is False else item.confidence
+            out.append(f"- **{label}** ({confidence}): {esc(item.text)}{cites(item.citations)}")
     for p in ai.patterns:
+        confidence = "unsupported" if p.supported is False else p.confidence
         out.append(
-            f"- **Pattern: {esc(p.title)}** ({p.confidence}): {esc(p.text)}{cites(p.citations)}"
+            f"- **Pattern: {esc(p.title)}** ({confidence}): {esc(p.text)}{cites(p.citations)}"
         )
     if ai.not_enough_evidence:
         out += [
@@ -119,6 +126,12 @@ def overview_md(p: OverviewResponse, head: list[str]) -> str:
     x = p.extracted
     c = p.commit
     out = [*head, "## Extracted from the repository", ""]
+    if x.changed_evidence_files:
+        out += [
+            "Overview evidence changed since indexing: "
+            + ", ".join(code(path) for path in x.changed_evidence_files),
+            "",
+        ]
     if x.description:
         ev = cites([x.description_evidence], c) if x.description_evidence else ""
         out += [f"> {esc(x.description)}{ev}", ""]
@@ -147,12 +160,17 @@ def overview_md(p: OverviewResponse, head: list[str]) -> str:
     out += ["", "### Important files", ""]
     out += [f"- {code(f.path)}: {esc('; '.join(f.reasons))}" for f in x.important_files]
     out += ["", "### Entry points", ""]
-    out += [
-        f"- {esc(e.kind)}: {code(e.label)}"
-        + (f" runs {code(e.command)}" if e.command else "")
-        + cites([e.evidence], c)
-        for e in x.entry_points
-    ] or ["- none detected"]
+    for e in x.entry_points:
+        out.append(f"- {esc(e.kind)}: {code(e.label)}" + cites([e.evidence], c))
+        if e.target:
+            out[-1] += " · indexed target " + cite(e.target, c)
+        if e.command:
+            if len(e.command.splitlines()) > 1:
+                out += ["", *fenced_text(e.command, "  "), ""]
+            else:
+                out[-1] += " · declared value " + code(e.command)
+    if not x.entry_points:
+        out.append("- none detected")
     if x.endpoints:
         out += ["", "### Endpoints", ""]
         out += [
@@ -167,6 +185,8 @@ def overview_md(p: OverviewResponse, head: list[str]) -> str:
         + (f", {esc(d.category)}" if d.category else "")
         + (f", {code(d.version_spec)}" if d.version_spec else "")
         + f"): imported by {d.importers} file(s)"
+        + (" · " + esc(", ".join(d.declaration_scopes)) if d.declaration_scopes else "")
+        + cites(d.evidence, c)
         for d in x.external_dependencies[:50]
     ] or ["- none"]
     out += ["", "### Tests and configuration", ""]
@@ -175,9 +195,12 @@ def overview_md(p: OverviewResponse, head: list[str]) -> str:
     if x.build_instructions:
         out += ["", "### Build and run instructions (as written; never executed)", ""]
         for b in x.build_instructions:
-            out += [f"- **{esc(b.title)}** ({b.source}){cites([b.evidence], c)}", "", "  ```text"]
-            out += [f"  {line}" for line in b.text.replace("```", "'''").splitlines()]
-            out += ["  ```", ""]
+            out += [
+                f"- **{esc(b.title)}** ({b.source}){cites([b.evidence], c)}",
+                "",
+                *fenced_text(b.text, "  "),
+                "",
+            ]
     out += ["", "### Import cycles", ""]
     out += [
         f"- {cy.size} files: " + ", ".join(code(m) for m in cy.members[:8]) for cy in x.cycles
@@ -296,10 +319,18 @@ def learning_md(
                 loc = f"{k.path}:{k.start_line}-{k.end_line}" + (f"@{p.commit}" if p.commit else "")
                 out.append(f"- {code(k.qualified_name)} ({k.kind}) {code(loc)}")
         for cp in s.call_paths:
+            if not cp.edges:
+                continue
             chain = " → ".join(
                 [code(cp.edges[0].source_label)] + [code(e.target_label) for e in cp.edges]
             )
-            out += ["", f"Call path ({cp.confidence}): {chain}"]
+            out += ["", f"Call path ({cp.confidence}): {chain}", ""]
+            for edge in cp.edges:
+                if edge.path:
+                    location = cite(Evidence(path=edge.path, line=edge.line), p.commit)
+                    out.append(
+                        f"- {code(edge.source_label)} → {code(edge.target_label)} {location}"
+                    )
         if s.prerequisites:
             out += ["", "Prerequisites (general knowledge):", ""]
             out += [f"- **{esc(c.name)}**: {esc(c.description)}" for c in s.prerequisites]
@@ -309,7 +340,7 @@ def learning_md(
         if s.quizzes:
             out += ["", "Quiz:", ""]
             for q in s.quizzes:
-                out.append(f"- {esc(q.question)}")
+                out.append(f"- {esc(q.question)}{cites(q.evidence, p.commit)}")
                 out += [f"  - {esc(o.text)}" for o in q.options]
         if s.id in walkthroughs:
             out += [

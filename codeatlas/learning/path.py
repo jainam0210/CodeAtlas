@@ -9,6 +9,7 @@ questions and lazily generated stage walkthroughs (through ``/explain``).
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -672,22 +673,27 @@ def _quiz_question(level: Level) -> str:
 
 
 def _convert_quiz(
-    out: QuizOut, ctx: BuiltContext, stages: list[StageSkeleton], level: Level
+    out: QuizOut, ctx: BuiltContext, stages: list[StageSkeleton], level: Level, generation: str
 ) -> list[AiQuiz]:
     by_path: dict[str, StageKey] = {}
     for s in stages:
         for r in s.reading:
             by_path.setdefault(r.path, s.key)
     result = []
-    for i, q in enumerate(out.questions):
+    seen: set[str] = set()
+    for q in out.questions:
         evidence = map_citation_ids(q.citations, ctx.by_id)
         valid = [c for c in q.correct if 0 <= c < len(q.options)]
         if not evidence or not valid:
             continue  # an AI question without valid evidence or answer is not shown
+        digest = hashlib.sha256((generation + q.model_dump_json()).encode()).hexdigest()
+        if digest in seen:
+            continue
+        seen.add(digest)
         result.append(
             AiQuiz(
                 question=QuizQuestion(
-                    id=f"quiz:ai:{level}:{i}",
+                    id=f"quiz:ai:{level}:{digest}",
                     origin="ai",
                     question=sanitize_markdown(q.question, ())[0],
                     options=[
@@ -716,14 +722,14 @@ def ai_quizzes(
         key = client.cache_key(TEMPLATE_VERSIONS["quiz"], _quiz_question(level), ctx.hashes)
         generated = client.generate_for(prompt, QuizOut, cache_key=key)
         client.record_success(generated)
-        return _convert_quiz(generated.value, ctx, stages, level)
+        return _convert_quiz(generated.value, ctx, stages, level, key)
 
     return run_ai_section(build, lambda qs: not qs)
 
 
 def cached_ai_quiz(env: SearchEnv, stages: list[StageSkeleton], qid: str) -> AiQuiz | None:
     parts = qid.split(":")
-    if len(parts) != 4 or parts[3] not in {str(i) for i in range(50)}:
+    if len(parts) != 4 or len(parts[3]) != 64:
         return None
     level: Level = "beginner" if parts[2] == "beginner" else "technical"
     if parts[2] != level:
@@ -748,7 +754,7 @@ def cached_ai_quiz(env: SearchEnv, stages: list[StageSkeleton], qid: str) -> AiQ
         return None
     ctx.keep_first(cache.excerpt_count(hit))
     return next(
-        (q for q in _convert_quiz(out, ctx, stages, level) if q.question.id == qid),
+        (q for q in _convert_quiz(out, ctx, stages, level, key) if q.question.id == qid),
         None,
     )
 

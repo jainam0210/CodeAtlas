@@ -472,3 +472,34 @@ These deviate from the original plan:
 ### E2E in Phase 0
 - **Decision:** Playwright runs against the frontend dev server on MSW fixtures. A project that runs against `codeatlas serve` with fixture repositories is added once the backend works (Phase 2, SPEC §21.3).
 - **Update (integration round 1):** the `real-backend` project now exists (see "End-to-end test against the real backend").
+
+## Step 8, lane B
+
+### Provider consent and evidence privacy (A01–A05, L01)
+- External Gemini embeddings require a separate grant for the configured embedding model and repository. The dialog covers bulk document indexing and semantic query transmission. Switching to local embeddings, changing the embedding model, or disabling AI immediately gates calls against stored Gemini vectors. The app database migration leaves older repositories without an embedding grant.
+- Generation, retries, repairs and embedding batches read the current grant and provider selection at dispatch. An in-flight request can finish. Gemini SDK requests use one transport attempt so CodeAtlas can check consent before its own retries.
+- The only environment-file exemption is the exact .env.example name. An additive migration reclassifies older rows. Full-file redaction runs before chunk windows and preserves line boundaries. Only altered provider text is stored alongside the local chunk. Legacy chunks require a refresh before provider use. Local keyword search retains the indexed text and respects the secret exclusion setting.
+- Questions, excerpts, graph metadata and interview facts are redacted and delimited before transmission. Secret file nodes and their relationships are omitted from provider evidence. Repair payloads also pass through redaction. Prompt revisions invalidate prior generated content.
+
+### Citation integrity, request fitting and saved answers (A06–A14)
+- A claim with a rejected citation ID is unsupported. Valid links remain available. Lexical validation uses whole identifiers in the final cited ranges. Reference count and length are bounded. Ask writes validated output to cache and discards malformed entries.
+- The budget estimates serialized inputs, including Groq's schema instruction. An exact local tokenizer is unavailable for the supported generation models. Repairs use the same budget and can omit the copied draft or reduce the excerpt list. The answer model handles generation and repair. The fast-model preference remains in the API for compatibility.
+- Search mode is captured at submission. Settings changes and pagination keep that request's mode. A new submission uses the newly selected mode.
+- Gemini embedding requests distinguish queries and documents. Gemini Embedding 2 uses code-retrieval text prefixes and separate content objects for documents. Its previous vectors are discarded because the document inputs changed. Usage displays reported tokens and counts requests whose embedding input token usage is unknown. [Gemini embedding documentation](https://ai.google.dev/gemini-api/docs/embeddings#task-types)
+- The answer view labels the model summary as unchecked and displays claim-level validation and citations. Saving an Ask answer uses a server-issued proof bound to the repository import, question and validated answer. Older or changed client submissions remain readable as unverified text with their citation lists cleared.
+
+### Retrieval and overview (G04–G10, L04–L05, lane A handoff)
+- Keyword, symbol, semantic and graph search use the same case-sensitive shell glob over the full repository-relative path. An asterisk can span path separators and a leading exclamation mark negates a character class. Keyword path terms are literal. Symbol totals include fuzzy matches on every page and the secret predicate applies before ranking or counting.
+- Symbol Ask uses only symbol retrieval. Search reports effective signals and the model used for a semantic signal. Usable partial vectors carry their coverage reason. Ask cache fingerprints include the graph evidence and excerpt locations.
+- Keyword ranking streams candidate text into scoring and builds snippets only for the visible page. Symbol signatures load after pagination. Graph lookups batch metadata and consider up to 40 in-scope neighbours per seed, with a notice when capped.
+- Overview checks the hash before reading README, Makefile or manifest evidence. It reports changed or unreadable evidence files and omits line locations derived from those reads. Entry declarations carry an indexed target when available. Reading suggestions describe static evidence and count distinct importing files. npm dependency scopes are kept with the indexed declarations. Interview answers distinguish imports from dependency declarations and omit unknown citation lines.
+- Git insights show stale-history reasons and the last covered commit. Search shows coverage warnings while semantic search is usable. The mocks put Git immediately after parse. Index runs store sampled peak process-tree resident memory when supported.
+
+### Learning and export (L02–L03, L06–L07)
+- Impact answers count unknown entries as mistakes. An impact exercise is offered only when its full answer fits the 50-entry limit. AI quiz IDs bind progress and grading to the current question, answer key and cache generation.
+- Markdown inline values stay on one line. Multi-line commands and instructions use a fence longer than any fence in the input. Learning Markdown carries quiz citations and call-edge locations. Export preserves insufficient-evidence status and labels unsupported interpretation items.
+
+### Session boundaries and tooling (F07–F08, F12–F13, R12, T01, T06)
+- Browser sign-in sets a per-instance HttpOnly cookie and delivers the second credential in a fragment. The app moves that credential to origin-scoped session storage, clears the fragment and adds the proof to same-origin API requests. Programmatic clients use the printed session token in the documented cookie. The OpenAPI document uses the same session gate.
+- Host validation checks the complete authority and requires a single Host header. Development Uvicorn runs without access logs. Source navigation converts CodeMirror positions to the API's zero-based Unicode code-point columns.
+- Playwright allocates an owned child under the configured scratch parent. Teardown verifies the directory and ownership marker before removal. Dev test stand-ins inherit already-bound sockets. Evaluation starts CodeAtlas on port zero and reads the address that the server reserved and announced.

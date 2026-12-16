@@ -335,15 +335,22 @@ def test_explain_file_and_symbol(ready: tuple[TestClient, str, MockProvider]) ->
 
 def test_saved_answers_crud(ready: tuple[TestClient, str, MockProvider]) -> None:
     client, repo, _ = ready
-    answer = ask(client, repo, "How does `apply_discount` compute the price?")[-1]["answer"]
-    created = client.post(
-        f"/api/repos/{repo}/saved-answers", json={"question": "Discount?", "answer": answer}
-    )
+    question = "How does `apply_discount` compute the price?"
+    final = ask(client, repo, question)[-1]
+    answer = final["answer"]
+    payload = {"question": question, "answer": answer, "save_proof": final["save_proof"]}
+    tampered = client.post(
+        f"/api/repos/{repo}/saved-answers", json={**payload, "question": "Different question"}
+    ).json()
+    assert tampered["answer"]["citations"] == []
+    assert tampered["answer"]["validation"]["unverified"] > 0
+    assert client.delete(f"/api/repos/{repo}/saved-answers/{tampered['id']}").status_code == 204
+    created = client.post(f"/api/repos/{repo}/saved-answers", json=payload)
     assert created.status_code == 201
     saved = created.json()
     listed = client.get(f"/api/repos/{repo}/saved-answers").json()["items"]
     assert [s["id"] for s in listed] == [saved["id"]]
-    assert listed[0]["answer"]["answer_markdown"] == answer["answer_markdown"]
+    assert listed[0]["answer"] == answer
     assert client.delete(f"/api/repos/{repo}/saved-answers/{saved['id']}").status_code == 204
     assert client.delete(f"/api/repos/{repo}/saved-answers/{saved['id']}").status_code == 404
     assert client.get(f"/api/repos/{repo}/saved-answers").json()["items"] == []

@@ -7,6 +7,7 @@ input are inert.
 
 from __future__ import annotations
 
+import fnmatch
 import re
 import sqlite3
 from collections.abc import Sequence
@@ -67,7 +68,10 @@ class KeywordHit:
 
 
 def sql_filters(
-    langs: Sequence[str] | None, path_glob: str | None, exclude_secrets: bool
+    conn: sqlite3.Connection,
+    langs: Sequence[str] | None,
+    path_glob: str | None,
+    exclude_secrets: bool,
 ) -> tuple[str, list[object]]:
     clauses: list[str] = []
     args: list[object] = []
@@ -75,7 +79,8 @@ def sql_filters(
         clauses.append(f"f.language IN ({','.join('?' * len(langs))})")
         args.extend(langs)
     if path_glob:
-        clauses.append("f.path GLOB ?")
+        conn.create_function("codeatlas_glob", 2, fnmatch.fnmatchcase, deterministic=True)
+        clauses.append("codeatlas_glob(f.path, ?)")
         args.append(path_glob)
     if exclude_secrets:
         clauses.append("f.is_secret_like = 0")
@@ -108,22 +113,23 @@ def keyword_search(
     exclude_secrets: bool = False,
     page: int = 1,
     page_size: int = 20,
+    snippets: bool = True,
 ) -> tuple[list[KeywordHit], int]:
     """Chunks ranked by bm25 (all words must match, else any word) after an exact-word tier,
     preceded by files whose path contains every query word. Returns ``(page items, total)``."""
     words = query_terms(q)
     if not words:
         return [], 0
-    where, args = sql_filters(langs, path_glob, exclude_secrets)
+    where, args = sql_filters(conn, langs, path_glob, exclude_secrets)
 
     path_words = [m.group(0).lower() for m in _WORD.finditer(q)]
     files: list[KeywordHit] = []
     if path_words:
-        like = " AND ".join("LOWER(f.path) LIKE ?" for _ in path_words)
+        like = " AND ".join("instr(LOWER(f.path), ?) > 0" for _ in path_words)
         rows = conn.execute(
             f"SELECT f.path, f.language FROM files f WHERE {like}{where} "  # noqa: S608
             "ORDER BY LENGTH(f.path), f.path LIMIT 20",
-            [*(f"%{w}%" for w in path_words), *args],
+            [*path_words, *args],
         ).fetchall()
         for i, (path, language) in enumerate(rows, 1):
             files.append(
@@ -131,29 +137,47 @@ def keyword_search(
             )
 
     weights = ", ".join(str(w) for w in BM25_WEIGHTS)
-    rows = []
-    for conjunction in (True, False):
-        rows = conn.execute(
-            f"SELECT c.id, f.path, f.language, c.start_line, c.end_line, c.text, c.symbol_id, "  # noqa: S608
-            f"bm25(chunks_fts, {weights}) AS score "
-            "FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid "
-            "JOIN files f ON f.id = c.file_id "
-            f"WHERE chunks_fts MATCH ?{where} ORDER BY score, f.path, c.start_line LIMIT ?",
-            [_fts_query(words, conjunction=conjunction), *args, KEYWORD_CANDIDATES],
-        ).fetchall()
-        if rows or len(words) == 1:
-            break
-    # Re-rank the candidates: chunks containing more of the query words as whole identifiers
-    # (``apply_discount`` itself, not ``apply_discount_rules``) come first; bm25 orders ties.
+    # Keep only scores and metadata in SQLite's ranking sort and in the Python list.
     exact = [
         re.compile(rf"(?<![A-Za-z0-9_$]){re.escape(w)}(?![A-Za-z0-9_$])", re.IGNORECASE)
         for w in dict.fromkeys(path_words)
     ]
-    rows.sort(key=lambda r: (-sum(1 for rx in exact if rx.search(r[5])), r[7], r[1], r[3]))
-    chunks: list[KeywordHit] = []
-    for i, (cid, path, language, start, end, text, sym_id, score) in enumerate(rows, 1):
-        snippet, snippet_start, highlights = make_snippet(text, start, words)
-        chunks.append(
+    ranked: list[tuple[int, float, str, int, int, str | None, int, int | None]] = []
+    for conjunction in (True, False):
+        candidates = conn.execute(
+            "WITH ranked AS MATERIALIZED ("  # noqa: S608
+            "SELECT c.id, f.path, f.language, c.start_line, c.end_line, c.symbol_id, "
+            f"bm25(chunks_fts, {weights}) AS score "
+            "FROM chunks_fts JOIN chunks c ON c.id = chunks_fts.rowid "
+            "JOIN files f ON f.id = c.file_id "
+            f"WHERE chunks_fts MATCH ?{where} ORDER BY score, f.path, c.start_line, c.id LIMIT ?) "
+            "SELECT ranked.*, c.text FROM ranked JOIN chunks c ON c.id = ranked.id",
+            [_fts_query(words, conjunction=conjunction), *args, KEYWORD_CANDIDATES],
+        )
+        for cid, path, language, start, end, sid, score, body in candidates:
+            matching = sum(1 for rx in exact if rx.search(body))
+            ranked.append((-matching, score, path, start, cid, language, end, sid))
+        if ranked or len(words) == 1:
+            break
+    ranked.sort()
+    for f in files:
+        f.score = 1.0 - ranked[0][1] if ranked else 1.0
+    total = len(files) + len(ranked)
+    offset = (page - 1) * page_size
+    selected = files[offset : offset + page_size]
+    first = max(0, offset - len(files))
+    wanted = ranked[first : first + page_size - len(selected)]
+    bodies: dict[int, str] = {}
+    if snippets and wanted:
+        ids = [r[4] for r in wanted]
+        marks = ",".join("?" * len(ids))
+        bodies = dict(conn.execute(f"SELECT id, text FROM chunks WHERE id IN ({marks})", ids))  # noqa: S608
+    for rank, (_, score, path, start, cid, language, end, sid) in enumerate(wanted, first + 1):
+        body = bodies.get(cid)
+        snippet, snippet_start, highlights = (
+            make_snippet(body, start, words) if body is not None else (None, None, [])
+        )
+        selected.append(
             KeywordHit(
                 "chunk",
                 path,
@@ -163,19 +187,14 @@ def keyword_search(
                 snippet,
                 snippet_start,
                 highlights,
-                sym_id,
+                sid,
                 float(score),
-                i,
+                rank,
                 -float(score),
                 cid,
             )
         )
-    for f in files:  # a path match ranks with the best chunk
-        f.score = chunks[0].score + 1.0 if chunks else 1.0
-    merged = files + chunks
-    total = len(merged)
-    start = (page - 1) * page_size
-    return merged[start : start + page_size], total
+    return selected, total
 
 
 # -- symbols ---------------------------------------------------------------------------------
@@ -215,9 +234,11 @@ def symbol_search(
     langs: Sequence[str] | None = None,
     path_glob: str | None = None,
     exported: bool | None = None,
+    exclude_secrets: bool = False,
     pagerank: dict[int, float] | None = None,
     page: int = 1,
     page_size: int = 50,
+    signatures: bool = True,
 ) -> tuple[list[SymbolHit], int]:
     """exact > prefix > substring (trigram) > fuzzy (subsequence); exported and
     high-PageRank symbols are boosted within a tier."""
@@ -226,19 +247,16 @@ def symbol_search(
     if kinds:
         clauses.append(f"s.kind IN ({','.join('?' * len(kinds))})")
         args.extend(kinds)
-    if langs:
-        clauses.append(f"f.language IN ({','.join('?' * len(langs))})")
-        args.extend(langs)
-    if path_glob:
-        clauses.append("f.path GLOB ?")
-        args.append(path_glob)
     if exported is not None:
         clauses.append("s.exported = ?")
         args.append(int(exported))
     where = (" AND " + " AND ".join(clauses)) if clauses else ""
+    scope, scope_args = sql_filters(conn, langs, path_glob, exclude_secrets)
+    where += scope
+    args.extend(scope_args)
     base = (
         "SELECT s.id, s.name, s.qualified_name, s.kind, f.path, s.start_line, s.end_line, "
-        "s.signature, s.exported, f.language FROM symbols s JOIN files f ON f.id = s.file_id "
+        "NULL, s.exported, f.language FROM symbols s JOIN files f ON f.id = s.file_id "
         "WHERE 1=1"
     )
     pr = pagerank or {}
@@ -265,18 +283,38 @@ def symbol_search(
             row[9],
         )
 
+    def with_signatures(hits: list[SymbolHit]) -> list[SymbolHit]:
+        if signatures and hits:
+            ids = [h.id for h in hits]
+            marks = ",".join("?" * len(ids))
+            values = dict(
+                conn.execute(
+                    f"SELECT id, signature FROM symbols WHERE id IN ({marks})",  # noqa: S608
+                    ids,
+                )
+            )
+            for h in hits:
+                h.signature = values.get(h.id)
+        return hits
+
+    start = (page - 1) * page_size
     if not q or not q.strip():
-        rows = conn.execute(f"{base}{where} ORDER BY s.qualified_name, s.id", args).fetchall()
-        hits = [hit(r, None) for r in rows]
-        start = (page - 1) * page_size
-        return hits[start : start + page_size], len(hits)
+        total = conn.execute(
+            "SELECT COUNT(*) FROM symbols s JOIN files f ON f.id = s.file_id WHERE 1=1" + where,  # noqa: S608
+            args,
+        ).fetchone()[0]
+        rows = conn.execute(
+            f"{base}{where} ORDER BY s.qualified_name, s.id LIMIT ? OFFSET ?",
+            [*args, page_size, start],
+        )
+        return with_signatures([hit(r, None) for r in rows]), total
 
     needle = q.strip()
     lowered = needle.lower()
     found: dict[int, SymbolHit] = {}
 
     def add(sql: str, params: list[object], match: str, penalty: float = 0.0) -> None:
-        for r in conn.execute(sql, params).fetchall():
+        for r in conn.execute(sql, params):
             if r[0] not in found:
                 found[r[0]] = h = hit(r, match)
                 h.score -= penalty
@@ -299,10 +337,9 @@ def symbol_search(
         add(fts, [f"qualified_name: {quoted}", *args], "substring", QN_ONLY_PENALTY)
     else:
         add(like_name, [f"%{escaped}%", *args], "substring")
-    if len(found) < page * page_size and len(lowered) >= 2:
-        for r in conn.execute(f"{base}{where}", args).fetchall():
+    if len(lowered) >= 2:
+        for r in conn.execute(f"{base}{where}", args):
             if r[0] not in found and _subsequence(lowered, str(r[1]).lower()):
                 found[r[0]] = hit(r, "fuzzy")
     hits = sorted(found.values(), key=lambda h: (-h.score, len(h.name), h.qualified_name, h.id))
-    start = (page - 1) * page_size
-    return hits[start : start + page_size], len(hits)
+    return with_signatures(hits[start : start + page_size]), len(hits)

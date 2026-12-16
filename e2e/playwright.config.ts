@@ -41,7 +41,7 @@ export default defineConfig({
     },
     {
       // Keep Playwright's build alongside its temporary registry and import fixtures.
-      command: `pnpm --dir ../frontend build --outDir "$CODEATLAS_E2E_STATIC" && cd .. && uv run uvicorn --app-dir e2e/support --factory serve:app --host 127.0.0.1 --port ${REAL_PORT}`,
+      command: `pnpm --dir ../frontend build --outDir "$CODEATLAS_E2E_STATIC" && cd .. && uv run uvicorn --app-dir e2e/support --factory serve:app --host 127.0.0.1 --port ${REAL_PORT} --no-access-log`,
       url: `${REAL_URL}/api/languages`,
       // Any HTTP answer means the server is up; /api answers 401 without the session cookie.
       reuseExistingServer: false,

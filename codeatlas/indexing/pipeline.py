@@ -82,7 +82,7 @@ PHASES = ("discover", "parse", "git", "resolve", "analyze", "chunk", "embed")
 #: Raised when stored data of older versions cannot be brought up to date incrementally; the
 #: next refresh is then a full one. "2": indexes written before the single transaction may
 #: have lost symbols in an interrupted refresh (REVIEW.md I01).
-INDEX_FORMAT = "2"
+INDEX_FORMAT = "3"
 CONTEXT_LANGUAGES = frozenset({"go", "rust"})
 NOT_REQUESTED = "Embedding was not requested."
 EMBEDDING_PENDING = (
@@ -823,7 +823,7 @@ class Indexer:
                 )
                 cur = self.conn.execute(
                     "INSERT INTO chunks (file_id, symbol_id, start_line, end_line, "
-                    "content_hash, text) VALUES (?, ?, ?, ?, ?, ?)",
+                    "content_hash, text, provider_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         row.id,
                         sym_id,
@@ -831,6 +831,7 @@ class Indexer:
                         chunk.end_line,
                         chunk.content_hash,
                         chunk.text,
+                        chunk.provider_text,
                     ),
                 )
                 self.conn.execute(

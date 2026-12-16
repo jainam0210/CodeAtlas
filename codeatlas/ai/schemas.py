@@ -3,9 +3,13 @@ is invalid output (one repair retry, then a structured error)."""
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+MAX_CITATION_LENGTH = 64
+MAX_CITATIONS = 32
+type CitationId = Annotated[str, Field(max_length=MAX_CITATION_LENGTH)]
 
 
 def _tag(name: str) -> dict[str, Any]:
@@ -16,7 +20,7 @@ def _tag(name: str) -> dict[str, Any]:
 class ClaimOut(BaseModel):
     text: str
     kind: Literal["repository", "general"]
-    citations: list[str] = Field(default_factory=list)
+    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
 
 
 class AnswerOut(BaseModel):
@@ -33,7 +37,7 @@ class InterpretationItemOut(BaseModel):
     title: str
     text: str
     confidence: Literal["likely", "possible"]
-    citations: list[str] = Field(default_factory=list)
+    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
 
 
 class InterpretationOut(AnswerOut):
@@ -50,7 +54,7 @@ class QuizQuestionOut(BaseModel):
     options: list[str] = Field(min_length=2, max_length=6)
     correct: list[int] = Field(min_length=1)
     explanation: str
-    citations: list[str] = Field(default_factory=list)
+    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
 
 
 class QuizOut(BaseModel):
@@ -74,7 +78,7 @@ class RubricOut(BaseModel):
     criterion: str
     met: Literal["yes", "partly", "no"]
     comment: str
-    citations: list[str] = Field(default_factory=list)
+    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
 
 
 class GradeOut(BaseModel):

@@ -82,7 +82,7 @@ describe('provider settings', () => {
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Active provider' }), 'groq')
     expect(screen.getByText(/Built-in model list, not checked against the provider\./)).toHaveTextContent(error)
     expect(within(screen.getByRole('combobox', { name: 'Answer model' })).getByRole('option', { name: /gpt-oss-20b/ })).toHaveTextContent('Not offered for this key')
-    expect(screen.getByText(/sends at most 5,000 input tokens to openai\/gpt-oss-120b/)).toBeVisible()
+    expect(screen.getByText(/estimated input budget for openai\/gpt-oss-120b is 5,000 tokens/)).toBeVisible()
     const limit = screen.getByRole('spinbutton', { name: 'Context limit (tokens)' })
     expect(limit).toHaveValue(5000)
     await user.clear(limit)

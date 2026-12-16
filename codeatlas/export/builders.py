@@ -73,14 +73,17 @@ def _payload(kind: str, env: SearchEnv, graph: RepoGraph, group_depth: int) -> A
             repo_id=env.repo.id,
             commit=graph.commit,
             extracted=extracted,
-            ai_status="ready" if ai else "not_requested",
+            ai_status=("insufficient_evidence" if ai.answer.insufficient_evidence else "ready")
+            if ai
+            else "not_requested",
             ai=ai,
         )
     if kind == "architecture":
         arch = architecture(graph, repo_id=env.repo.id, group_depth=group_depth)
         ai = cached_interpretation(env, "architecture", arch)
         if ai is not None:
-            arch.ai, arch.ai_status = ai, "ready"
+            arch.ai = ai
+            arch.ai_status = "insufficient_evidence" if ai.answer.insufficient_evidence else "ready"
         return arch
     if kind == "dependencies":
         total = sum(1 for n in graph.nodes.values() if n.kind in ("file", "external"))
@@ -129,7 +132,13 @@ def _payload(kind: str, env: SearchEnv, graph: RepoGraph, group_depth: int) -> A
             category=None,
             questions=[b.question for b in built],
             weak_areas=iv.weak_areas(built, rated),
-            ai_status="ready" if answers else "not_requested",
+            ai_status=(
+                "insufficient_evidence"
+                if all(a.insufficient_evidence for a in answers.values())
+                else "ready"
+            )
+            if answers
+            else "not_requested",
         )
     if kind == "saved_answers":
         return saved_answers(env.conn)

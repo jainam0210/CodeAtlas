@@ -5,12 +5,15 @@ README and Makefile text is read as data only."""
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import sqlite3
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any, cast, get_args
 
+from codeatlas.ai.context import public_graph
+from codeatlas.ai.redaction import redact
 from codeatlas.graph.architecture import architecture, integration_category
 from codeatlas.graph.model import RepoGraph
 from codeatlas.overview.frameworks import ENDPOINT_FRAMEWORKS, match_framework
@@ -30,7 +33,7 @@ from codeatlas.server.models.overview import (
     StartingPoint,
     StructureEntry,
 )
-from codeatlas.server.source_service import read_text
+from codeatlas.server.source_service import _read_indexed
 from codeatlas.store.app_store import RepoRow
 
 README_NAMES = ("README.md", "README.rst", "README.txt", "README", "readme.md", "Readme.md")
@@ -63,7 +66,7 @@ def plain_text(markdown: str) -> str:
 
 def readme_paragraph(text: str) -> tuple[str, int, int] | None:
     """First prose paragraph: skips headings, badges, HTML blocks and code fences."""
-    lines = text.splitlines()
+    lines = redact(text)[0].splitlines()
     in_fence = False
     start: int | None = None
     buf: list[str] = []
@@ -310,11 +313,14 @@ def external_dependencies(
     graph: RepoGraph, configs: list[ConfigFact], limit: int = 100
 ) -> list[ExternalDependency]:
     specs: dict[str, str] = {}
+    scopes: dict[str, set[str]] = defaultdict(set)
     for cf in configs:
         deps = cf.data.get("dependencies")
         if isinstance(deps, dict):
             for k, v in deps.items():
                 specs.setdefault(str(k).lower(), str(v))
+        for name, declared in (cf.data.get("dependency_scopes") or {}).items():
+            scopes[name.lower()].update(declared)
     importers: dict[str, set[str]] = defaultdict(set)
     evidence: dict[str, list[Evidence]] = defaultdict(list)
     for e in graph.edges:
@@ -339,6 +345,7 @@ def external_dependencies(
                 category=integration_category(node.label),
                 version_spec=specs.get(node.label.lower()) or None,
                 importers=len(importers[node.id]),
+                declaration_scopes=sorted(scopes[node.label.lower()]) or None,
                 evidence=evidence[node.id],
             )
         )
@@ -347,15 +354,27 @@ def external_dependencies(
 
 
 def entry_points(graph: RepoGraph) -> list[EntryPoint]:
+    files = {n.path for n in graph.nodes.values() if n.kind == "file"}
     out = []
     for e in graph.entry_points:
         kind = e.get("kind") if e.get("kind") in _ENTRY_KINDS else "other"
+        path = str(e.get("path") or "")
+        command = e.get("command")
+        line = e.get("line") or None
+        target = None
+        if kind in ("python_main", "go_main", "jvm_main", "rust_main") and path in files:
+            target = Evidence(path=path, line=line)
+        elif kind in ("package_main", "package_bin", "rust_bin") and command:
+            declared = posixpath.normpath(posixpath.join(posixpath.dirname(path), command))
+            if declared in files:
+                target = Evidence(path=declared)
         out.append(
             EntryPoint(
                 kind=cast(EntryPointKind, kind),
                 label=str(e.get("label") or e.get("path") or ""),
-                command=e.get("command"),
-                evidence=Evidence(path=str(e.get("path") or ""), line=e.get("line") or None),
+                command=command,
+                evidence=Evidence(path=path, line=line),
+                target=target,
             )
         )
     return out
@@ -381,16 +400,14 @@ def endpoints(graph: RepoGraph) -> list[EndpointInfo]:
 
 def important_files(graph: RepoGraph, limit: int = 10) -> list[ImportantFile]:
     pr = graph.pagerank("file")
-    entry = graph.entry_files()
+    entry = {e.target.path for e in entry_points(graph) if e.target is not None}
+    entry_ids = {n.id for n in graph.nodes.values() if n.kind == "file" and n.path in entry}
     endpoint_counts = Counter(ep.file_node for ep in graph.endpoints)
-    importers: Counter[str] = Counter()
-    for e in graph.edges:
-        if e.type == "imports" and e.target.startswith("file:") and e.source != e.target:
-            importers[e.target] += 1
+    imports = graph.file_graph()
     files = [n for n in graph.nodes.values() if n.kind == "file" and not n.is_test]
     ranked = sorted(files, key=lambda n: (-pr.get(n.id, 0.0), n.path or ""))
     chosen: list[str] = [n.id for n in ranked[:limit]]
-    for fid in sorted(entry) + sorted(endpoint_counts):
+    for fid in sorted(entry_ids) + sorted(endpoint_counts):
         if fid not in chosen and len(chosen) < limit + 5:
             chosen.append(fid)
     rank_of = {n.id: i + 1 for i, n in enumerate(ranked)}
@@ -402,13 +419,13 @@ def important_files(graph: RepoGraph, limit: int = 10) -> list[ImportantFile]:
         reasons = []
         if rank_of.get(fid, limit + 1) <= limit:
             reasons.append(f"high PageRank (#{rank_of[fid]})")
-        if fid in entry:
-            reasons.append("entry point")
+        if fid in entry_ids:
+            reasons.append("static entry-point candidate")
         if endpoint_counts.get(fid):
             n = endpoint_counts[fid]
             reasons.append(f"defines {n} endpoint{'s' if n != 1 else ''}")
-        if importers.get(fid):
-            n = importers[fid]
+        n = imports.in_degree(fid)
+        if n:
             reasons.append(f"imported by {n} file{'s' if n != 1 else ''}")
         out.append(
             ImportantFile(
@@ -504,27 +521,33 @@ def build_instructions(
 def starting_points(graph: RepoGraph, limit: int = 5) -> list[StartingPoint]:
     pr = graph.pagerank("file")
     out: list[StartingPoint] = []
-    for fid in sorted(graph.entry_files(), key=lambda f: -pr.get(f, 0.0)):
-        node = graph.nodes.get(fid)
-        if node and node.path:
-            out.append(StartingPoint(path=node.path, reason="Entry point: execution starts here"))
-    ranked = sorted(
-        (n for n in graph.nodes.values() if n.kind == "file" and not n.is_test),
-        key=lambda n: -pr.get(n.id, 0.0),
+    imports = graph.file_graph()
+    files = {n.path: n for n in graph.nodes.values() if n.kind == "file" and n.path}
+    targets = {e.target.path for e in entry_points(graph) if e.target is not None}
+    targets.update(ep.file_path for ep in graph.endpoints)
+    ranked_paths = sorted(
+        files, key=lambda path: (path not in targets, -pr.get(files[path].id, 0.0), path)
     )
-    for node in ranked:
+    for path in ranked_paths:
+        n = files[path]
+        if n.is_test:
+            continue
+        if path in targets:
+            reason = "Static entry-point candidate"
+        elif count := imports.in_degree(n.id):
+            reason = f"Imported by {count} indexed file(s)"
+        else:
+            reason = "Indexed file to explore"
+        out.append(StartingPoint(path=path, reason=reason))
         if len(out) >= limit:
             break
-        if node.path and all(s.path != node.path for s in out):
-            out.append(
-                StartingPoint(path=node.path, reason="Central file: much of the code depends on it")
-            )
     return out[:limit]
 
 
 def extract_overview(
     conn: sqlite3.Connection, graph: RepoGraph, repo: RepoRow, *, group_depth: int
 ) -> ExtractedOverview:
+    graph = public_graph(conn, graph)
     paths = [
         r[0] for r in conn.execute("SELECT path FROM files WHERE is_secret_like = 0 ORDER BY path")
     ]
@@ -532,14 +555,21 @@ def extract_overview(
         r[0] for r in conn.execute("SELECT path FROM files WHERE is_test = 1 ORDER BY path")
     ]
     configs = config_facts(conn)
-    manifest_text = {
-        cf.path: text for cf in configs if (text := read_text(repo, cf.path)) is not None
-    }
+    changed: list[str] = []
+
+    def indexed(path: str) -> str | None:
+        row = conn.execute("SELECT sha256 FROM files WHERE path = ?", (path,)).fetchone()
+        text = _read_indexed(repo, path, row[0]) if row else None
+        if text is None:
+            changed.append(path)
+        return text
+
+    manifest_text = {cf.path: text for cf in configs if (text := indexed(cf.path)) is not None}
     readme_path = _first_existing(conn, README_NAMES)
-    readme = read_text(repo, readme_path) if readme_path else None
+    readme = indexed(readme_path) if readme_path else None
     description = readme_paragraph(readme) if readme else None
     makefile_path = _first_existing(conn, MAKEFILE_NAMES)
-    makefile = read_text(repo, makefile_path) if makefile_path else None
+    makefile = indexed(makefile_path) if makefile_path else None
     arch = architecture(graph, repo_id=repo.id, group_depth=group_depth)
     modules = sorted(arch.subsystems, key=lambda s: (-s.pagerank, s.name))[:10]
     return ExtractedOverview(
@@ -576,4 +606,5 @@ def extract_overview(
             for c in graph.sccs("file")
         ],
         starting_points=starting_points(graph),
+        changed_evidence_files=sorted(set(changed)) or None,
     )

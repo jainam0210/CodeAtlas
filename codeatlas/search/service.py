@@ -15,6 +15,7 @@ Every result carries its per-signal scores and ranks (``SignalScores``).
 from __future__ import annotations
 
 import fnmatch
+import heapq
 import sqlite3
 import time
 from collections.abc import Sequence
@@ -29,14 +30,27 @@ from codeatlas.search.refs import symbol_ref
 from codeatlas.search.semantic import SemanticStatus, query_embedder, semantic_status
 from codeatlas.search.vectors import VECTORS
 from codeatlas.server.models.common import SearchMode, SymbolRef
-from codeatlas.server.models.search import HighlightRange, SearchPage, SearchResult, SignalScores
+from codeatlas.server.models.search import (
+    HighlightRange,
+    SearchPage,
+    SearchResult,
+    SearchSignal,
+    SignalScores,
+)
 from codeatlas.store.app_store import RepoRow
-from codeatlas.store.fts import keyword_search, make_snippet, query_terms, symbol_search
+from codeatlas.store.fts import (
+    keyword_search,
+    make_snippet,
+    query_terms,
+    sql_filters,
+    symbol_search,
+)
 
 RRF_K = 60
 #: Candidates taken from each signal before fusion.
 CANDIDATES = 200
 GRAPH_SEEDS = 5
+GRAPH_NEIGHBOURS_PER_SEED = 40
 GRAPH_DECAY = 0.5
 GRAPH_EDGE_TYPES = frozenset({"imports", "calls"})
 #: Weight of the normalized PageRank prior in ``hybrid_graph``. RRF scores of top results
@@ -86,21 +100,27 @@ class ChunkRow:
     symbol_id: int | None
     content_hash: str
     is_secret_like: bool
+    provider_text: str | None
 
 
-def chunk_rows(conn: sqlite3.Connection, ids: Sequence[int]) -> dict[int, ChunkRow]:
+def chunk_rows(
+    conn: sqlite3.Connection, ids: Sequence[int], *, text: bool = True
+) -> dict[int, ChunkRow]:
     out: dict[int, ChunkRow] = {}
+    columns = "c.text, c.provider_text" if text else "'', NULL"
     for start in range(0, len(ids), 500):
         part = list(ids[start : start + 500])
         marks = ",".join("?" * len(part))
         sql = (
-            "SELECT c.id, c.file_id, f.path, f.language, c.start_line, c.end_line, c.text, "  # noqa: S608
-            "c.symbol_id, c.content_hash, f.is_secret_like FROM chunks c "
+            "SELECT c.id, c.file_id, f.path, f.language, c.start_line, c.end_line, "  # noqa: S608
+            f"c.symbol_id, c.content_hash, f.is_secret_like, {columns} FROM chunks c "
             f"JOIN files f ON f.id = c.file_id WHERE c.id IN ({marks})"
         )
         rows = conn.execute(sql, part).fetchall()
         for r in rows:
-            out[r[0]] = ChunkRow(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], bool(r[9]))
+            out[r[0]] = ChunkRow(
+                r[0], r[1], r[2], r[3], r[4], r[5], r[9], r[6], r[7], bool(r[8]), r[10]
+            )
     return out
 
 
@@ -115,18 +135,9 @@ def _allowed(row_path: str, language: str | None, secret: bool, req: SearchReque
 def _filtered_chunk_ids(conn: sqlite3.Connection, req: SearchRequest) -> set[int] | None:
     if not (req.langs or req.path_glob or req.exclude_secrets or req.for_ai):
         return None
-    clauses, args = [], []
-    if req.langs:
-        clauses.append(f"f.language IN ({','.join('?' * len(req.langs))})")
-        args.extend(req.langs)
-    if req.path_glob:
-        clauses.append("f.path GLOB ?")
-        args.append(req.path_glob)
-    if req.exclude_secrets or req.for_ai:
-        clauses.append("f.is_secret_like = 0")
+    where, args = sql_filters(conn, req.langs, req.path_glob, req.exclude_secrets or req.for_ai)
     rows = conn.execute(
-        "SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id WHERE "  # noqa: S608
-        + " AND ".join(clauses),
+        "SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id WHERE 1=1" + where,  # noqa: S608
         args,
     )
     return {r[0] for r in rows}
@@ -147,23 +158,34 @@ def symbol_chunks(conn: sqlite3.Connection, symbol_ids: Sequence[int]) -> dict[i
         ):
             out[sid] = cid
         missing = [s for s in part if s not in out]
-        for sid in missing:
-            row = conn.execute(
-                "SELECT c.id FROM symbols s JOIN chunks c ON c.file_id = s.file_id "
+        if missing:
+            marks = ",".join("?" * len(missing))
+            rows = conn.execute(
+                "SELECT s.id, (SELECT c.id FROM chunks c WHERE c.file_id = s.file_id "  # noqa: S608
                 "AND c.start_line <= s.start_line AND c.end_line >= s.start_line "
-                "WHERE s.id = ? ORDER BY c.end_line - c.start_line, c.id LIMIT 1",
-                (sid,),
-            ).fetchone()
-            if row is not None:
-                out[sid] = row[0]
+                "ORDER BY c.end_line - c.start_line, c.id LIMIT 1) "
+                f"FROM symbols s WHERE s.id IN ({marks})",
+                missing,
+            )
+            out.update((sid, cid) for sid, cid in rows if cid is not None)
     return out
 
 
+def file_chunks(conn: sqlite3.Connection, file_ids: Sequence[int]) -> dict[int, int]:
+    if not file_ids:
+        return {}
+    marks = ",".join("?" * len(file_ids))
+    rows = conn.execute(
+        "SELECT f.id, (SELECT c.id FROM chunks c WHERE c.file_id = f.id "  # noqa: S608
+        "ORDER BY c.start_line, c.id LIMIT 1) "
+        f"FROM files f WHERE f.id IN ({marks})",
+        file_ids,
+    )
+    return {fid: cid for fid, cid in rows if cid is not None}
+
+
 def file_chunk(conn: sqlite3.Connection, file_id: int) -> int | None:
-    row = conn.execute(
-        "SELECT id FROM chunks WHERE file_id = ? ORDER BY start_line, id LIMIT 1", (file_id,)
-    ).fetchone()
-    return int(row[0]) if row else None
+    return file_chunks(conn, [file_id]).get(file_id)
 
 
 def rrf(rankings: Sequence[Sequence[str]], k: int = RRF_K) -> dict[str, float]:
@@ -202,6 +224,7 @@ def _keyword_cands(env: SearchEnv, req: SearchRequest, cands: dict[str, _Cand]) 
         exclude_secrets=req.exclude_secrets or req.for_ai,
         page=1,
         page_size=CANDIDATES,
+        snippets=False,
     )
     order: list[str] = []
     for rank, h in enumerate(hits, 1):
@@ -221,12 +244,12 @@ def _symbol_cands(env: SearchEnv, req: SearchRequest, cands: dict[str, _Cand]) -
         req.q,
         langs=req.langs,
         path_glob=req.path_glob,
+        exclude_secrets=req.exclude_secrets or req.for_ai,
         pagerank=symbol_pageranks(GRAPHS.get(env.db_path)),
         page=1,
         page_size=CANDIDATES,
+        signatures=False,
     )
-    secret = _secret_paths(env.conn) if (req.exclude_secrets or req.for_ai) else set()
-    hits = [h for h in hits if h.path not in secret]
     where = symbol_chunks(env.conn, [h.id for h in hits])
     order: list[str] = []
     for rank, h in enumerate(hits, 1):
@@ -264,11 +287,15 @@ def _node_for(conn: sqlite3.Connection, key: str, rows: dict[int, ChunkRow]) -> 
 
 def _graph_boost(
     env: SearchEnv, req: SearchRequest, cands: dict[str, _Cand], ranked: list[str]
-) -> None:
+) -> bool:
     graph = GRAPHS.get(env.db_path)
     seeds = ranked[:GRAPH_SEEDS]
-    rows = chunk_rows(env.conn, [int(k.split(":")[1]) for k in seeds if k.startswith("chunk:")])
+    rows = chunk_rows(
+        env.conn, [int(k.split(":")[1]) for k in seeds if k.startswith("chunk:")], text=False
+    )
+    secret = _secret_paths(env.conn) if (req.exclude_secrets or req.for_ai) else set()
     outs, ins = graph.out_edges(), graph.in_edges()
+    limited = False
     for seed in seeds:
         node = _node_for(env.conn, seed, rows)
         if node is None:
@@ -281,19 +308,22 @@ def _graph_boost(
         for e in ins.get(node, []):
             if e.type in GRAPH_EDGE_TYPES:
                 neighbours.add(e.source)
-        for nid in sorted(neighbours):
-            n = graph.nodes.get(nid)
-            if n is None or n.kind == "external":
-                continue
-            if n.kind == "symbol":
-                cid = symbol_chunks(env.conn, [int(nid.split(":")[1])]).get(int(nid.split(":")[1]))
-            else:
-                cid = file_chunk(env.conn, int(nid.split(":")[1]))
-            if cid is None:
-                continue
-            crow = chunk_rows(env.conn, [cid]).get(cid)
-            if crow is None or not _allowed(crow.path, crow.language, crow.is_secret_like, req):
-                continue
+        allowed = (
+            nid
+            for nid in neighbours
+            if (n := graph.nodes.get(nid)) is not None
+            and n.path is not None
+            and _allowed(n.path, n.language, n.path in secret, req)
+        )
+        nearby = heapq.nsmallest(GRAPH_NEIGHBOURS_PER_SEED + 1, allowed)
+        if len(nearby) > GRAPH_NEIGHBOURS_PER_SEED:
+            limited = True
+            nearby.pop()
+        file_ids = [int(nid.split(":")[1]) for nid in nearby if nid.startswith("file:")]
+        symbol_ids = [int(nid.split(":")[1]) for nid in nearby if nid.startswith("symbol:")]
+        files = file_chunks(env.conn, file_ids)
+        symbols = symbol_chunks(env.conn, symbol_ids)
+        for cid in dict.fromkeys([*files.values(), *symbols.values()]):
             key = f"chunk:{cid}"
             boost = GRAPH_DECAY * parent_score
             c = cands.setdefault(key, _Cand(key))
@@ -306,7 +336,7 @@ def _graph_boost(
     max_f = max(pr_file.values(), default=0.0) or 1.0
     max_s = max(pr_sym.values(), default=0.0) or 1.0
     chunk_info = chunk_rows(
-        env.conn, [int(k.split(":")[1]) for k in cands if k.startswith("chunk:")]
+        env.conn, [int(k.split(":")[1]) for k in cands if k.startswith("chunk:")], text=False
     )
     for key, c in cands.items():
         node = _node_for(env.conn, key, chunk_info)
@@ -318,24 +348,26 @@ def _graph_boost(
             pr = pr_file.get(node, 0.0) / max_f
         c.signals.pagerank = round(pr_sym.get(node) or pr_file.get(node) or 0.0, 6)
         c.score += PAGERANK_PRIOR * pr
+    return limited
 
 
 def ranked_candidates(
     env: SearchEnv, req: SearchRequest, status: SemanticStatus
-) -> tuple[list[_Cand], str | None]:
-    """Fused candidates, best first, and an optional notice."""
+) -> tuple[list[_Cand], str | None, list[SearchSignal]]:
+    """Ranked candidates, an optional notice, and the signals actually used."""
     cands: dict[str, _Cand] = {}
-    notice = None
-    if req.mode == "keyword":
-        order = _keyword_cands(env, req, cands)
+    notice = status.reason if status.available else None
+    if req.mode in ("keyword", "symbol"):
+        ranker = _keyword_cands if req.mode == "keyword" else _symbol_cands
+        order = ranker(env, req, cands)
         for rank, key in enumerate(order, 1):
             cands[key].score = 1.0 / rank
-        return [cands[k] for k in order], None
+        return [cands[k] for k in order], None, [req.mode]
     if req.mode == "semantic":
         try:
             hits = _semantic(env, req, status)
         except SemanticUnavailableError as exc:
-            return [], f"Semantic search is unavailable: {exc}"
+            return [], f"Semantic search is unavailable: {exc}", []
         out = []
         for rank, (cid, cos) in enumerate(hits, 1):
             c = _Cand(f"chunk:{cid}")
@@ -343,7 +375,8 @@ def ranked_candidates(
             c.signals.semantic_rank = rank
             c.score = cos
             out.append(c)
-        return out, None
+        return out, status.reason, ["semantic"]
+    signals: list[SearchSignal] = ["keyword", "symbol"]
     rankings = [_keyword_cands(env, req, cands)]
     try:
         semantic: list[str] = []
@@ -354,16 +387,23 @@ def ranked_candidates(
             c.signals.semantic_rank = rank
             semantic.append(key)
         rankings.append(semantic)
+        signals.append("semantic")
     except SemanticUnavailableError as exc:
-        notice = f"The semantic signal is unavailable ({exc}); fused keyword and symbol only."
+        unavailable = f"The semantic signal is unavailable ({exc}); fused keyword and symbol only."
+        notice = f"{unavailable} {notice}" if notice else unavailable
     rankings.append(_symbol_cands(env, req, cands))
     for key, score in rrf(rankings).items():
         cands[key].signals.rrf = round(score, 6)
         cands[key].score = score
     if req.mode == "hybrid_graph":
         ranked = sorted(cands, key=lambda k: (-cands[k].score, k))
-        _graph_boost(env, req, cands, ranked)
-    return sorted(cands.values(), key=lambda c: (-c.score, c.key)), notice
+        if _graph_boost(env, req, cands, ranked):
+            capped = (
+                f"Graph expansion considers up to {GRAPH_NEIGHBOURS_PER_SEED} neighbours per seed."
+            )
+            notice = f"{notice} {capped}" if notice else capped
+        signals.append("graph")
+    return sorted(cands.values(), key=lambda c: (-c.score, c.key)), notice, signals
 
 
 def _results(env: SearchEnv, cands: list[_Cand], q: str) -> list[SearchResult]:
@@ -444,12 +484,15 @@ def _results(env: SearchEnv, cands: list[_Cand], q: str) -> list[SearchResult]:
 def run_search(env: SearchEnv, req: SearchRequest, *, notice: str | None = None) -> SearchPage:
     started = time.perf_counter()
     status = semantic_status(env.conn)
+    signals: list[SearchSignal]
     if req.mode == "symbol":
+        signals = ["symbol"]
         items, total = symbol_page(env, req)
     elif req.mode == "keyword":
+        signals = ["keyword"]
         items, total = keyword_page(env, req)
     else:
-        cands, extra = ranked_candidates(env, req, status)
+        cands, extra, signals = ranked_candidates(env, req, status)
         total = len(cands)
         start = (req.page - 1) * req.page_size
         items = _results(env, cands[start : start + req.page_size], req.q)
@@ -463,6 +506,8 @@ def run_search(env: SearchEnv, req: SearchRequest, *, notice: str | None = None)
         items=items,
         took_ms=round((time.perf_counter() - started) * 1000, 2),
         semantic_available=status.available,
+        effective_signals=signals,
+        embedding_model=status.model if "semantic" in signals else None,
         notice=notice,
     )
 
@@ -506,6 +551,7 @@ def symbol_page(env: SearchEnv, req: SearchRequest) -> tuple[list[SearchResult],
         req.q,
         langs=req.langs,
         path_glob=req.path_glob,
+        exclude_secrets=req.exclude_secrets or req.for_ai,
         pagerank=symbol_pageranks(GRAPHS.get(env.db_path)),
         page=req.page,
         page_size=req.page_size,

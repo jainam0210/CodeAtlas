@@ -126,6 +126,7 @@ export function askEvents(question: string, provider: Schema<'ProviderName'>, mo
     ...deltas,
     {
       type: 'final',
+      save_proof: null,
       answer,
       usage: { input_tokens: 3412, output_tokens: 286, latency_ms: 2140, cached: false },
     },

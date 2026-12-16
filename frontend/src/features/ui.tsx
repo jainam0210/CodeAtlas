@@ -109,16 +109,17 @@ export function Markdown({ children }: { children: string }) {
 }
 
 export function Citations({ items, open }: { items: Citation[]; open: OpenSource }) {
-  return <div className="citations">{items.map((citation) => <FileLink key={citation.id} path={citation.path} start={citation.start_line} end={citation.end_line} open={open} />)}</div>
+  return <div className="citations">{items.map((citation) => <FileLink key={JSON.stringify([citation.id, citation.start_line, citation.end_line])} path={citation.path} start={citation.start_line} end={citation.end_line} open={open} />)}</div>
 }
 
 export function Answer({ answer, open, follow }: { answer: GroundedAnswer; open: OpenSource; follow?: (question: string) => void }) {
   return <div className="answer flow">
     {answer.insufficient_evidence && <Notice>The indexed source does not establish this.</Notice>}
-    {(!answer.insufficient_evidence || answer.answer_markdown !== 'The indexed source does not establish this.') && <Markdown>{answer.answer_markdown}</Markdown>}
-    <Citations items={answer.citations} open={open} />
+    {(!answer.insufficient_evidence || answer.answer_markdown !== 'The indexed source does not establish this.') && <div>
+      <p className="muted">Model summary · unchecked</p><Markdown>{answer.answer_markdown}</Markdown>
+    </div>}
     {answer.missing && <p className="muted">{answer.missing}</p>}
-    {answer.claims.length > 0 && <details><summary>Claim evidence</summary><ul className="rows">{answer.claims.map((claim, index) => <li key={index}><div><span className="pill">{claim.kind === 'general' ? 'General knowledge' : words(claim.validation)}</span><Markdown>{claim.text}</Markdown>{claim.validation_notes.map((note) => <p className="muted" key={note}>{note}</p>)}</div><Citations items={claim.citations} open={open} /></li>)}</ul></details>}
+    {answer.claims.length > 0 && <ul className="rows" aria-label="Claim evidence">{answer.claims.map((claim, index) => <li key={index}><div><span className="pill">{claim.validation === 'general' ? 'General knowledge' : words(claim.validation)}</span><Markdown>{claim.text}</Markdown>{claim.validation_notes.map((note) => <p className="muted" key={note}>{note}</p>)}</div><Citations items={claim.citations} open={open} /></li>)}</ul>}
     {answer.searched.length > 0 && <details><summary>What was searched</summary><ul className="compact">{answer.searched.map((item) => <li key={item}>{item}</li>)}</ul></details>}
     {follow && answer.followups.length > 0 && <div className="actions">{answer.followups.map((item) => <button className="btn" key={item} onClick={() => follow(item)}>{item}</button>)}</div>}
     <small className="muted mono">{answer.provider} / {answer.model}{answer.cached ? ' · cached' : ''}</small>

@@ -162,5 +162,6 @@ def job_model(run: app_store.RunRow, repo: app_store.RepoRow | None) -> Job:
         files_renamed=run.files_renamed,
         duration_ms=run.duration_ms,
         peak_rss_mb=run.peak_rss_mb,
+        peak_process_tree_rss_mb=run.peak_process_tree_rss_mb,
         error=run.error,
     )
