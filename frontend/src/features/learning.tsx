@@ -86,26 +86,26 @@ function Stage({ id, stage, recorded, level, consent, open, inspect }: { id: str
   </div>
 }
 
-export function Learn({ repo, initialStage, open, inspect }: { repo: RepoDetail; initialStage?: string; open: OpenSource; inspect: InspectSymbol }) {
+export function Learn({ repo, consent, initialStage, open, inspect }: { repo: RepoDetail; consent: boolean; initialStage?: string; open: OpenSource; inspect: InspectSymbol }) {
   const [level, setLevel] = useState<Schema<'Level'>>('beginner')
   const [stage, setStage] = useState(initialStage ?? '')
   const [ai, setAi] = useState(false)
   const learning = useQuery({
-    queryKey: ['data', repo.id, 'learning', level, ai && repo.ai_consent],
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/learning', { params: { path: repoParams(repo.id), query: { level, ai: ai && repo.ai_consent } }, signal })),
+    queryKey: ['data', repo.id, 'learning', level, ai && consent],
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/learning', { params: { path: repoParams(repo.id), query: { level, ai: ai && consent } }, signal })),
   })
   const data = learning.data
   const current = data?.stages.find((item) => item.id === stage || item.key === stage) ?? data?.stages[0]
   return <Pane><PageTitle title="Learn" detail="Work through source-backed stages and check your understanding.">
     <label className="inline-field">Level <select value={level} onChange={(event) => setLevel(event.target.value as Schema<'Level'>)}><option value="beginner">Beginner</option><option value="technical">Technical</option></select></label>
-    <button className="btn" disabled={!repo.ai_consent || ai} onClick={() => setAi(true)}><Sparkles size={15} /> Include AI quizzes</button>
+    <button className="btn" disabled={!consent || ai} onClick={() => setAi(true)}><Sparkles size={15} /> Include AI quizzes</button>
   </PageTitle>
     <QueryState query={learning}>{data && <>
-      {ai && data.ai_status !== 'ready' && <Notice>{data.ai_error ?? words(data.ai_status)}</Notice>}
+      {ai && consent && data.ai_status !== 'ready' && <Notice>{data.ai_error ?? words(data.ai_status)}</Notice>}
       <div className="learn-progress"><span><BookOpen size={17} /> {data.completed_items} / {data.total_items} items completed</span><progress aria-label="Learning progress" value={data.completed_items} max={data.total_items || 1} /></div>
       <div className="learning-layout">
         <nav className="stage-list" aria-label="Learning stages">{data.stages.map((item) => <button key={item.id} aria-current={current?.id === item.id ? 'step' : undefined} className={current?.id === item.id ? 'active' : ''} onClick={() => setStage(item.id)}><span className="mono">{item.status === 'completed' ? <Check size={14} /> : String(item.order).padStart(2, '0')}</span>{item.title}<ChevronRight size={14} /></button>)}</nav>
-        {current ? <Stage key={current.id + level} id={repo.id} stage={current} recorded={data.item_progress} level={level} consent={repo.ai_consent} open={open} inspect={inspect} /> : <p className="muted">No learning stages were returned.</p>}
+        {current ? <Stage key={current.id + level} id={repo.id} stage={current} recorded={data.item_progress} level={level} consent={consent} open={open} inspect={inspect} /> : <p className="muted">No learning stages were returned.</p>}
       </div>
     </>}</QueryState>
   </Pane>
@@ -152,21 +152,21 @@ function InterviewCard({ id, question, consent, open }: { id: string; question: 
   </article>
 }
 
-export function Interview({ repo, open }: { repo: RepoDetail; open: OpenSource }) {
+export function Interview({ repo, consent, open }: { repo: RepoDetail; consent: boolean; open: OpenSource }) {
   const [category, setCategory] = useState<Schema<'InterviewCategory'> | ''>('')
   const [ai, setAi] = useState(false)
   const bank = useQuery({
-    queryKey: ['data', repo.id, 'interview', category, ai && repo.ai_consent],
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/interview', { params: { path: repoParams(repo.id), query: { category: category || undefined, ai: ai && repo.ai_consent } }, signal })),
+    queryKey: ['data', repo.id, 'interview', category, ai && consent],
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/interview', { params: { path: repoParams(repo.id), query: { category: category || undefined, ai: ai && consent } }, signal })),
   })
   return <Pane><PageTitle title="Interview" detail="Practice repository-specific questions and rate your confidence.">
-    <button className="btn" disabled={!repo.ai_consent || ai} onClick={() => setAi(true)}><Sparkles size={15} /> Include AI answers</button>
+    <button className="btn" disabled={!consent || ai} onClick={() => setAi(true)}><Sparkles size={15} /> Include AI answers</button>
   </PageTitle>
     <label className="inline-field">Category <select value={category} onChange={(event) => setCategory(event.target.value as typeof category)}><option value="">All categories</option>{categories.map((item) => <option key={item} value={item}>{words(item)}</option>)}</select></label>
     <QueryState query={bank}>{bank.data && <>
-      {ai && bank.data.ai_status !== 'ready' && <Notice>{bank.data.ai_error ?? words(bank.data.ai_status)}</Notice>}
+      {ai && consent && bank.data.ai_status !== 'ready' && <Notice>{bank.data.ai_error ?? words(bank.data.ai_status)}</Notice>}
       {bank.data.weak_areas.length > 0 && <Section title="Weak areas"><ul className="rows">{bank.data.weak_areas.map((area) => <li key={area.category}><div><strong>{words(area.category)}</strong><small>{area.average_rating.toFixed(1)} average across {area.ratings} ratings</small><div className="actions">{area.related_stages.map((stage) => <a className="text-link" key={stage} href={href({ repo: repo.id, page: 'learn', stage })}>{words(stage)}</a>)}</div>{area.related_files.map((path) => <FileLink key={path} path={path} open={open} />)}</div></li>)}</ul></Section>}
-      {bank.data.questions.length > 0 ? bank.data.questions.map((question) => <InterviewCard id={repo.id} question={question} consent={repo.ai_consent} open={open} key={question.id} />) : <div className="empty"><p>No questions in this category.</p></div>}
+      {bank.data.questions.length > 0 ? bank.data.questions.map((question) => <InterviewCard id={repo.id} question={question} consent={consent} open={open} key={question.id} />) : <div className="empty"><p>No questions in this category.</p></div>}
     </>}</QueryState>
   </Pane>
 }

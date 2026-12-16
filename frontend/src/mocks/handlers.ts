@@ -6,6 +6,7 @@
  */
 import { HttpResponse, delay, http } from 'msw'
 
+import type { RepoWithConsent } from '@/api/step5-contract'
 import type { AskEvent, ExportEnvelope, JobEvent, Schema } from '@/api/types'
 
 import { askEvents, consentResponse, explainResponse, savedAnswers } from './fixtures/ai'
@@ -114,10 +115,14 @@ function repoOr404(repoId: string) {
   return detail ?? problem(404, `Repository '${repoId}' was not found.`, 'repo-not-found')
 }
 
+function hasConsent(repoId: string): boolean {
+  return state.details.get(repoId)?.ai_consent_status.granted ?? false
+}
+
 function aiStatus(repo: Schema<'RepoDetail'>, requested: boolean): Schema<'AiStatus'> {
   if (!requested) return 'not_requested'
-  if (!repo.ai_consent) return 'no_consent'
-  return state.settings.ai.provider ? 'ready' : 'no_provider'
+  if (!state.settings.ai.provider) return 'no_provider'
+  return hasConsent(repo.id) ? 'ready' : 'no_consent'
 }
 
 /** Re-evaluate consent against the active provider after it or the grants changed. */
@@ -281,12 +286,18 @@ export const handlers = [
   http.get(`${API}/repos/:repo_id`, async ({ params }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
-    return detail instanceof Response ? detail : HttpResponse.json(detail)
+    if (detail instanceof Response) return detail
+    // TODO-contract B8: scoped to the active provider in persisted settings.
+    return HttpResponse.json({
+      ...detail,
+      active_ai_consent: { provider: state.settings.ai.provider, granted: hasConsent(detail.id) },
+    } satisfies RepoWithConsent)
   }),
 
   http.delete(`${API}/repos/:repo_id`, async ({ params }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
+    if (detail.active_job_id != null) return problem(409, 'An indexing job is running for this repository.', 'job-active')
     state.repos = state.repos.filter((r) => r.id !== detail.id)
     state.details.delete(detail.id)
     state.saved.delete(detail.id)
@@ -468,8 +479,8 @@ export const handlers = [
   http.post(`${API}/repos/:repo_id/ask`, async ({ params, request }) => {
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    if (!detail.ai_consent) {
-      return problem(403, 'AI consent has not been granted for this repository.', 'ai-consent-required')
+    if (!hasConsent(detail.id) && state.settings.ai.provider) {
+      return problem(403, 'Grant AI consent for the active provider in repository Settings.', 'ai-consent-required')
     }
     const body = (await request.json()) as Schema<'AskRequest'>
     const provider = state.settings.ai.provider
@@ -633,8 +644,8 @@ export const handlers = [
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
-    if (!detail.ai_consent) {
-      return problem(403, 'AI consent has not been granted for this repository.', 'ai-consent-required')
+    if (!hasConsent(detail.id) && state.settings.ai.provider) {
+      return problem(403, 'Grant AI consent for the active provider in repository Settings.', 'ai-consent-required')
     }
     if (!state.settings.ai.provider) return problem(503, 'Choose an AI provider in Settings.', 'ai-provider-required')
     return HttpResponse.json(gradeResponse((await request.json()) as Schema<'GradeRequest'>))

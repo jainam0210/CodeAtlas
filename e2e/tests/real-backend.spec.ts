@@ -1,4 +1,4 @@
-import { cpSync, readFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
@@ -204,11 +204,12 @@ test('imports the Python fixture and uses the real API from overview through exp
   await nav(page, 'Ask').click()
   const question = 'What does Base.work in pkg/base.py call?'
   await page.getByRole('textbox', { name: 'Question' }).fill(question)
-  const asked = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/ask'))
-  await page.getByRole('button', { name: 'Send' }).click()
+  const [stream] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/ask')).then((response) => response.text()),
+    page.getByRole('button', { name: 'Send' }).click(),
+  ])
   const exchange = page.locator('.exchange').filter({ has: page.getByRole('heading', { name: question }) })
   await expect(exchange.getByText('mock / mock-answer')).toBeVisible()
-  const stream = await (await asked).text()
   const events = stream.split('\n').filter((line) => line.startsWith('data: ')).map((line) => JSON.parse(line.slice(6)) as AskEvent)
   expect(events.some((event) => event.type === 'delta')).toBe(true)
   const final = events.find((event) => event.type === 'final')!
@@ -294,4 +295,61 @@ test('imports the Python fixture and uses the real API from overview through exp
 
   expect(failures).toEqual([])
   expect(pageErrors).toEqual([])
+})
+
+test('renders repository HTML as inert text and preserves local files after removal', async ({ page }) => {
+  test.setTimeout(60_000)
+  const sourcePath = mkdtempSync(path.join(E2E_ROOT, 'repository-markup-'))
+  const name = path.basename(sourcePath)
+  const readmeMarkup = `<script>document.body.dataset.repositoryMarkup = 'script'</script> <img data-repository-img src="/fixture-missing.png" onerror="document.body.dataset.repositoryMarkup = 'image'">`
+  const docMarkup = `<script>document.body.dataset.repositoryMarkup = 'docstring'</script> <b data-repository-bold>Docstring markup</b>`
+  const readmePath = path.join(sourcePath, 'README.md')
+  const sourceFile = path.join(sourcePath, 'documentation.py')
+  const readme = `# Documentation fixture\n\nRepository markup ${readmeMarkup}\n\n${'README content.\n'.repeat(120)}`
+  const code = `def describe_fixture():\n    """Documentation ${docMarkup}"""\n    return 1\n`
+  writeFileSync(readmePath, readme)
+  writeFileSync(sourceFile, code)
+
+  await page.goto('/?token=' + encodeURIComponent(E2E_TOKEN))
+  await page.getByRole('button', { name: 'Local path' }).click()
+  await page.getByRole('textbox', { name: 'Local path' }).fill(sourcePath)
+  await page.getByRole('button', { name: 'Import repository' }).click()
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) })
+  await expect(card.getByText('ready', { exact: true })).toBeVisible()
+  // Pass the README prose through untrimmed to exercise the UI even if the server
+  // has already stripped tags while building its deterministic summary.
+  await page.route('**/api/repos/*/overview?ai=false', async (route) => {
+    const response = await route.fetch()
+    const overview = await response.json() as Schema<'OverviewResponse'>
+    overview.extracted.description = 'Repository markup ' + readmeMarkup
+    await route.fulfill({ response, json: overview })
+  })
+  await card.getByRole('link', { name, exact: true }).click()
+  const main = page.getByRole('main')
+  await expect(main.getByText('Repository markup ' + readmeMarkup, { exact: true })).toBeVisible()
+  await expect(main.locator('script, [data-repository-img]')).toHaveCount(0)
+
+  await page.getByRole('list', { name: 'Repository file tree' }).getByRole('button', { name: 'README.md', exact: true }).click()
+  await expect(page.locator('.cm-content')).toContainText(readmeMarkup)
+  const editorScroll = page.locator('.cm-scroller')
+  expect(await editorScroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  expect(await main.evaluate((el) => el.scrollHeight)).toBe(await main.evaluate((el) => el.clientHeight))
+  await expect(main.locator('script, [data-repository-img]')).toHaveCount(0)
+
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox', { name: 'Find a page, file, symbol, or repository' }).fill('describe_fixture')
+  await page.getByRole('option', { name: /describe_fixture/ }).click()
+  const details = page.getByRole('complementary', { name: 'Symbol details' })
+  await expect(details.getByText('Documentation ' + docMarkup, { exact: true })).toBeVisible()
+  await expect(details.locator('script, [data-repository-bold]')).toHaveCount(0)
+  expect(await page.locator('body').getAttribute('data-repository-markup')).toBeNull()
+
+  await nav(page, 'Settings').click()
+  await page.getByRole('button', { name: 'Remove repository' }).click()
+  const confirm = page.getByRole('alertdialog', { name: `Remove ${name}?` })
+  await confirm.getByRole('button', { name: 'Remove repository' }).click()
+  await expect(page.getByRole('heading', { name: 'Repositories', exact: true, level: 1 })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  expect(readFileSync(readmePath, 'utf8')).toBe(readme)
+  expect(readFileSync(sourceFile, 'utf8')).toBe(code)
 })

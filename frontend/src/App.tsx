@@ -10,6 +10,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import type { RepoDetail, Schema } from '@/api/types'
 import { Ask, Settings } from '@/features/ai'
+import { useRepoAi } from '@/features/consent'
 import { GraphDetails, GraphPage } from '@/features/graphs'
 import type { GraphSelection } from '@/features/graph-data'
 import { ExportPage, GitInsights, Impact } from '@/features/insights'
@@ -21,6 +22,7 @@ import { Dashboard, Status } from '@/features/repositories'
 import { requestToasts } from '@/features/request-errors'
 import { RequestToasts } from '@/features/request-toasts'
 import { SearchPage } from '@/features/search'
+import { ServerBanner } from '@/features/server-banner'
 import { References, Source, SourceContext, SymbolDetails } from '@/features/source'
 import { Notice, QueryState } from '@/features/ui'
 import { basename } from '@/features/common'
@@ -190,6 +192,7 @@ function Workspace() {
   })
   const id = route.repo ?? ''
   const page = route.page
+  useQuery({ ...reposQuery, refetchInterval: 15_000, refetchOnWindowFocus: true })
   const repo = useQuery({ ...repoQuery(id), enabled: !!id })
   const tabs = id ? tabsByRepo[id] ?? [] : []
 
@@ -249,6 +252,7 @@ function Workspace() {
   const showGraph = (graph: GraphSelection) => setContext({ graph })
   const showImpact = (target: string) => { setContext(null); navigate({ repo: id, page: 'impact', target }) }
   const repoData = repo.data
+  const ai = useRepoAi(repoData)
   const current = page ? pages.find((item) => item.id === page) : undefined
   const noIndex = repoData && repoData.status !== 'ready' && !repoData.stats
   const sourceKey = route.source?.path ?? ''
@@ -257,7 +261,7 @@ function Workspace() {
   if (context && repoData) {
     if (context === 'outline' || context === 'explain') {
       panelTitle = context === 'outline' ? 'File outline' : 'File explanation'
-      panel = <SourceContext key={sourceKey + context} id={id} location={route.source} view={context} inspect={inspect} open={openSource} consent={repoData.ai_consent} />
+      panel = <SourceContext key={sourceKey + context} id={id} location={route.source} view={context} inspect={inspect} open={openSource} consent={ai.granted} />
     } else if ('symbol' in context) {
       panelTitle = 'Symbol details'
       panel = <SymbolDetails key={context.symbol} id={id} symbolId={context.symbol} inspect={inspect} open={openSource} references={showReferences} impact={showImpact} />
@@ -288,13 +292,13 @@ function Workspace() {
       case 'source': return <Source key={sourceKey} id={id} location={route.source} open={openSource} showPanel={setContext} openPalette={() => setPalette(true)} />
       case 'dependencies':
       case 'calls':
-      case 'architecture': return <GraphPage key={page + (route.target ?? '')} id={id} kind={page} consent={repoData.ai_consent} select={showGraph} open={openSource} initialFocus={route.target} />
+      case 'architecture': return <GraphPage key={page + (route.target ?? '')} id={id} kind={page} ai={ai} select={showGraph} open={openSource} initialFocus={route.target} />
       case 'search':
       case 'ask': return null
       case 'impact': return <Impact key={route.target ?? ''} id={id} initialTarget={route.target} open={openSource} select={showGraph} />
       case 'git': return <GitInsights repo={repoData} open={openSource} />
-      case 'learn': return <Learn key={route.stage ?? ''} repo={repoData} initialStage={route.stage} open={openSource} inspect={inspect} />
-      case 'interview': return <Interview repo={repoData} open={openSource} />
+      case 'learn': return <Learn key={JSON.stringify([route.stage, ai.provider, ai.model])} repo={repoData} consent={ai.granted} initialStage={route.stage} open={openSource} inspect={inspect} />
+      case 'interview': return <Interview key={JSON.stringify([ai.provider, ai.model])} repo={repoData} consent={ai.granted} open={openSource} />
       case 'export': return <ExportPage repo={repoData} />
       case 'settings': return <Settings repo={repoData} light={light} setLight={setLight} />
       default: return <Overview repo={repoData} open={openSource} />
@@ -316,6 +320,7 @@ function Workspace() {
           {id && <button className="icon-btn" aria-label="Toggle context panel" title="Toggle context panel" aria-pressed={Boolean(panel)} onClick={() => setContext(panel ? null : 'outline')}><PanelRight size={17} /></button>}
         </div>
       </header>
+      <ServerBanner />
       {id && <nav className="tabbar" aria-label="Open workspace tabs">{tabs.map((tab) => {
         const item = pages.find((candidate) => candidate.id === tab.page) ?? pages[0]
         const selected = tabKey(tab) === tabKey(route)

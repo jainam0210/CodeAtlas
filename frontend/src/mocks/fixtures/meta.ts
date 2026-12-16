@@ -1,3 +1,4 @@
+import type { ProviderCatalog } from '@/api/step5-contract'
 import type { Schema } from '@/api/types'
 
 import { REPO_ID } from './base'
@@ -59,7 +60,8 @@ export function applySettingsUpdate(
   }
 }
 
-export const providers: Schema<'ProvidersResponse'> = {
+// TODO-contract B7: catalog entries are independent of the saved model IDs.
+export const providers: ProviderCatalog = {
   providers: [
     {
       name: 'gemini',
