@@ -423,7 +423,9 @@ def default_settings(config: AppConfig) -> dict[str, Any]:
         },
         "imports": {"host_allowlist": list(config.url_host_allowlist)},
         "git": {"max_commits": config.git_max_commits},
-        "search": {"default_mode": "keyword", "exclude_secrets_from_search": False},
+        # The winner on the SPEC §18.2 dev split. Keyword search answers while a repository has
+        # no embeddings.
+        "search": {"default_mode": "semantic", "exclude_secrets_from_search": False},
         "architecture": {"group_depth": config.architecture_group_depth},
     }
 

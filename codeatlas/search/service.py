@@ -55,7 +55,7 @@ GRAPH_DECAY = 0.5
 GRAPH_EDGE_TYPES = frozenset({"imports", "calls"})
 #: Weight of the normalized PageRank prior in ``hybrid_graph``. RRF scores of top results
 #: are about 1/61, so the prior can reorder near-ties but never outranks a real hit.
-#: Untuned until the SPEC §18.2 dev split is run.
+#: Not tuned: the SPEC §18.2 dev run only compared the modes as they are.
 PAGERANK_PRIOR = 0.002
 
 

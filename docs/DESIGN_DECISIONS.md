@@ -217,8 +217,8 @@ This section supersedes the earlier notes that describe 501 responses for semant
 ### Hybrid ranking
 - **Fusion:** RRF with k=60 over the keyword, semantic and symbol rankings, top 200 candidates per signal. The fusion unit is the chunk: a symbol hit maps to its chunk, and a path hit is keyed by its file.
 - **`hybrid_graph`:** adds the 1-hop `imports`/`calls` neighbours of the top 5 results. Each neighbour scores 0.5 × its parent's score, and a node reached twice keeps the higher score.
-- **PageRank prior:** 0.002 × normalised PageRank. Neither number is tuned yet: tuning needs the SPEC §18.2 dev split, which has not been run.
-- **Default mode:** `search.default_mode` stays `keyword`. SPEC says the default is the winner on the §18.2 dev split, and there are no numbers yet. Q&A always retrieves with `hybrid_graph` (§11.4); `AskRequest.mode` overrides it for evaluation.
+- **PageRank prior:** 0.002 × normalised PageRank. Neither number is tuned. The Step 7 dev run compared the modes as they are.
+- **Default mode:** `semantic` since Step 7 (see "Step 7: default search mode"); `keyword` before that, while there were no numbers. Q&A always retrieves with `hybrid_graph` (§11.4); `AskRequest.mode` overrides it for evaluation.
 
 ### AI providers and the client
 - **Mock provider:** selectable only when `CODEATLAS_MOCK_PROVIDER=1` (tests and e2e). Otherwise `PUT /settings` rejects it with 422 and `/providers` does not list it, so canned answers never reach normal use (CLAUDE.md §3.2).
@@ -310,6 +310,8 @@ This section supersedes the earlier notes that describe 501 responses for semant
 - **Test:** `tests/test_jobs.py::test_file_exception_leaves_rest_indexed[parse|resolve|chunk]`.
 
 ### Indexing memory
+The figures in this section have no raw output files, so they are unverified historical observations (REVIEW T07). Traceable memory figures are in `docs/BENCHMARK_RESULTS.md`.
+
 Measured on a 22-thread, 14.5 GB machine with `scripts/measure_index_rss.py` (psutil sampling every 50 ms):
 
 | Run | Parse workers (RSS) | Embed phase, main process (RSS) |
@@ -342,7 +344,7 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
 ### Full clone first, blobless as the fallback
 - **Deviation:** SPEC §5.2 clones with `--filter=blob:none`. Reading history with line counts then fetches every old file version from the remote, one batch at a time, and ran into the 120 s timeout on every URL import.
 - **Decision:** a full clone, watched while it downloads. It stops at the size limit, or after 60% of the clone timeout, and is then retried as a blobless clone.
-- **Measured** on pallets/flask (git 2.53): blobless 3.74 s and 5.2 MB; full 4.39 s and 14 MB. The full history log (3,832 commits) took 0.54 s.
+- **Measured** on pallets/flask (git 2.53; no raw output kept, so unverified): blobless 3.74 s and 5.2 MB; full 4.39 s and 14 MB. The full history log (3,832 commits) took 0.54 s.
 - **Blobless history:** commits and paths are read from tree objects alone: exact renames only, no line counts. `FileGitStats.line_counts_complete` is then `false`, and the job records a warning.
 - **No network for reads:** every git command except clone and fetch runs with `GIT_NO_LAZY_FETCH=1` and no allowed protocol.
 - **Hard timeout:** git runs in its own process group, and the whole group is killed. Killing only `git` left `git-remote-https` holding the pipes.
@@ -499,6 +501,39 @@ REVIEW.md findings R01, R02 and R04–R10. The rule behind all of them is SPEC �
 ### HTTP endpoints (R10)
 - `x.get("/path", handler)` is an endpoint only if `x` is a router by evidence (created by or imported from a known framework, or named like one) and there is a handler argument. Requests by HTTP clients are not endpoints.
 - The function that contains a registration is no longer reported as its handler. A handler name binds to the only function of that name in the file. For `users.list`, the only method `list` in the file is `inferred`. Several are `unresolved`.
+
+## Step 7: evaluations and benchmarks
+
+### Default search mode
+- **Decision:** `search.default_mode` is `semantic`. It had the best MRR and Recall@10 on the dev split (40 questions, 4 repositories), both for files and for symbols. SPEC §10.4 makes the winner the default.
+
+| Mode | File MRR | File Recall@10 | Symbol MRR | Symbol Recall@10 | Mean of the four |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| keyword | 0.220 | 0.450 | 0.065 | 0.138 | 0.218 |
+| **semantic** | 0.540 | 0.825 | 0.310 | 0.592 | **0.567** |
+| hybrid | 0.498 | 0.800 | 0.268 | 0.421 | 0.497 |
+| hybrid_graph | 0.483 | 0.775 | 0.254 | 0.412 | 0.481 |
+
+- **Source:** `benchmarks/results/retrieval-dev.json`, from `uv run --frozen python -m evals.run_retrieval --split dev`.
+- **Rule:** the highest mean of the four numbers. Within 0.005 is a tie, and the simpler mode wins. The rule was written down before the run. No ranking constant was tuned.
+- **What the questions cover:** whole sentences in English. Nobody measured queries that are an identifier or a few words, which is where keyword and symbol search are meant to be good. Both stay one click away.
+- **Without embeddings,** for example during a first import, the API and the search page fall back to keyword search and say so, as before.
+- **Ask stays on `hybrid_graph`** (SPEC §11.4, confirmed by the owner). On these questions it ranked the evidence lower than `semantic` did, but the dev comparison measured search ranking, not answer quality.
+
+### Held-out run
+- The test split is run once and only with the dev winner. The runner reads the winner from the dev report and refuses a second run. SPEC §18.2 lists the metrics for all four modes. They are reported for all four on dev only, so that the test split cannot influence the choice.
+
+### Evaluation labels
+- Java, Kotlin, C and C++ calls inside one class or file with one candidate are labelled `confirmed` (SPEC §6.4). One Java label named the wrong target and was corrected. `evals/README.md` lists all 13 changes. The static report scores the original and the current labels side by side, because the tool already agreed with every new value.
+
+### Running the evaluations
+- `codeatlas eval` and `codeatlas bench` start the runners of the source checkout. Runners and fixtures are not in the wheel, and an installed package says so.
+- `evals/test_evals.py` is now part of `make check`.
+- **Deviation from SPEC §18.3 (N=3):** the embed phase of the large repository is measured once, because the run took 2 h 50 min. Every other case has three runs.
+- **Every report** states its command, pinned inputs, environment, commit and a hash of the product source. The runner refuses to write one without them.
+
+### Not decided
+- **Embedding model:** ISSUES B9 left the choice to Step 7. Only the shipped model was measured, so `jina-embeddings-v2-base-code` stays without a comparison.
 
 ## Tooling
 

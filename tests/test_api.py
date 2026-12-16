@@ -249,7 +249,7 @@ def test_graph_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
 def test_search_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     client, _, repo, _ = env
     page = client.get(f"/api/repos/{repo}/search", params={"q": "apply_discount"}).json()
-    assert page["mode"] == "keyword"
+    assert page["mode"] == "semantic"  # the default, chosen on the SPEC §18.2 dev split
     assert page["total"] > 0
     assert page["semantic_available"] is True
     assert page["notice"] is None
@@ -279,7 +279,7 @@ def test_default_semantic_mode_is_used_when_embeddings_exist(
         assert page["mode"] == "hybrid"
         assert page["notice"] is None
     finally:
-        client.put("/api/settings", json={"search": {"default_mode": "keyword"}})
+        client.put("/api/settings", json={"search": {"default_mode": "semantic"}})
 
 
 def test_overview_and_git_routes(env: tuple[TestClient, FastAPI, str, Path]) -> None:
