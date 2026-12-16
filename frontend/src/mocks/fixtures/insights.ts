@@ -14,13 +14,13 @@ const aiInterpretation: Schema<'AIInterpretation'> = {
   purpose: {
     title: 'Purpose',
     text: 'A small task tracker exposing a JSON API for creating and listing tasks.',
-    confidence: 'likely',
+    confidence: 'likely', supported: true,
     citations: [citation('C1', 'backend/taskboard/api/routes.py', 11, 33, null)],
   },
   architectural_style: {
     title: 'Architectural style',
     text: 'Layered: HTTP routes delegate to a service class that uses ORM models.',
-    confidence: 'likely',
+    confidence: 'likely', supported: true,
     citations: [
       citation('C1', 'backend/taskboard/api/routes.py', 18, 23, 'taskboard.api.routes.create_task'),
       citation('C2', 'backend/taskboard/services/tasks.py', 14, 37, 'taskboard.services.tasks.TaskService'),
@@ -30,7 +30,7 @@ const aiInterpretation: Schema<'AIInterpretation'> = {
     {
       title: 'Dependency injection of sessions',
       text: 'Routes receive a database session through FastAPI `Depends(get_session)`.',
-      confidence: 'likely',
+      confidence: 'likely', supported: true,
       citations: [citation('C3', 'backend/taskboard/db/session.py', 12, 18, 'taskboard.db.session.get_session')],
     },
   ],
@@ -94,9 +94,9 @@ export function overviewResponse(withAi: boolean, groupDepth?: number): Schema<'
         { path: 'backend/taskboard/main.py', reasons: ['entry point'], pagerank: 0.071 },
       ],
       entry_points: [
-        { kind: 'python_main', label: 'python -m taskboard.main', command: null, evidence: ev('backend/taskboard/main.py', 22, 'if __name__ == "__main__":') },
-        { kind: 'project_script', label: 'taskboard', command: 'taskboard = "taskboard.main:app"', evidence: ev('backend/pyproject.toml', 10) },
-        { kind: 'package_start', label: 'npm run dev', command: 'vite', evidence: ev('web/package.json', 3) },
+        { kind: 'python_main', target: ev('backend/taskboard/main.py', 8), label: 'python -m taskboard.main', command: null, evidence: ev('backend/taskboard/main.py', 22, 'if __name__ == "__main__":') },
+        { kind: 'project_script', target: null, label: 'taskboard', command: 'taskboard = "taskboard.main:app"', evidence: ev('backend/pyproject.toml', 10) },
+        { kind: 'package_start', target: null, label: 'npm run dev', command: 'vite', evidence: ev('web/package.json', 3) },
       ],
       endpoints: ENDPOINTS.map((e) => ({
         id: e.id,
@@ -109,10 +109,10 @@ export function overviewResponse(withAi: boolean, groupDepth?: number): Schema<'
       })),
       config_files: ['backend/pyproject.toml', 'web/package.json', 'backend/.env'],
       external_dependencies: [
-        { name: 'fastapi', ecosystem: 'pypi', category: 'web-framework', version_spec: '>=0.110', importers: 2, evidence: [ev('backend/pyproject.toml', 4)] },
-        { name: 'sqlalchemy', ecosystem: 'pypi', category: 'db-driver', version_spec: '>=2.0', importers: 2, evidence: [ev('backend/pyproject.toml', 4)] },
-        { name: 'uvicorn', ecosystem: 'pypi', category: null, version_spec: '>=0.29', importers: 1, evidence: [ev('backend/pyproject.toml', 4)] },
-        { name: 'react', ecosystem: 'npm', category: null, version_spec: '^19.0.0', importers: 1, evidence: [ev('web/package.json', 4)] },
+        { name: 'fastapi', ecosystem: 'pypi', category: 'web-framework', version_spec: '>=0.110', declaration_scopes: null, importers: 2, evidence: [ev('backend/pyproject.toml', 4)] },
+        { name: 'sqlalchemy', ecosystem: 'pypi', category: 'db-driver', version_spec: '>=2.0', declaration_scopes: null, importers: 2, evidence: [ev('backend/pyproject.toml', 4)] },
+        { name: 'uvicorn', ecosystem: 'pypi', category: null, version_spec: '>=0.29', declaration_scopes: null, importers: 1, evidence: [ev('backend/pyproject.toml', 4)] },
+        { name: 'react', ecosystem: 'npm', category: null, version_spec: '^19.0.0', declaration_scopes: null, importers: 1, evidence: [ev('web/package.json', 4)] },
       ],
       test_directories: ['backend/tests'],
       build_instructions: [
@@ -125,6 +125,7 @@ export function overviewResponse(withAi: boolean, groupDepth?: number): Schema<'
         { source: 'manifest_script', title: 'npm run build', text: 'tsc -b && vite build', evidence: ev('web/package.json', 3) },
       ],
       cycles: [],
+      changed_evidence_files: null,
       starting_points: [
         { path: 'backend/taskboard/main.py', reason: 'Application entry point; mounts the routes.' },
         { path: 'backend/taskboard/api/routes.py', reason: 'All HTTP endpoints are declared here.' },

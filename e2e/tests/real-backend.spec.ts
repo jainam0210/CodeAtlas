@@ -47,8 +47,10 @@ test('imports the Python fixture and uses the real API from overview through exp
   await card.getByRole('link', { name: 'python-fixture', exact: true }).click()
   await expect(page).toHaveURL(/#\/repos\/python-fixture-[0-9a-f]{8}\/overview$/)
   const repoId = /#\/repos\/([^/]+)\//.exec(page.url())![1]!
+  const originProof = await page.evaluate(() => sessionStorage.getItem('codeatlas-session'))
+  expect(originProof).toMatch(/^[a-f0-9]{64}$/)
   const api = async <T,>(route: string) => {
-    const response = await page.request.get(`/api/repos/${repoId}${route}`)
+    const response = await page.request.get(`/api/repos/${repoId}${route}`, { headers: { 'X-CodeAtlas-Origin-Proof': originProof! } })
     expect(response.ok(), route).toBe(true)
     return (await response.json()) as T
   }
@@ -306,7 +308,7 @@ test('renders repository HTML as inert text and preserves local files after remo
   const readmePath = path.join(sourcePath, 'README.md')
   const sourceFile = path.join(sourcePath, 'documentation.py')
   const readme = `# Documentation fixture\n\nRepository markup ${readmeMarkup}\n\n${'README content.\n'.repeat(120)}`
-  const code = `def describe_fixture():\n    """Documentation ${docMarkup}"""\n    return 1\n`
+  const code = `def describe_fixture():\n    """Documentation ${docMarkup}"""\n    return 1\n\ndef f():\n    return 2\n\nemoji_case = ("😀🔧", f())\n`
   writeFileSync(readmePath, readme)
   writeFileSync(sourceFile, code)
 
@@ -335,6 +337,20 @@ test('renders repository HTML as inert text and preserves local files after remo
   expect(await editorScroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
   expect(await main.evaluate((el) => el.scrollHeight)).toBe(await main.evaluate((el) => el.clientHeight))
   await expect(main.locator('script, [data-repository-img]')).toHaveCount(0)
+
+  await page.getByRole('list', { name: 'Repository file tree' }).getByRole('button', { name: 'documentation.py', exact: true }).click()
+  const codeEditor = page.getByRole('textbox', { name: 'Source code' })
+  await expect(codeEditor).toContainText('emoji_case')
+  await codeEditor.press('Control+End')
+  await codeEditor.press('ArrowUp')
+  await codeEditor.press('End')
+  for (let offset = 0; offset < 'f())'.length; offset++) await codeEditor.press('ArrowLeft')
+  const definition = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/definition'))
+  await codeEditor.press('F12')
+  const result = await definition
+  expect(result.ok()).toBe(true)
+  expect(new URL(result.url()).searchParams.get('col')).toBe(String(Array.from('emoji_case = ("😀🔧", ').length))
+  expect((await result.json() as Schema<'DefinitionResponse'>).token).toBe('f')
 
   await page.keyboard.press('Control+k')
   await page.getByRole('combobox', { name: 'Find a page, file, symbol, or repository' }).fill('describe_fixture')

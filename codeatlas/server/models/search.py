@@ -8,6 +8,8 @@ from pydantic import Field
 
 from codeatlas.server.models.common import ApiModel, PageInfo, SearchMode, SymbolRef
 
+type SearchSignal = Literal["keyword", "symbol", "semantic", "graph"]
+
 
 class SignalScores(ApiModel):
     """Per-signal scores for transparency. ``None`` = signal not used or no hit."""
@@ -50,6 +52,8 @@ class SearchPage(PageInfo):
     items: list[SearchResult]
     took_ms: float
     semantic_available: bool
+    effective_signals: list[SearchSignal] | None = None
+    embedding_model: str | None = None
     notice: str | None = Field(
         default=None, description="e.g. why a semantic mode fell back or was unavailable"
     )

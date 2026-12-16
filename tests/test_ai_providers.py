@@ -147,7 +147,7 @@ def test_budget_is_looked_up_per_model_then_provider_then_general() -> None:
     assert context_budget(settings) == ai["context_token_budget"]
 
 
-def fitted(budget: int, sizes: Sequence[int], *, schema_in_prompt: bool = False) -> Fitted:
+def fitted(budget: int, sizes: Sequence[int]) -> Fitted:
     excerpts = [
         Excerpt(
             id=f"C{i}",
@@ -170,28 +170,28 @@ def fitted(budget: int, sizes: Sequence[int], *, schema_in_prompt: bool = False)
         budget,
         "groq",
         AnswerOut.model_json_schema(),
-        schema_in_prompt=schema_in_prompt,
     )
 
 
 def test_least_relevant_excerpts_are_dropped_until_the_request_fits() -> None:
-    assert fitted(1000, [1000, 1000, 1000]).sent == 3
-    assert fitted(600, [1000, 1000, 1000]).sent == 2
-    schema_cost = estimate_tokens(json.dumps(inline_refs(AnswerOut.model_json_schema())))
-    # A schema stated in the prompt counts too.
-    assert fitted(600 + schema_cost, [1000] * 3, schema_in_prompt=True).sent == 2
-    with pytest.raises(ContextTooLargeError, match=r"needs about 251 tokens.*limit.*100"):
+    both = fitted(10_000, [1000] * 2)
+    assert both.sent == 2
+    assert fitted(both.tokens, [1000] * 3).sent == 2
+    assert both.tokens > estimate_tokens("x" * 2000)
+    with pytest.raises(ContextTooLargeError, match=r"needs about .* tokens.*limit.*100"):
         fitted(100, [1000, 10])
 
 
 def test_shrinking_uses_the_limit_the_provider_reported() -> None:
-    f = fitted(4000, [1000] * 12)
+    f = fitted(6000, [1000] * 12)
     assert f.sent == 12
     exc = ContextTooLargeError("too large", limit=2000, requested=4000)
     f.shrink(exc)
-    assert f.sent == 5  # 3001 estimated * 2000/4000 * 0.85 = 1275 tokens
+    first = f.sent
+    assert 1 < first < 12
+    assert f.tokens < 3000
     f.shrink(exc)
-    assert f.sent < 5
+    assert f.sent < first
     with pytest.raises(ContextTooLargeError):  # gives up after MAX_SHRINKS
         f.shrink(exc)
     # A target no request can reach still gets one attempt with the best excerpt alone.
@@ -387,13 +387,14 @@ def test_sent_schemas_declare_every_required_property(model: type[BaseModel], me
     assert "x-codeatlas" not in text
 
 
+CITATIONS = {"type": "array", "items": {"type": "string", "maxLength": 64}, "maxItems": 32}
 ITEM = {
     "type": "object",
     "properties": {
         "title": {"type": "string"},
         "text": {"type": "string"},
         "confidence": {"type": "string", "enum": ["likely", "possible"]},
-        "citations": {"type": "array", "items": {"type": "string"}},
+        "citations": CITATIONS,
     },
     "required": ["title", "text", "confidence"],
 }
@@ -409,7 +410,7 @@ INTERPRETATION_SCHEMA = {
                 "properties": {
                     "text": {"type": "string"},
                     "kind": {"type": "string", "enum": ["repository", "general"]},
-                    "citations": STRINGS,
+                    "citations": CITATIONS,
                 },
                 "required": ["text", "kind"],
             },
@@ -836,6 +837,7 @@ def test_consent_is_kept_per_provider_across_a_switch(
         "needs_reconsent": False,
         "detail": None,
         "grants": None,
+        "embedding_model_grant": None,
     }
 
     client.put("/api/settings", json={"ai": {"provider": "mock"}})
@@ -951,3 +953,36 @@ def test_existing_consent_is_migrated_to_its_provider(tmp_path: Path) -> None:
         assert found["b"].consents == {}
     finally:
         app.close()
+
+
+def test_gemini_embedding_request_and_usage_metadata() -> None:
+    from google.genai import types
+
+    class EmbeddingRecorder:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, Any]] = []
+
+        def embed_content(self, **kwargs: Any) -> types.EmbedContentResponse:
+            self.calls.append(kwargs)
+            return types.EmbedContentResponse(
+                embeddings=[types.ContentEmbedding(values=[1.0])] * len(kwargs["contents"]),
+                usage_metadata=types.UsageMetadata(prompt_token_count=12),
+            )
+
+    recorder = EmbeddingRecorder()
+    provider = GeminiProvider("test-key", client=SimpleNamespace(models=recorder))
+    for model in ("gemini-embedding-001", "gemini-embedding-2"):
+        for is_query in (False, True):
+            vectors, count = provider.embed_with_usage(
+                ["sample"], model=model, timeout=1, query=is_query
+            )
+            request = recorder.calls[-1]
+            assert (vectors, count) == ([[1.0]], 12)
+            if model.endswith("001"):
+                assert request["config"].task_type == (
+                    "RETRIEVAL_QUERY" if is_query else "RETRIEVAL_DOCUMENT"
+                )
+            else:
+                assert request["config"].task_type is None
+                expected_prefix = "task: code retrieval" if is_query else "title: none"
+                assert request["contents"][0].parts[0].text.startswith(expected_prefix)

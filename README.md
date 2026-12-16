@@ -14,7 +14,7 @@ CodeAtlas never executes the code it analyzes.
 
 ## Status
 
-Phase 2 is integrated. The web app uses the local FastAPI backend for repository analysis, search, learning, interview practice, and exports. To use AI, configure a provider key, select the provider in Settings, and grant consent for the repository. Select **None** in Settings to turn AI off.
+Phase 2 is integrated. The web app uses the local FastAPI backend for repository analysis, search, learning, interview practice, and exports. To use AI, configure a provider key, select the provider in Settings, and grant consent for the repository. Gemini embeddings require separate repository consent for bulk indexing and semantic search queries. Select **None** in Settings to stop sending repository data to AI providers.
 
 ## Development
 

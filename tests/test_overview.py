@@ -140,7 +140,7 @@ def test_extracted_overview(env: tuple[TestClient, FastAPI, str]) -> None:
     assert fws["Requests"]["category"] == "http-client"
     assert {"shop", "tests"} <= {e["path"] for e in ex["structure"]}
     assert ex["major_modules"][0]["id"].startswith("subsystem:")
-    assert any("entry point" in f["reasons"] for f in ex["important_files"])
+    assert any("static entry-point candidate" in f["reasons"] for f in ex["important_files"])
     kinds = {e["kind"] for e in ex["entry_points"]}
     assert {"project_script", "python_main"} <= kinds
     script = next(e for e in ex["entry_points"] if e["kind"] == "project_script")
@@ -156,7 +156,7 @@ def test_extracted_overview(env: tuple[TestClient, FastAPI, str]) -> None:
     assert builds[("makefile_target", "make test")]["text"] == "pytest -q"
     assert builds[("makefile_target", "make lint")]["evidence"]["line"] == 7
     assert ("readme", "License") not in builds
-    assert ex["starting_points"][0]["reason"].startswith("Entry point")
+    assert ex["starting_points"][0]["reason"].startswith("Static entry-point candidate")
 
 
 def test_ai_interpretation_is_separate_cited_and_cached(
@@ -217,3 +217,54 @@ def test_ai_interpretation_is_separate_cited_and_cached(
         # null keeps the current value (SettingsUpdate semantics); a keyless provider
         # leaves AI unavailable for the next test.
         client.put("/api/settings", json={"ai": {"provider": "groq"}})
+
+
+def test_overview_uses_indexed_evidence_and_labels_declarations(tmp_path) -> None:
+    from codeatlas.graph.model import load_graph
+    from codeatlas.indexing.pipeline import index_repository
+    from codeatlas.learning.interview import Facts, build_questions
+    from codeatlas.overview.facts import extract_overview
+    from codeatlas.store import app_store
+    from codeatlas.store.index_store import open_index
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    readme = root / "README.md"
+    readme.write_text("Indexed description.\n")
+    (root / "package.json").write_text('{"main":"missing.js","devDependencies":{"pg":"^1"}}')
+    (root / "a.js").write_text('import { b } from "./b.js";\nimport { another } from "./b.js";\n')
+    (root / "b.js").write_text("export const b = 1;\nexport const another = 2;\n")
+    config = AppConfig(home=tmp_path / "data")
+    with app_store.open_app(config.app_db) as conn:
+        repo = app_store.create_repo(
+            conn,
+            repo_id="demo-00000000",
+            name="demo",
+            source_kind="local",
+            source=str(root),
+            local_path=str(root),
+            branch=None,
+        )
+    with open_index(config.index_db(repo.id)) as conn:
+        index_repository(conn, root, config, use_git=False)
+        graph = load_graph(conn)
+        overview = extract_overview(conn, graph, repo, group_depth=1)
+        assert overview.description == "Indexed description."
+        declaration = next(e for e in overview.entry_points if e.kind == "package_main")
+        assert declaration.evidence.path == "package.json"
+        assert declaration.target is None
+        assert all("execution starts" not in s.reason for s in overview.starting_points)
+        assert any(
+            "imported by 1 file" in f.reasons for f in overview.important_files if f.path == "b.js"
+        )
+        pg = next(d for d in overview.external_dependencies if d.name == "pg")
+        assert pg.declaration_scopes == ["devDependencies"]
+        question = build_questions(Facts(overview, graph), {}, "database_design")[0].question
+        assert question.established is False
+        assert "Runtime data access is not established" in question.deterministic_answer
+        assert not question.evidence  # the manifest edge has no exact source line
+
+        readme.write_text("New unindexed description.\n")
+        changed = extract_overview(conn, graph, repo, group_depth=1)
+        assert changed.description is None
+        assert changed.changed_evidence_files == ["README.md"]

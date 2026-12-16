@@ -28,12 +28,13 @@ from typing import Any, cast
 from pydantic import BaseModel, ValidationError
 
 from codeatlas.ai import cache
-from codeatlas.ai.budget import Fitted, Prompt, context_budget
+from codeatlas.ai.budget import Fitted, Prompt, context_budget, request_tokens
 from codeatlas.ai.consent import require_consent
 from codeatlas.ai.errors import (
     AiError,
     ContextTooLargeError,
     InvalidOutputError,
+    NoConsentError,
     NoProviderError,
     RateLimitedError,
     UpstreamError,
@@ -87,7 +88,6 @@ def provider_instance(name: str) -> Provider:
 class ResolvedProvider:
     name: ProviderName
     model: str
-    fast_model: str
     provider: Provider
     timeout_s: float
     max_retries: int
@@ -103,7 +103,6 @@ def resolve_provider(settings: dict[str, Any]) -> ResolvedProvider:
     return ResolvedProvider(
         name=cast(ProviderName, name),
         model=models["answer"],
-        fast_model=models["fast"],
         provider=provider_instance(name),
         timeout_s=float(ai["timeout_s"]),
         max_retries=int(ai["max_retries"]),
@@ -200,10 +199,24 @@ class AiClient:
             conn.close()
 
     # -- calls --------------------------------------------------------------------------
+    def _require_live_consent(self) -> None:
+        conn = app_store.open_app(self.config.app_db)
+        try:
+            repo = app_store.get_repo(conn, self.repo.id)
+            settings = app_store.get_settings(conn, self.config)
+        finally:
+            conn.close()
+        if repo is None or repo.created_at != self.repo.created_at:
+            raise NoConsentError("This repository's AI consent is no longer available.")
+        if settings["ai"]["provider"] != self.provider:
+            raise NoConsentError("The AI provider was changed in Settings. Start a new request.")
+        require_consent(repo, self.provider)
+
     def _retrying[R](self, call: Callable[[], R]) -> R:
         attempt = 0
         while True:
             try:
+                self._require_live_consent()
                 return call()
             except RateLimitedError as exc:
                 if exc.quota_exhausted or attempt >= self.resolved.max_retries:
@@ -244,7 +257,6 @@ class AiClient:
             self.resolved.token_budget,
             self.provider,
             schema.model_json_schema(),
-            schema_in_prompt=not self.resolved.provider.supports_structured_output,
         )
 
     def generate_for[T: BaseModel](
@@ -271,6 +283,7 @@ class AiClient:
                         cache_key=cache_key,
                         use_cache=False,
                         excerpts=fitted.sent,
+                        fitted=fitted,
                     )
                     break
                 except ContextTooLargeError as exc:
@@ -285,6 +298,8 @@ class AiClient:
         try:
             value = schema.model_validate(hit["output"])
         except (ValidationError, KeyError):
+            if cache_key is not None:
+                cache.evict(self.conn, cache_key)
             return None
         return Generated(value, Usage(), 0, True, hit["output"], cache.excerpt_count(hit))
 
@@ -296,6 +311,7 @@ class AiClient:
         cache_key: str | None = None,
         use_cache: bool = True,
         excerpts: int | None = None,
+        fitted: Fitted | None = None,
     ) -> Generated[T]:
         """Structured output with one repair retry. Usage is recorded here, except for the
         final successful call, which the caller records with its validation stats via
@@ -310,7 +326,7 @@ class AiClient:
         if value is None:
             self.record("invalid_output", usage, latency)
             return self.repair(
-                messages, text, error, schema, cache_key=cache_key, excerpts=excerpts
+                messages, text, error, schema, cache_key=cache_key, excerpts=excerpts, fitted=fitted
             )
         return self._store(value, usage, latency, cache_key, excerpts)
 
@@ -331,10 +347,33 @@ class AiClient:
         *,
         cache_key: str | None = None,
         excerpts: int | None = None,
+        fitted: Fitted | None = None,
     ) -> Generated[T]:
         """The single repair retry after invalid output (SPEC §11.1)."""
+        json_schema = schema.model_json_schema()
+        budget = self.resolved.token_budget
         retry = repair_messages(messages, bad_text, error)
-        text, usage, latency = self._timed_generate(retry, schema.model_json_schema())
+        if request_tokens(retry, self.provider, json_schema) > budget:
+            # The schema diagnostic suffices for repair without copying the entire response.
+            retry = repair_messages(messages, "", error)
+            if fitted is not None and request_tokens(retry, self.provider, json_schema) > budget:
+                fitted_prompt = fitted.prompt
+                fitted = Fitted(
+                    Prompt(
+                        fitted.prompt.ctx,
+                        lambda items: repair_messages(fitted_prompt.build(items), "", error),
+                    ),
+                    budget,
+                    self.provider,
+                    json_schema,
+                    max_excerpts=fitted.sent,
+                )
+                retry, excerpts = fitted.messages, fitted.sent
+            elif request_tokens(retry, self.provider, json_schema) > budget:
+                raise ContextTooLargeError(
+                    "The JSON repair would exceed the estimated input budget."
+                )
+        text, usage, latency = self._timed_generate(retry, json_schema)
         value, _ = _parse(text, schema)
         if value is None:
             self.record("invalid_output", usage, latency)
@@ -364,6 +403,7 @@ class AiClient:
         while True:
             yielded = False
             try:
+                self._require_live_consent()
                 for chunk in self.resolved.provider.stream(
                     messages,
                     model=self.model,
@@ -405,6 +445,8 @@ def _parse[T: BaseModel](text: str, schema: type[T]) -> tuple[T | None, str]:
         data = json.loads(candidate)
     except json.JSONDecodeError as exc:
         return None, f"invalid JSON: {exc.msg} at position {exc.pos}"
+    except (ValueError, RecursionError):
+        return None, "JSON exceeds supported numeric or nesting limits"
     try:
         return schema.model_validate(data), ""
     except ValidationError as exc:

@@ -69,6 +69,7 @@ interface MockState {
   nextJobId: number
   settings: Schema<'Settings'>
   saved: Map<string, Schema<'SavedAnswer'>[]>
+  issuedAnswers: Map<string, string>
   ratings: Map<string, Map<string, number>>
   progress: Map<string, Map<string, Schema<'ProgressResponse'>>>
 }
@@ -84,6 +85,7 @@ function initialState(): MockState {
     nextJobId: 10,
     settings: structuredClone(settings),
     saved: new Map([[REPO_ID, structuredClone(savedAnswers)]]),
+    issuedAnswers: new Map(),
     ratings: new Map(),
     progress: new Map(),
   }
@@ -128,7 +130,7 @@ function aiStatus(repo: Schema<'RepoDetail'>, requested: boolean): Schema<'AiSta
 /** Re-evaluate consent against the active provider after it or the grants changed. */
 function updateConsent(detail: Schema<'RepoDetail'>, grants = detail.ai_consent_status.grants): void {
   const active = state.settings.ai.provider
-  detail.ai_consent_status = consentStatus(active, grants)
+  detail.ai_consent_status = { ...consentStatus(active, grants), embedding_model_grant: detail.ai_consent_status.embedding_model_grant }
   detail.ai_consent = active ? detail.ai_consent_status.granted : grants.length > 0
 }
 
@@ -494,7 +496,13 @@ export const handlers = [
     const provider = state.settings.ai.provider
     if (!provider) return problem(503, 'Choose an AI provider in Settings.', 'ai-provider-required')
     if (!body.question?.trim() || body.question.length > 4000) return problem(422, 'Question must contain between 1 and 4,000 characters.', 'validation')
-    return sse(askEvents(body.question, provider, state.settings.ai.models[provider].answer))
+    const events = askEvents(body.question, provider, state.settings.ai.models[provider].answer)
+    const final = events.find((event) => event.type === 'final')
+    if (final) {
+      final.save_proof = crypto.randomUUID()
+      state.issuedAnswers.set(final.save_proof, JSON.stringify([detail.id, body.question, final.answer]))
+    }
+    return sse(events)
   }),
 
   http.post(`${API}/repos/:repo_id/consent`, async ({ params, request }) => {
@@ -502,6 +510,13 @@ export const handlers = [
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'ConsentRequest'>
     if (body.granted && !body.provider) return problem(422, 'Provider is required when granting consent.', 'validation')
+    if (body.embeddings) {
+      if (body.provider !== 'gemini' || (body.granted && !body.model)) return problem(422, 'Gemini model is required.', 'validation')
+      if (body.granted && (!state.settings.ai.provider || state.settings.embeddings.provider !== 'gemini' || body.model !== state.settings.embeddings.model)) return problem(409, 'Select this Gemini embedding model in Settings first.', 'embedding-settings')
+      detail.ai_consent_status.embedding_model_grant = body.granted ? body.model ?? null : null
+      return HttpResponse.json({ ...consentResponse(body, detail.ai_consent_status), ai_consent: body.granted, repo_id: detail.id })
+    }
+    if (!body.granted && !body.provider) detail.ai_consent_status.embedding_model_grant = null
     const others = detail.ai_consent_status.grants.filter((g) => body.provider && g.provider !== body.provider)
     updateConsent(detail, body.granted && body.provider
       ? [...others, { provider: body.provider, model: body.model ?? null, granted_at: NOW }]
@@ -529,11 +544,28 @@ export const handlers = [
     const detail = repoOr404(params.repo_id as string)
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'SaveAnswerRequest'>
+    if (!body.question?.trim() || !Array.isArray(body.answer?.claims)) {
+      return problem(422, 'Provide a question and an answer.', 'validation')
+    }
     const items = state.saved.get(detail.id) ?? []
+    const verified = body.save_proof && state.issuedAnswers.get(body.save_proof) ===
+      JSON.stringify([detail.id, body.question, body.answer])
+    const missing = 'The indexed source does not establish this. The server could not verify the provenance of this submitted answer.'
+    const answer: Schema<'GroundedAnswer'> = verified ? body.answer : {
+      ...body.answer,
+      claims: body.answer.claims.map((claim) => ({
+        ...claim, citations: [], validation: 'unverified', validation_notes: [missing],
+      })),
+      citations: [], searched: [], cached: false, insufficient_evidence: true, missing,
+      validation: {
+        claims: body.answer.claims.length, supported: 0, weakly_supported: 0,
+        unsupported: 0, unverified: body.answer.claims.length, general: 0, removed_citation_ids: [],
+      },
+    }
     const saved: Schema<'SavedAnswer'> = {
       id: Math.max(0, ...items.map((s) => s.id)) + 1,
       question: body.question,
-      answer: body.answer,
+      answer,
       created_at: NOW,
     }
     state.saved.set(detail.id, [...items, saved])

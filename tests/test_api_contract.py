@@ -236,12 +236,30 @@ def test_session_required(
     assert resp.headers["content-type"].startswith("application/problem+json")
 
 
+def test_schema_requires_session(anon_client: TestClient, client: TestClient) -> None:
+    denied = anon_client.get("/api/openapi.json")
+    assert denied.status_code == 401
+    assert denied.headers["content-type"].startswith("application/problem+json")
+    assert client.get("/api/openapi.json").status_code == 200
+
+
 def test_wrong_session_token_rejected(anon_client: TestClient) -> None:
     anon_client.cookies.set("codeatlas_session", "wrong")
     assert anon_client.get("/api/repos").status_code == 401
 
 
-@pytest.mark.parametrize("host", ["evil.example", "127.0.0.1.evil.example", "", "10.0.0.5"])
+@pytest.mark.parametrize(
+    "host",
+    [
+        "evil.example",
+        "127.0.0.1.evil.example",
+        "",
+        "10.0.0.5",
+        "[::1].invalid",
+        "localhost:bad",
+        "localhost:65536",
+    ],
+)
 def test_foreign_host_rejected(client: TestClient, host: str) -> None:
     resp = client.get("/api/repos", headers={"host": host})
     assert resp.status_code == 400
@@ -344,3 +362,8 @@ def test_committed_openapi_is_current() -> None:
 
     committed = Path(__file__).resolve().parent.parent / "frontend" / "src" / "api" / "openapi.json"
     assert json.loads(committed.read_text("utf-8")) == SCHEMA, "run `make api` and commit"
+
+
+def test_duplicate_host_is_rejected(client: TestClient) -> None:
+    response = client.get("/api/repos", headers=[("host", "localhost"), ("host", "localhost")])
+    assert response.status_code == 400

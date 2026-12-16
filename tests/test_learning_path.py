@@ -166,6 +166,11 @@ def test_exercises_checked_against_the_graph(env: tuple[TestClient, FastAPI, str
     assert partial["score"] == round(1 / (len(expected) + 1), 4)
     full = progress(client, repo, item_id=impact["id"], kind="exercise", answer=expected).json()
     assert (full["correct"], full["score"]) == (True, 1.0)
+    invented = progress(
+        client, repo, item_id=impact["id"], kind="exercise", answer=[*expected, "invented.py"]
+    ).json()
+    assert invented["correct"] is False
+    assert invented["score"] == round(len(expected) / (len(expected) + 1), 4)
     locate = exercises["locate"]
     loc = progress(client, repo, item_id=locate["id"], kind="exercise", answer=["?"]).json()
     ok = progress(client, repo, item_id=locate["id"], kind="exercise", answer=loc["expected"])
@@ -223,6 +228,24 @@ def test_ai_quiz_and_walkthrough(
                 client, repo, item_id="quiz:ai:technical:9", kind="quiz", answer=["o0"]
             ).status_code
             == 404
+        )
+
+        client.put(
+            "/api/settings",
+            json={"ai": {"models": {"mock": {"answer": "new-model", "fast": "mock-fast"}}}},
+        )
+        new = learning(client, repo, ai="true", level="technical")
+        replacement = next(
+            quiz for stage in new["stages"] for quiz in stage["quizzes"] if quiz["origin"] == "ai"
+        )
+        assert replacement["id"] != q["id"]
+        assert replacement["id"] not in new["item_progress"]
+        assert (
+            progress(client, repo, item_id=q["id"], kind="quiz", answer=["o0"]).status_code == 404
+        )
+        client.put(
+            "/api/settings",
+            json={"ai": {"models": {"mock": {"answer": "mock-answer", "fast": "mock-fast"}}}},
         )
 
         walk = client.post(

@@ -938,10 +938,10 @@
             "schema": {
               "type": "integer",
               "minimum": 0,
-              "description": "0-based column",
+              "description": "0-based Unicode code-point column",
               "title": "Col"
             },
-            "description": "0-based column"
+            "description": "0-based Unicode code-point column"
           }
         ],
         "responses": {
@@ -5725,6 +5725,17 @@
           },
           "usage": {
             "$ref": "#/components/schemas/AiUsageInfo"
+          },
+          "save_proof": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Save Proof"
           }
         },
         "additionalProperties": false,
@@ -5732,7 +5743,8 @@
         "required": [
           "type",
           "answer",
-          "usage"
+          "usage",
+          "save_proof"
         ],
         "title": "AskFinalEvent"
       },
@@ -6481,6 +6493,18 @@
               }
             ],
             "title": "Model"
+          },
+          "embeddings": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embeddings",
+            "description": "Consent for Gemini bulk embedding and search queries"
           }
         },
         "additionalProperties": false,
@@ -6584,6 +6608,17 @@
             "type": "array",
             "title": "Grants",
             "description": "Every provider with consent"
+          },
+          "embedding_model_grant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model Grant"
           }
         },
         "additionalProperties": false,
@@ -6593,7 +6628,8 @@
           "granted",
           "needs_reconsent",
           "detail",
-          "grants"
+          "grants",
+          "embedding_model_grant"
         ],
         "title": "ConsentStatus",
         "description": "Consent of one repository, judged against the provider that is active now."
@@ -7090,6 +7126,16 @@
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -7098,7 +7144,8 @@
           "kind",
           "label",
           "command",
-          "evidence"
+          "evidence",
+          "target"
         ],
         "title": "EntryPoint"
       },
@@ -7382,6 +7429,20 @@
             "title": "Importers",
             "description": "Files with imports edges to this external"
           },
+          "declaration_scopes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaration Scopes"
+          },
           "evidence": {
             "items": {
               "$ref": "#/components/schemas/Evidence"
@@ -7398,6 +7459,7 @@
           "category",
           "version_spec",
           "importers",
+          "declaration_scopes",
           "evidence"
         ],
         "title": "ExternalDependency"
@@ -7517,6 +7579,20 @@
             },
             "type": "array",
             "title": "Starting Points"
+          },
+          "changed_evidence_files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Evidence Files"
           }
         },
         "additionalProperties": false,
@@ -7536,7 +7612,8 @@
           "test_directories",
           "build_instructions",
           "cycles",
-          "starting_points"
+          "starting_points",
+          "changed_evidence_files"
         ],
         "title": "ExtractedOverview",
         "description": "Deterministic facts, labelled 'Extracted from the repository'."
@@ -8861,6 +8938,17 @@
             ],
             "title": "Peak Rss Mb"
           },
+          "peak_process_tree_rss_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Process Tree Rss Mb"
+          },
           "error": {
             "anyOf": [
               {
@@ -8888,6 +8976,7 @@
           "files_renamed",
           "duration_ms",
           "peak_rss_mb",
+          "peak_process_tree_rss_mb",
           "error"
         ],
         "title": "IndexRunSummary"
@@ -8944,6 +9033,17 @@
             },
             "type": "array",
             "title": "Citations"
+          },
+          "supported": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supported"
           }
         },
         "additionalProperties": false,
@@ -8952,7 +9052,8 @@
           "title",
           "text",
           "confidence",
-          "citations"
+          "citations",
+          "supported"
         ],
         "title": "InterpretationItem"
       },
@@ -9357,6 +9458,17 @@
             ],
             "title": "Peak Rss Mb"
           },
+          "peak_process_tree_rss_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Process Tree Rss Mb"
+          },
           "error": {
             "anyOf": [
               {
@@ -9389,6 +9501,7 @@
           "files_renamed",
           "duration_ms",
           "peak_rss_mb",
+          "peak_process_tree_rss_mb",
           "error"
         ],
         "title": "Job",
@@ -11546,6 +11659,17 @@
               }
             ],
             "title": "Semantic Reason"
+          },
+          "git_last_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Last Commit"
           }
         },
         "additionalProperties": false,
@@ -11554,7 +11678,8 @@
           "git",
           "git_reason",
           "semantic_search",
-          "semantic_reason"
+          "semantic_reason",
+          "git_last_commit"
         ],
         "title": "RepoCapabilities"
       },
@@ -11936,6 +12061,18 @@
           },
           "answer": {
             "$ref": "#/components/schemas/GroundedAnswer"
+          },
+          "save_proof": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Save Proof"
           }
         },
         "additionalProperties": false,
@@ -12103,6 +12240,31 @@
             "type": "boolean",
             "title": "Semantic Available"
           },
+          "effective_signals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchSignal"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Signals"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          },
           "notice": {
             "anyOf": [
               {
@@ -12127,6 +12289,8 @@
           "items",
           "took_ms",
           "semantic_available",
+          "effective_signals",
+          "embedding_model",
           "notice"
         ],
         "title": "SearchPage"
@@ -12289,6 +12453,15 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SearchSettingsUpdate"
+      },
+      "SearchSignal": {
+        "type": "string",
+        "enum": [
+          "keyword",
+          "symbol",
+          "semantic",
+          "graph"
+        ]
       },
       "Settings": {
         "properties": {
@@ -13426,6 +13599,11 @@
             "type": "integer",
             "title": "Input Tokens"
           },
+          "unknown_embedding_input_requests": {
+            "type": "integer",
+            "title": "Unknown Embedding Input Requests",
+            "default": 0
+          },
           "output_tokens": {
             "type": "integer",
             "title": "Output Tokens"
@@ -13458,6 +13636,7 @@
           "cached_requests",
           "failed_requests",
           "input_tokens",
+          "unknown_embedding_input_requests",
           "output_tokens",
           "avg_latency_ms",
           "day",
@@ -13482,6 +13661,11 @@
           "input_tokens": {
             "type": "integer",
             "title": "Input Tokens"
+          },
+          "unknown_embedding_input_requests": {
+            "type": "integer",
+            "title": "Unknown Embedding Input Requests",
+            "default": 0
           },
           "output_tokens": {
             "type": "integer",
@@ -13514,6 +13698,7 @@
           "cached_requests",
           "failed_requests",
           "input_tokens",
+          "unknown_embedding_input_requests",
           "output_tokens",
           "avg_latency_ms",
           "provider",
@@ -13538,6 +13723,11 @@
           "input_tokens": {
             "type": "integer",
             "title": "Input Tokens"
+          },
+          "unknown_embedding_input_requests": {
+            "type": "integer",
+            "title": "Unknown Embedding Input Requests",
+            "default": 0
           },
           "output_tokens": {
             "type": "integer",
@@ -13584,6 +13774,7 @@
           "cached_requests",
           "failed_requests",
           "input_tokens",
+          "unknown_embedding_input_requests",
           "output_tokens",
           "avg_latency_ms",
           "repo_id",
@@ -13659,6 +13850,11 @@
             "type": "integer",
             "title": "Input Tokens"
           },
+          "unknown_embedding_input_requests": {
+            "type": "integer",
+            "title": "Unknown Embedding Input Requests",
+            "default": 0
+          },
           "output_tokens": {
             "type": "integer",
             "title": "Output Tokens"
@@ -13682,6 +13878,7 @@
           "cached_requests",
           "failed_requests",
           "input_tokens",
+          "unknown_embedding_input_requests",
           "output_tokens",
           "avg_latency_ms"
         ],

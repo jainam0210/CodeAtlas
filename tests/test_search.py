@@ -149,3 +149,56 @@ def test_chunks_follow_symbols() -> None:
     assert (9, 12) in spans  # f, with its nested g kept inside
     assert all(c.content_hash for c in chunks)
     assert len({c.content_hash for c in chunks}) == len(chunks)
+
+
+def test_symbol_fuzzy_total_does_not_depend_on_page_size(tmp_path) -> None:
+    from codeatlas.store.index_store import open_index
+
+    with open_index(tmp_path / "index.db") as db:
+        db.execute(
+            "INSERT INTO files (id, path, tier, size, sha256, loc, is_test, is_config, "
+            "is_generated, is_secret_like, parse_status) VALUES "
+            "(1, 'a.py', 'deep', 1, 'x', 2, 0, 0, 0, 0, 'ok')"
+        )
+        db.executemany(
+            "INSERT INTO symbols (file_id, name, qualified_name, kind, start_line, start_col, "
+            "end_line, end_col, decorators_json, exported, content_hash) "
+            "VALUES (1, ?, ?, 'function', 1, 0, 1, 1, '[]', 0, 'x')",
+            [(key, key) for key in ("abc", "axbyc")],
+        )
+        first, total = symbol_search(db, "abc", page_size=1)
+        second, next_total = symbol_search(db, "abc", page=2, page_size=1)
+        assert [h.name for h in first + second] == ["abc", "axbyc"]
+        assert total == next_total == 2
+
+
+def test_keyword_path_terms_are_literal_and_use_shell_globs(tmp_path) -> None:
+    from codeatlas.store.index_store import open_index
+
+    with open_index(tmp_path / "index.db") as db:
+        db.executemany(
+            "INSERT INTO files (path, tier, size, sha256, loc, is_test, is_config, "
+            "is_generated, is_secret_like, parse_status) VALUES "
+            "(?, 'basic', 1, 'x', 1, 0, 0, 0, 0, 'ok')",
+            [(name,) for name in ("axb.txt", "a_b.txt", "b_a_b.txt")],
+        )
+        hits, _ = keyword_search(db, "a_b")
+        assert [hit.path for hit in hits] == ["a_b.txt", "b_a_b.txt"]
+        hits, _ = keyword_search(db, "a_b", path_glob="[!a]*.txt")
+        assert [hit.path for hit in hits] == ["b_a_b.txt"]
+
+
+def test_keyword_builds_only_the_page_snippets(conn, monkeypatch) -> None:
+    from codeatlas.store import fts
+
+    original = fts.make_snippet
+    calls = []
+
+    def snippet(*args):
+        calls.append(args[1])
+        return original(*args)
+
+    monkeypatch.setattr(fts, "make_snippet", snippet)
+    hits, total = fts.keyword_search(conn, "def", page_size=1)
+    assert total > 1
+    assert len(calls) == len(hits) == 1

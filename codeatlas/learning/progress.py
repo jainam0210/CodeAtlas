@@ -7,7 +7,7 @@ import json
 import sqlite3
 from datetime import datetime
 
-from codeatlas.learning.exercises import check_exercise
+from codeatlas.learning.exercises import MAX_EXERCISE_ANSWERS, check_exercise
 from codeatlas.learning.quiz import build_quiz
 from codeatlas.search.service import SearchEnv
 from codeatlas.server.models.common import ProgressKind, ProgressStatus
@@ -101,7 +101,11 @@ def record_progress(env: SearchEnv, body: ProgressRequest, *, group_depth: int) 
     if body.status is not None:
         raise ProgressError("The status of a quiz or exercise comes from checking the answer.")
     graph = GRAPHS.get(env.db_path)
-    answer = [a[:500] for a in body.answer[:50]]
+    if len(body.answer) > MAX_EXERCISE_ANSWERS or any(len(a) > 4096 for a in body.answer):
+        raise ProgressError(
+            f"Submit up to {MAX_EXERCISE_ANSWERS} answers of at most 4,096 characters."
+        )
+    answer = body.answer
     if body.kind == "quiz":
         if body.item_id.startswith("quiz:ai:"):
             ai = cached_ai_quiz(env, skeleton(env, group_depth), body.item_id)

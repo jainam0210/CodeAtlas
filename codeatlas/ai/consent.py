@@ -66,6 +66,7 @@ def consent_status(repo: RepoRow, settings: dict[str, Any]) -> ConsentStatus:
         granted=active is not None and active in repo.consents,
         needs_reconsent=active is not None and active not in repo.consents and bool(repo.consents),
         detail=detail,
+        embedding_model_grant=repo.embedding_consent_model,
         grants=[
             ConsentGrant(
                 provider=cast(ProviderName, g.provider),

@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import hmac
+import re
 from collections.abc import Iterable
 
 from fastapi import Depends, Request
@@ -35,12 +36,26 @@ session_cookie = APIKeyCookie(
 )
 
 
-def _host_without_port(host_header: str) -> str:
-    host = host_header.strip().lower()
-    if host.startswith("["):  # [::1]:8000
-        end = host.find("]")
-        return host[1:end] if end != -1 else host
-    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+_AUTHORITY = re.compile(r"(?:\[([0-9a-f:.]+)\]|([a-z0-9.-]+))(?::([0-9]{1,5}))?", re.I)
+ORIGIN_PROOF_HEADER = "X-CodeAtlas-Origin-Proof"
+
+
+def _host_without_port(host_header: str) -> str | None:
+    match = _AUTHORITY.fullmatch(host_header)
+    if match is None or (match[3] and not 1 <= int(match[3]) <= 65535):
+        return None
+    return (match[1] or match[2]).lower()
+
+
+def browser_session(token: str) -> tuple[str, str, str]:
+    def derive(purpose: str) -> str:
+        return hmac.digest(token.encode(), purpose.encode(), "sha256").hex()
+
+    return (
+        f"{SESSION_COOKIE}_{derive('cookie-name')[:16]}",
+        derive("browser-cookie"),
+        derive("origin-proof"),
+    )
 
 
 class HostValidationMiddleware:
@@ -53,12 +68,12 @@ class HostValidationMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] in ("http", "websocket"):
-            host_header = ""
-            for key, value in scope.get("headers", []):
-                if key == b"host":
-                    host_header = value.decode("latin-1")
-                    break
-            if _host_without_port(host_header) not in self.allowed:
+            hosts = [
+                value.decode("latin-1")
+                for key, value in scope.get("headers", [])
+                if key.lower() == b"host"
+            ]
+            if len(hosts) != 1 or _host_without_port(hosts[0]) not in self.allowed:
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1008})
                     return
@@ -88,9 +103,11 @@ def _with_nosniff(send: Send) -> Send:
 
 async def require_session(request: Request, token: str | None = Depends(session_cookie)) -> None:
     expected: str = request.app.state.session_token
-    if token is None or not hmac.compare_digest(token.encode(), expected.encode()):
-        raise ProblemError(
-            401,
-            SIGN_IN_HINT,
-            slug="unauthorized",
-        )
+    if token is not None and hmac.compare_digest(token.encode(), expected.encode()):
+        return  # Programmatic sessions can supply the printed token directly.
+    name, cookie, proof = request.app.state.browser_session
+    if hmac.compare_digest(request.cookies.get(name, "").encode(), cookie.encode()) and (
+        hmac.compare_digest(request.headers.get(ORIGIN_PROOF_HEADER, "").encode(), proof.encode())
+    ):
+        return
+    raise ProblemError(401, SIGN_IN_HINT, slug="unauthorized")

@@ -21,3 +21,8 @@ export function download(blob: Blob, filename: string) {
 export const searchModes = [
   ['keyword', 'Keyword'], ['symbol', 'Symbol'], ['semantic', 'Semantic'], ['hybrid', 'Hybrid'], ['hybrid_graph', 'Hybrid + graph'],
 ] as const
+
+/** The definition API takes zero-based Unicode code-point columns. */
+export function sourceColumn(line: string, utf16Offset: number): number {
+  return Array.from(line.slice(0, utf16Offset)).length
+}

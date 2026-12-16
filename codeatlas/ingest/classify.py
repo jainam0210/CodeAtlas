@@ -155,7 +155,6 @@ _SECRET_GLOBS = (
     ".netrc",
     ".htpasswd",
 )
-_ENV_TEMPLATES = frozenset({".env.example", ".env.sample", ".env.template", ".env.dist"})
 
 _TEST_DIRS = frozenset({"test", "tests", "__tests__", "testing", "spec", "specs", "e2e"})
 _TEST_NAME_RES = (
@@ -188,8 +187,8 @@ def is_lockfile(path: str) -> bool:
 
 def is_secret_like(path: str) -> bool:
     name = basename(path)
-    if name.startswith(".env"):
-        return name not in _ENV_TEMPLATES
+    if name.lower().startswith(".env"):
+        return name != ".env.example"
     lowered = name.lower()
     return any(fnmatch.fnmatchcase(lowered, glob) for glob in _SECRET_GLOBS)
 

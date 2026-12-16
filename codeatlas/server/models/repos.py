@@ -72,6 +72,7 @@ class RepoCapabilities(ApiModel):
     )
     semantic_search: bool = Field(description="Embeddings exist for the active model")
     semantic_reason: str | None = None
+    git_last_commit: str | None = None
 
 
 class RepoSummary(ApiModel):
@@ -101,6 +102,7 @@ class IndexRunSummary(ApiModel):
     files_renamed: int
     duration_ms: int | None
     peak_rss_mb: float | None
+    peak_process_tree_rss_mb: float | None = None
     error: str | None
 
 
@@ -149,6 +151,7 @@ class Job(ApiModel):
     files_renamed: int
     duration_ms: int | None
     peak_rss_mb: float | None
+    peak_process_tree_rss_mb: float | None = None
     error: str | None
 
 

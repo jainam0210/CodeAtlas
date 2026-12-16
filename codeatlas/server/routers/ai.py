@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 from collections.abc import Iterator
 from datetime import datetime
@@ -14,7 +15,7 @@ from codeatlas.ai.consent import consent_granted, consent_status
 from codeatlas.ai.errors import AiError
 from codeatlas.ai.qa import TargetNotFoundError, ask_events, prepare_ask
 from codeatlas.ai.qa import explain as explain_target
-from codeatlas.ai.saved import parse_stamp, saved_answers
+from codeatlas.ai.saved import parse_stamp, save_proof, saved_answers, unverified_answer
 from codeatlas.server.models.ai import (
     AskRequest,
     ConsentRequest,
@@ -26,7 +27,7 @@ from codeatlas.server.models.ai import (
     SavedAnswerList,
 )
 from codeatlas.server.models.common import ApiModel
-from codeatlas.server.models.events import AskEvent
+from codeatlas.server.models.events import AskEvent, AskFinalEvent
 from codeatlas.server.problems import ProblemError, problem_responses
 from codeatlas.server.routers.params import REPO_PROBLEMS, SSE_OPENAPI, RepoIdPath, api_router
 from codeatlas.server.services import (
@@ -82,6 +83,10 @@ def ask(repo_id: RepoIdPath, body: AskRequest, request: Request) -> StreamingRes
     def stream() -> Iterator[str]:
         try:
             for event in ask_events(session):
+                if isinstance(event, AskFinalEvent):
+                    event.save_proof = save_proof(
+                        request.app.state.session_token, env.repo, body.question, event.answer
+                    )
                 yield _sse(event)
         finally:
             env.conn.close()
@@ -106,18 +111,37 @@ def set_consent(repo_id: RepoIdPath, body: ConsentRequest, request: Request) -> 
         settings = app_store.get_settings(conn, svc.config)
         if body.granted and model is None and body.provider is not None:
             model = settings["ai"]["models"][body.provider]["answer"]
-        repo = app_store.set_consent(
-            conn, repo.id, granted=body.granted, provider=body.provider, model=model
-        )
+        if body.embeddings:
+            emb = settings["embeddings"]
+            if body.granted and (
+                not settings["ai"]["provider"]
+                or emb["provider"] != "gemini"
+                or model != emb["model"]
+            ):
+                raise ProblemError(409, "Select this Gemini embedding model in Settings first.")
+            with conn:
+                conn.execute(
+                    "UPDATE repos SET embedding_consent_model = ?, updated_at = ? WHERE id = ?",
+                    (model if body.granted else None, app_store.now_iso(), repo.id),
+                )
+            repo = require_repo(conn, repo.id)
+        else:
+            repo = app_store.set_consent(
+                conn, repo.id, granted=body.granted, provider=body.provider, model=model
+            )
     return ConsentResponse(
         repo_id=repo.id,
-        ai_consent=body.provider in repo.consents
+        ai_consent=repo.embedding_consent_model is not None
+        if body.embeddings
+        else body.provider in repo.consents
         if body.provider is not None
         else consent_granted(repo, settings),
         provider=body.provider if body.granted else None,
         model=model if body.granted else None,
         updated_at=datetime.fromisoformat(
-            (repo.ai_consent_at or repo.updated_at).replace("Z", "+00:00")
+            (repo.updated_at if body.embeddings else repo.ai_consent_at or repo.updated_at).replace(
+                "Z", "+00:00"
+            )
         ),
         ai_consent_status=consent_status(repo, settings),
     )
@@ -146,17 +170,23 @@ def explain(repo_id: RepoIdPath, body: ExplainRequest, request: Request) -> Expl
 def create_saved_answer(
     repo_id: RepoIdPath, body: SaveAnswerRequest, request: Request
 ) -> SavedAnswer:
-    with index_db(request, repo_id) as (_, conn, _):
+    with index_db(request, repo_id) as (repo, conn, _):
+        expected = save_proof(request.app.state.session_token, repo, body.question, body.answer)
+        verified = body.save_proof is not None and hmac.compare_digest(
+            body.save_proof.encode(), expected.encode()
+        )
+        answer = body.answer if verified else unverified_answer(body.answer)
         stamp = app_store.now_iso()
         with conn:
             cur = conn.execute(
-                "INSERT INTO saved_answers (question, answer_json, created_at) VALUES (?, ?, ?)",
-                (body.question, body.answer.model_dump_json(), stamp),
+                "INSERT INTO saved_answers (question, answer_json, created_at, server_verified) "
+                "VALUES (?, ?, ?, ?)",
+                (body.question, answer.model_dump_json(), stamp, verified),
             )
         return SavedAnswer(
             id=int(cur.lastrowid or 0),
             question=body.question,
-            answer=body.answer,
+            answer=answer,
             created_at=parse_stamp(stamp),
         )
 

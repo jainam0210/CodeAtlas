@@ -33,24 +33,28 @@ export function SearchPage({ repo, semantic, open, inspect }: { repo: RepoDetail
   const [input, setInput] = useState('')
   const [lang, setLang] = useState('')
   const [path, setPath] = useState('')
-  const [request, setRequest] = useState({ q: '', lang: '', path: '', page: 1 })
+  const [request, setRequest] = useState({ q: '', lang: '', path: '', page: 1, mode: 'keyword' as Schema<'SearchMode'> })
   const results = useQuery({
-    queryKey: ['data', id, 'search', preferredMode, request],
+    queryKey: ['data', id, 'search', request],
     enabled: !!request.q,
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/search', { params: { path: repoParams(id), query: { q: request.q, mode: preferredMode, lang: request.lang ? [request.lang] : undefined, path: request.path || undefined, page: request.page, page_size: 20 } }, signal })),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/repos/{repo_id}/search', { params: { path: repoParams(id), query: { q: request.q, mode: request.mode, lang: request.lang ? [request.lang] : undefined, path: request.path || undefined, page: request.page, page_size: 20 } }, signal })),
   })
+  const defaultNeedsVectors = !preferredMode && mode !== 'keyword' && mode !== 'symbol'
+  const submittedMode = defaultNeedsVectors && !repo.capabilities.semantic_search ? 'keyword' : mode
+  const usesSemantic = (mode !== 'keyword' && mode !== 'symbol') || (request.q && request.mode !== 'keyword' && request.mode !== 'symbol')
+  const semanticReason = repo.capabilities.semantic_reason ?? (!semantic && !repo.capabilities.semantic_search ? 'Semantic search is unavailable for this index.' : null)
   return <Pane>
     <PageTitle title="Search" detail="Find indexed code, identifiers, and related implementations." />
-    <div className="segmented" aria-label="Search mode">{searchModes.map(([value, label]) => <button key={value} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => { setMode(value); setRequest({ ...request, page: 1 }) }}>{label}</button>)}</div>
+    <div className="segmented" aria-label="Search mode">{searchModes.map(([value, label]) => <button key={value} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => setMode(value)}>{label}</button>)}</div>
     {semantic && <SemanticIndexingNotice state={semantic}>{semantic.partial ? 'Semantic and hybrid results may be incomplete until it finishes.' : 'Keyword and symbol search are ready. Hybrid modes use only those until it finishes.'}</SemanticIndexingNotice>}
-    {!semantic && mode !== 'keyword' && mode !== 'symbol' && !repo.capabilities.semantic_search && <Notice>{repo.capabilities.semantic_reason ?? 'Semantic search is unavailable for this index.'}</Notice>}
-    <form className="flow" onSubmit={(event) => { event.preventDefault(); setRequest({ q: input.trim(), lang, path: path.trim(), page: 1 }) }}>
+    {usesSemantic && semanticReason && !results.data?.notice?.includes(semanticReason) && <Notice>{semanticReason}</Notice>}
+    <form className="flow" onSubmit={(event) => { event.preventDefault(); setRequest({ q: input.trim(), lang, path: path.trim(), page: 1, mode: submittedMode }) }}>
       <div className="search-form"><label className="field-with-icon"><SearchIcon size={18} /><input aria-label="Search repository" placeholder={mode === 'symbol' ? 'Search for a symbol…' : 'Search the repository…'} value={input} onChange={(event) => setInput(event.target.value)} maxLength={500} required /></label><button className="btn primary">Search <ArrowRight size={15} /></button></div>
       <div className="filter-row"><label>Language<select value={lang} onChange={(event) => setLang(event.target.value)}><option value="">All languages</option>{repo.stats?.languages.map((item) => <option key={item.language}>{item.language}</option>)}</select></label><label>Path glob<input value={path} onChange={(event) => setPath(event.target.value)} maxLength={4096} placeholder="e.g. backend/**" /></label></div>
     </form>
     {request.q ? <QueryState query={results}>{results.data && <>
       {results.data.notice && <Notice>{results.data.notice}</Notice>}
-      <p className="muted">{results.data.total} results · {results.data.took_ms} ms</p>
+      <p className="muted">{results.data.total} results · {results.data.took_ms} ms{results.data.mode !== mode && ` · ${searchModes.find(([value]) => value === results.data.mode)?.[1]} search`}</p>
       {results.data.items.length === 0 && <div className="empty"><SearchIcon size={22} /><p>No results for “{request.q}”.</p></div>}
       <div className="flow">{results.data.items.map((item, index) => <article className="result-card" key={index}>
         <div className="result-head"><FileLink path={item.path} start={item.start_line ?? undefined} end={item.end_line ?? undefined} open={open} /><span className="pill">{item.language}</span></div>

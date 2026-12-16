@@ -6,7 +6,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 import { api, unwrap } from '@/api/client'
 import type { Schema } from '@/api/types'
 import { Answer, Confidence, FileLink, Legend, Notice, Pending, QueryState, RequestError, Section, SymbolLink } from './ui'
-import { basename, repoParams } from './common'
+import { basename, repoParams, sourceColumn } from './common'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
 import { fileQuery } from './queries'
 
@@ -34,7 +34,7 @@ export function Source({ id, location, open, showPanel, openPalette }: { id: str
     if (!view) return
     const cursor = view.state.selection.main.head
     const line = view.state.doc.lineAt(cursor)
-    lookup(line.number, cursor - line.from, references)
+    lookup(line.number, sourceColumn(line.text, cursor - line.from), references)
   }
   if (!location) return <div className="empty source-empty"><FolderOpen size={30} /><h1>Source</h1><p>Choose a file in the explorer or find it in the command palette.</p><button className="btn" onClick={openPalette}>Find a file <kbd>Ctrl K</kbd></button></div>
   return <div className="source-page">

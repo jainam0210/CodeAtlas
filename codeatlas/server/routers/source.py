@@ -70,7 +70,7 @@ def get_definition(
     repo_id: RepoIdPath,
     path: RepoPathQuery,
     line: Annotated[int, Query(ge=1, description="1-based line")],
-    col: Annotated[int, Query(ge=0, description="0-based column")],
+    col: Annotated[int, Query(ge=0, description="0-based Unicode code-point column")],
     request: Request,
 ) -> DefinitionResponse:
     with index_db(request, repo_id) as (repo, conn, _):

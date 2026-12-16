@@ -95,6 +95,9 @@ export function searchResults(
     items: hits.slice(start, start + pageSize),
     took_ms: 12.4,
     semantic_available: true,
+    effective_signals: mode === 'hybrid_graph' ? ['keyword', 'symbol', 'semantic', 'graph']
+      : mode === 'hybrid' ? ['keyword', 'symbol', 'semantic'] : [mode],
+    embedding_model: mode === 'keyword' || mode === 'symbol' ? null : 'jinaai/jina-embeddings-v2-base-code',
     notice: null,
   }
 }

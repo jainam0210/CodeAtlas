@@ -11,14 +11,14 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from codeatlas.ai.budget import estimate_tokens
 from codeatlas.ai.citations import ContextChunk
 from codeatlas.ai.prompts import Excerpt
 from codeatlas.ai.redaction import redact
-from codeatlas.graph.model import GRAPHS, RepoGraph
+from codeatlas.graph.model import GRAPHS, Edge, RepoGraph
 from codeatlas.search.semantic import semantic_status
 from codeatlas.search.service import (
     ChunkRow,
@@ -88,7 +88,12 @@ class ContextBuilder:
     def add(self, row: ChunkRow, reason: str) -> bool:
         if row.id in self._seen or row.is_secret_like:
             return False
-        text, masked = redact(row.text)
+        if row.provider_text is None:
+            notice = "Refresh this repository to prepare indexed excerpts for AI."
+            if notice not in self.ctx.searched:
+                self.ctx.searched.append(notice)
+            return False
+        text, masked = redact(row.provider_text or row.text)
         raw_lines = text.split("\n")
         numbered = "\n".join(
             f"{row.start_line + i:>5} | {line}" for i, line in enumerate(raw_lines)
@@ -196,24 +201,34 @@ def classify_question(question: str, symbols: Sequence[int], files: Sequence[int
     return "general"
 
 
-def graph_summary(graph: RepoGraph, node_id: str, limit: int = 8) -> str | None:
+def secret_paths(conn: sqlite3.Connection) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT path FROM files WHERE is_secret_like = 1")}
+
+
+def graph_summary(
+    graph: RepoGraph, node_id: str, limit: int = 8, *, excluded: set[str] | None = None
+) -> str | None:
     """A compact, factual neighbourhood description of one file or symbol."""
+    excluded = excluded or set()
     node = graph.nodes.get(node_id)
-    if node is None:
+    if node is None or node.path in excluded:
         return None
     label = node.qualified_name or node.path or node.label
 
-    def names(edges: Iterable[object], attr: str) -> list[str]:
+    def names(edges: Iterable[Edge], attr: str) -> list[str]:
         out: list[str] = []
         for e in edges:
             other = graph.nodes.get(getattr(e, attr))
-            if other is None:
+            origin = graph.nodes.get(e.origin)
+            if other is None or other.path in excluded or (origin and origin.path in excluded):
                 continue
             name = other.qualified_name or other.path or other.label
-            tag = f"{name} ({getattr(e, 'confidence', '')})"
+            tag = f"{name} ({e.confidence})"
             if tag not in out:
                 out.append(tag)
-        return out[:limit]
+            if len(out) >= limit:
+                break
+        return out
 
     outs = graph.out_edges().get(node_id, [])
     ins = graph.in_edges().get(node_id, [])
@@ -232,10 +247,37 @@ def graph_summary(graph: RepoGraph, node_id: str, limit: int = 8) -> str | None:
     return " ".join(parts)
 
 
+def public_graph(conn: sqlite3.Connection, graph: RepoGraph) -> RepoGraph:
+    """Remove secret-like source and relationships that originate there."""
+    excluded = secret_paths(conn)
+    if not excluded:
+        return graph
+    nodes = {key: node for key, node in graph.nodes.items() if node.path not in excluded}
+    edges = [
+        edge
+        for edge in graph.edges
+        if edge.source in nodes and edge.target in nodes and edge.origin in nodes
+    ]
+    referenced = {key for edge in edges for key in (edge.source, edge.target)}
+    return replace(
+        graph,
+        nodes={
+            key: node for key, node in nodes.items() if node.kind != "external" or key in referenced
+        },
+        edges=edges,
+        endpoints=[ep for ep in graph.endpoints if ep.file_node in nodes],
+        entry_points=[entry for entry in graph.entry_points if entry.get("path") not in excluded],
+        unresolved={key: value for key, value in graph.unresolved.items() if key in nodes},
+        _cache={},
+        _building={},
+    )
+
+
 def architecture_summary(env: SearchEnv, group_depth: int, limit: int = 12) -> str:
     from codeatlas.graph.architecture import architecture
 
-    arch = architecture(GRAPHS.get(env.db_path), repo_id=env.repo.id, group_depth=group_depth)
+    graph = public_graph(env.conn, GRAPHS.get(env.db_path))
+    arch = architecture(graph, repo_id=env.repo.id, group_depth=group_depth)
     lines = []
     for s in sorted(arch.subsystems, key=lambda s: -s.pagerank)[:limit]:
         deps = ", ".join(d.split(":", 1)[1] for d in s.depends_on[:6]) or "nothing"
@@ -264,16 +306,21 @@ def _focus_rows(conn: sqlite3.Connection, focus: str) -> list[ChunkRow]:
 
 
 def search_rows(
-    env: SearchEnv, query: str, k: int = ASK_TOP_K, mode: SearchMode = "hybrid_graph"
+    env: SearchEnv,
+    query: str,
+    k: int = ASK_TOP_K,
+    mode: SearchMode = "hybrid_graph",
+    *,
+    searched: list[str] | None = None,
 ) -> list[ChunkRow]:
-    """Top ``k`` chunks by hybrid+graph retrieval (or ``mode``, for evaluation), never from
-    secret-like files."""
-    if mode in ("keyword", "symbol"):
-        # Plain modes rank without fusion; reuse the fused path with that single signal.
-        mode = "hybrid" if mode == "symbol" else mode
-    cands, _ = ranked_candidates(
+    """Top chunks for the selected retrieval mode, excluding secret-like files."""
+    cands, notice, signals = ranked_candidates(
         env, SearchRequest(q=query, mode=mode, for_ai=True), semantic_status(env.conn)
     )
+    if searched is not None:
+        searched.append("Retrieval signals: " + (", ".join(signals) if signals else "none"))
+        if notice:
+            searched.append(notice)
     ids: list[int] = []
     for c in cands:
         kind, _, ident = c.key.partition(":")
@@ -305,20 +352,23 @@ def ask_context(
 ) -> BuiltContext:
     builder = ContextBuilder(env.conn, commit, budget_tokens)
     graph = GRAPHS.get(env.db_path)
+    excluded = secret_paths(env.conn)
     symbols = named_symbols(env.conn, question)
     files = named_files(env.conn, question)
     builder.ctx.question_kind = classify_question(question, symbols, files)
     if focus:
         builder.add_rows(_focus_rows(env.conn, focus), "focus")
         builder.ctx.searched.append(f"focus {focus}")
-        builder.ctx.graph_summary = graph_summary(graph, focus)
+        builder.ctx.graph_summary = graph_summary(graph, focus, excluded=excluded)
     for sid in symbols:
         builder.add_rows(_focus_rows(env.conn, f"symbol:{sid}"), "named symbol")
     if symbols:
         names = [builder._symbol_name(s) or str(s) for s in symbols]
         builder.ctx.searched.append("named symbols: " + ", ".join(names))
         if builder.ctx.graph_summary is None:
-            builder.ctx.graph_summary = graph_summary(graph, f"symbol:{symbols[0]}")
+            builder.ctx.graph_summary = graph_summary(
+                graph, f"symbol:{symbols[0]}", excluded=excluded
+            )
     for fid in files:
         builder.add_rows(_focus_rows(env.conn, f"file:{fid}"), "named file")
     if files:
@@ -331,7 +381,9 @@ def ask_context(
         ]
         builder.ctx.searched.append("named files: " + ", ".join(paths))
     label = "hybrid+graph" if mode == "hybrid_graph" else mode
-    builder.add_rows(search_rows(env, question, mode=mode), f"{label} search")
+    builder.add_rows(
+        search_rows(env, question, mode=mode, searched=builder.ctx.searched), f"{label} search"
+    )
     builder.ctx.searched.append(f"{label} search for {question[:120]!r} (top {ASK_TOP_K})")
     if builder.ctx.question_kind == "architecture" and builder.ctx.graph_summary is None:
         builder.ctx.graph_summary = architecture_summary(env, group_depth)
@@ -378,6 +430,6 @@ def symbol_context(
     where = symbol_chunks(env.conn, related[:8])
     rows = chunk_rows(env.conn, list(where.values()))
     builder.add_rows((rows[c] for c in where.values() if c in rows), "caller or callee")
-    builder.ctx.graph_summary = graph_summary(graph, node)
+    builder.ctx.graph_summary = graph_summary(graph, node, excluded=secret_paths(env.conn))
     builder.ctx.searched.append(f"symbol {node} with its callers and callees")
     return builder.ctx

@@ -9,6 +9,7 @@ import openapi from '@/api/openapi.json'
 import { parseSse } from '@/api/sse'
 import type { AskEvent, JobEvent, Schema } from '@/api/types'
 import { handlers } from '@/mocks/handlers'
+import { groundedAnswer } from '@/mocks/fixtures/ai'
 
 const ORIGIN = 'http://127.0.0.1:8765'
 const REPO = 'taskboard-3f9a1c2e'
@@ -50,7 +51,7 @@ const BODY: Record<string, unknown> = {
   ask: { question: 'What happens when a task is created?' },
   set_consent: { granted: true, provider: 'gemini' },
   explain: { symbol_id: 8, level: 'beginner' },
-  create_saved_answer: { question: 'Q?', answer: { answer_markdown: 'A' } },
+  create_saved_answer: { question: 'Q?', answer: groundedAnswer },
   post_learning_progress: { item_id: 'quiz:execution_paths:1', kind: 'quiz', answer: ['b'] },
   post_interview_rating: { question_id: 'architecture:1', rating: 4 },
   post_interview_grade: { question_id: 'architecture:1', answer_text: 'It calls the service.' },
@@ -169,6 +170,19 @@ describe('mock behaviour', () => {
     const answer = final?.type === 'final' ? final.answer : null
     expect(answer?.citations.length).toBeGreaterThan(0)
     expect(answer?.claims.some((c) => c.validation === 'weakly_supported')).toBe(true)
+    if (final?.type !== 'final') throw new Error('Expected a final answer')
+    const save = async (question: string) => {
+      const response = await fetch(`${ORIGIN}/api/repos/${REPO}/saved-answers`, {
+        ...init, body: JSON.stringify({ question, answer, save_proof: final.save_proof }),
+      })
+      expect(response.status).toBe(201)
+      return await response.json() as Schema<'SavedAnswer'>
+    }
+    expect((await save('What happens when a task is created?')).answer.citations).toEqual(answer?.citations)
+    const changed = await save('A different question.')
+    expect(changed.answer.citations).toEqual([])
+    expect(changed.answer.claims.every((claim) => claim.validation === 'unverified')).toBe(true)
+
   })
 
   it('scopes consent to the active provider', async () => {

@@ -47,6 +47,7 @@ class ConsentStatus(ApiModel):
     )
     detail: str | None = Field(description="Why requests are blocked, with the data notice")
     grants: list[ConsentGrant] = Field(description="Every provider with consent")
+    embedding_model_grant: str | None = None
 
 
 class ConsentRequest(ApiModel):
@@ -58,8 +59,18 @@ class ConsentRequest(ApiModel):
     )
     model: str | None = Field(default=None, max_length=200)
 
+    embeddings: bool | None = Field(
+        default=None, description="Consent for Gemini bulk embedding and search queries"
+    )
+
     @model_validator(mode="after")
     def _provider_when_granting(self) -> Self:
+        if self.embeddings:
+            if self.provider != "gemini" or (self.granted and not self.model):
+                raise ValueError(
+                    "Gemini and its embedding model are required for an embedding grant"
+                )
+            return self
         if self.granted and self.provider is None:
             raise ValueError("'provider' is required when granting consent")
         return self
@@ -105,6 +116,7 @@ class ExplainResponse(ApiModel):
 class SaveAnswerRequest(ApiModel):
     question: str = Field(min_length=1, max_length=4000)
     answer: GroundedAnswer
+    save_proof: str | None = Field(default=None, max_length=64)
 
 
 class SavedAnswer(ApiModel):

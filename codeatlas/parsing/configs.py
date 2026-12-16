@@ -134,8 +134,11 @@ def _extract(kind: str, path: str, text: str, facts: FileFacts) -> dict[str, Any
         if not isinstance(raw, dict):
             raise ValueError("package.json is not an object")
         deps: dict[str, str] = {}
+        scopes: dict[str, list[str]] = {}
         for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
-            deps.update(_dep_names(raw.get(key)))
+            for name, version in _dep_names(raw.get(key)).items():
+                deps.setdefault(name, version)
+                scopes.setdefault(name, []).append(key)
         bin_field = raw.get("bin")
         bins = {raw.get("name", "bin"): bin_field} if isinstance(bin_field, str) else bin_field
         if isinstance(bins, dict):
@@ -180,6 +183,7 @@ def _extract(kind: str, path: str, text: str, facts: FileFacts) -> dict[str, Any
             if isinstance(workspaces, list)
             else [],
             "dependencies": deps,
+            "dependency_scopes": scopes,
             "scripts": {k: v for k, v in scripts.items() if isinstance(v, str)},
         }
     if kind == "tsconfig":

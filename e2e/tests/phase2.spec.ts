@@ -21,7 +21,7 @@ test('searches with semantic, hybrid and graph-assisted retrieval in mock mode',
       return url.pathname.endsWith('/search') && url.searchParams.get('mode') === mode
     })
     await page.getByRole('button', { name: label, exact: true }).click()
-    if (mode === 'semantic') await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
     const response = await result
     expect(response.ok()).toBe(true)
     const body = await response.json() as Schema<'SearchPage'>

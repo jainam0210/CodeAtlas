@@ -153,12 +153,13 @@ describe('Step 5 provider UX', () => {
       'mock-fast · Free tier', 'mock-answer · Free tier', 'mock-paid', 'Custom model…',
     ])
     await user.selectOptions(answer, 'mock-fast')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Fast model' }), '')
-    await user.type(screen.getByRole('textbox', { name: 'Custom fast model' }), 'mock-fast-variant')
+    expect(screen.queryByRole('combobox', { name: 'Fast model' })).not.toBeInTheDocument()
+    await user.selectOptions(answer, '')
+    await user.type(screen.getByRole('textbox', { name: 'Custom answer model' }), 'mock-answer-variant')
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
     await screen.findByText('Settings saved')
     expect(await (await fetch(api + '/settings')).json()).toMatchObject({
-      ai: { provider: 'mock', models: { mock: { answer: 'mock-fast', fast: 'mock-fast-variant' } } },
+      ai: { provider: 'mock', models: { mock: { answer: 'mock-answer-variant', fast: 'mock-fast' } } },
     })
   })
 
@@ -228,4 +229,63 @@ describe('Step 5 provider UX', () => {
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
     expect(await within(screen.getByRole('main')).findByRole('alert')).toHaveTextContent(detail)
   })
+})
+
+it('keeps a submitted local search in keyword mode after the repository default changes', async () => {
+  const user = userEvent.setup()
+  const seeded = await fetch(api + '/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ search: { default_mode: 'keyword' } }),
+  })
+  expect(seeded.ok).toBe(true)
+  const modes: (string | null)[] = []
+  const observe = ({ request }: { request: Request }) => {
+    const url = new URL(request.url)
+    if (url.pathname.endsWith('/search') && url.searchParams.get('q') === 'private query terms') {
+      modes.push(url.searchParams.get('mode'))
+    }
+  }
+  server.events.on('request:start', observe)
+  try {
+    renderApp(workspace + '/search')
+    await user.type(await screen.findByRole('textbox', { name: 'Search repository' }), 'private query terms')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(modes).toEqual(['keyword']))
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Default search mode' }), 'hybrid')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    await screen.findByText('Settings saved')
+    await user.click(within(screen.getByRole('navigation', { name: 'Repository pages' })).getByRole('link', { name: 'Search' }))
+    await screen.findByRole('button', { name: 'Hybrid', pressed: true })
+    expect(modes.every((mode) => mode === 'keyword')).toBe(true)
+    const input = screen.getByRole('textbox', { name: 'Search repository' })
+    await user.clear(input)
+    await user.type(input, 'private query terms')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(modes.at(-1)).toBe('hybrid'))
+  } finally {
+    server.events.removeListener('request:start', observe)
+  }
+})
+
+it('shows history and coverage reasons while those capabilities remain available', async () => {
+  const user = userEvent.setup()
+  const response = await fetch(api + '/repos/' + REPO_ID)
+  const repo = await response.json() as Schema<'RepoDetail'>
+  server.use(http.get('*/api/repos/' + REPO_ID, () => HttpResponse.json({
+    ...repo,
+    capabilities: {
+      ...repo.capabilities,
+      git: true,
+      git_reason: 'Stored history is older than the source index.',
+      semantic_search: true,
+      semantic_reason: 'Semantic search covers part of this repository.',
+    },
+  })))
+  renderApp(workspace + '/git')
+  expect(await screen.findByText('Stored history is older than the source index.')).toBeVisible()
+  await user.click(within(screen.getByRole('navigation', { name: 'Repository pages' })).getByRole('link', { name: 'Search' }))
+  await user.click(await screen.findByRole('button', { name: 'Semantic' }))
+  expect(await screen.findByText('Semantic search covers part of this repository.')).toBeVisible()
 })

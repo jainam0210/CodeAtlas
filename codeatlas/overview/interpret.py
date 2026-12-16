@@ -6,11 +6,11 @@ from __future__ import annotations
 from typing import Literal
 
 from codeatlas.ai.budget import context_budget
-from codeatlas.ai.citations import map_citation_ids, sanitize_markdown
+from codeatlas.ai.citations import sanitize_markdown, validate_claim
 from codeatlas.ai.client import AiClient
-from codeatlas.ai.context import BuiltContext, file_context
+from codeatlas.ai.context import BuiltContext, file_context, public_graph
 from codeatlas.ai.grounded import AiSection, cached_artefact, grounded_answer, run_ai_section
-from codeatlas.ai.schemas import InterpretationItemOut, InterpretationOut
+from codeatlas.ai.schemas import ClaimOut, InterpretationItemOut, InterpretationOut
 from codeatlas.search.service import SearchEnv
 from codeatlas.server.models.common import GroundedAnswer
 from codeatlas.server.models.overview import (
@@ -89,7 +89,7 @@ def architecture_context(env: SearchEnv, arch: ArchitectureResponse, budget: int
     from codeatlas.graph.architecture import subsystems_of
     from codeatlas.graph.model import GRAPHS
 
-    graph = GRAPHS.get(env.db_path)
+    graph = public_graph(env.conn, GRAPHS.get(env.db_path))
     pr = graph.pagerank("file")
     assign = subsystems_of(graph, arch.group_depth)
     best: dict[str, tuple[float, str]] = {}
@@ -127,13 +127,18 @@ def architecture_facts(arch: ArchitectureResponse) -> str:
 def _item(item: InterpretationItemOut | None, ctx: BuiltContext) -> InterpretationItem | None:
     if item is None:
         return None
-    citations = map_citation_ids(item.citations, ctx.by_id)
+    claim, removed = validate_claim(
+        ClaimOut(text=item.text, kind="repository", citations=item.citations), ctx.by_id
+    )
+    citations = claim.citations
+    supported = bool(citations) and not removed and claim.validation == "supported"
     text, _ = sanitize_markdown(item.text, ctx.by_id)
     return InterpretationItem(
         title=sanitize_markdown(item.title, ctx.by_id)[0][:200],
         text=text,
         # An interpretation without valid evidence is never presented as likely.
-        confidence=item.confidence if citations else "possible",
+        confidence=item.confidence if supported else "possible",
+        supported=supported,
         citations=citations,
     )
 
@@ -186,6 +191,11 @@ def _prepare(
 ) -> tuple[BuiltContext, str, str]:
     if isinstance(subject, ExtractedOverview):
         return overview_context(env, subject, budget), overview_facts(subject), ""
+    from codeatlas.graph.architecture import architecture
+    from codeatlas.graph.model import GRAPHS
+
+    graph = public_graph(env.conn, GRAPHS.get(env.db_path))
+    subject = architecture(graph, repo_id=env.repo.id, group_depth=subject.group_depth)
     return (
         architecture_context(env, subject, budget),
         architecture_facts(subject),

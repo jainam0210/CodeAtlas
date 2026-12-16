@@ -1,3 +1,4 @@
+import { sourceColumn } from './common'
 import { basicSetup } from 'codemirror'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
@@ -66,7 +67,7 @@ export default function CodeEditor({ file, location, actions, editorRef }: { fil
     function run(view: EditorView, action: keyof EditorActions) {
       const cursor = view.state.selection.main.head
       const line = view.state.doc.lineAt(cursor)
-      latest.current[action](line.number, cursor - line.from)
+      latest.current[action](line.number, sourceColumn(line.text, cursor - line.from))
       return true
     }
     const view = new EditorView({
@@ -89,7 +90,7 @@ export default function CodeEditor({ file, location, actions, editorRef }: { fil
               const position = instance.posAtCoords({ x: event.clientX, y: event.clientY })
               if (position == null) return false
               const line = instance.state.doc.lineAt(position)
-              latest.current.definition(line.number, position - line.from)
+              latest.current.definition(line.number, sourceColumn(line.text, position - line.from))
               return true
             },
           }),

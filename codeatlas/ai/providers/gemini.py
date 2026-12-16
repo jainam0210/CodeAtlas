@@ -78,7 +78,10 @@ class GeminiProvider:
         from google.genai import types
 
         with genai.Client(
-            api_key=self._key, http_options=types.HttpOptions(timeout=int(timeout * 1000))
+            api_key=self._key,
+            http_options=types.HttpOptions(
+                timeout=int(timeout * 1000), retry_options=types.HttpRetryOptions(attempts=1)
+            ),
         ) as client:
             yield client
 
@@ -168,15 +171,44 @@ class GeminiProvider:
             raise translate(exc, self._key) from None
 
     def embed(self, texts: Sequence[str], *, model: str, timeout: float) -> list[list[float]]:
+        vectors, _ = self.embed_with_usage(texts, model=model, timeout=timeout, query=False)
+        return vectors
+
+    def embed_with_usage(
+        self,
+        texts: Sequence[str],
+        *,
+        model: str,
+        timeout: float,
+        query: bool,
+    ) -> tuple[list[list[float]], int | None]:
         from google.genai import types
 
+        contents: list[str | types.Content]
+        if model.removeprefix("models/").startswith("gemini-embedding-2"):
+            prefix = "task: code retrieval | query: " if query else "title: none | text: "
+            # Content objects preserve one vector per document on Gemini Embedding 2.
+            contents = [types.Content(parts=[types.Part(text=prefix + text)]) for text in texts]
+            config = types.EmbedContentConfig()
+        else:
+            contents = list(texts)
+            config = types.EmbedContentConfig(
+                task_type="RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT"
+            )
         try:
             with self._sdk(timeout) as client:
-                resp = client.models.embed_content(
-                    model=model,
-                    contents=list(texts),
-                    config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
-                )
+                resp = client.models.embed_content(model=model, contents=contents, config=config)
         except Exception as exc:
             raise translate(exc, self._key) from None
-        return [list(e.values or []) for e in resp.embeddings or []]
+        rows = resp.embeddings or []
+        metadata = getattr(resp, "usage_metadata", None)
+        count = getattr(metadata, "prompt_token_count", None)
+        if count is None:
+            count = getattr(metadata, "total_token_count", None)
+        if count is None:
+            counts = [
+                getattr(getattr(row, "statistics", None), "token_count", None) for row in rows
+            ]
+            if counts and all(value is not None for value in counts):
+                count = sum(int(value) for value in counts if value is not None)
+        return [list(e.values or []) for e in rows], count

@@ -91,6 +91,7 @@ class RssSampler:
     def __init__(self) -> None:
         self.main_mb = 0.0
         self.total_mb = 0.0
+        self.has_tree_sample = False
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="codeatlas-rss", daemon=True)
 
@@ -99,7 +100,10 @@ class RssSampler:
             main, total = _tree_rss()
         except OSError:
             unit = 1 if sys.platform == "darwin" else 1024
-            main = total = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit
+            main = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit
+            total = 0
+        else:
+            self.has_tree_sample = True
         self.main_mb = max(self.main_mb, round(main / 2**20, 1))
         self.total_mb = max(self.total_mb, round(total / 2**20, 1))
 
@@ -119,6 +123,10 @@ class RssSampler:
     def peak(self) -> float:
         self._sample()
         return self.main_mb
+
+    @property
+    def tree_peak(self) -> float | None:
+        return self.total_mb if self.has_tree_sample else None
 
 
 def repo_stats(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -419,6 +427,7 @@ def _run_sampled(
                     "files_renamed": report.renamed,
                     "duration_ms": int((time.perf_counter() - started) * 1000),
                     "peak_rss_mb": memory.peak(),
+                    "peak_process_tree_rss_mb": memory.tree_peak,
                 },
                 repo=ready_fields(report),
                 errors=[e for e in report.errors if e.get("phase")][:1000],
@@ -429,14 +438,41 @@ def _run_sampled(
         except (GitError, OSError, sqlite3.DatabaseError, ValueError) as exc:
             message = redact_credentials(str(exc)) or type(exc).__name__
             log.warning("index run %s failed: %s", run_id, message)
-            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
+            _fail(
+                app,
+                run_id,
+                repo.id,
+                message,
+                started,
+                usable=usable,
+                peak_mb=memory.peak(),
+                tree_peak_mb=memory.tree_peak,
+            )
         except Exception as exc:
             log.exception("index run %s crashed", run_id)
             message = f"Unexpected error: {type(exc).__name__}"
-            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
+            _fail(
+                app,
+                run_id,
+                repo.id,
+                message,
+                started,
+                usable=usable,
+                peak_mb=memory.peak(),
+                tree_peak_mb=memory.tree_peak,
+            )
         except BaseException:  # Ctrl+C in the CLI: record it, then stop
             message = "Interrupted before the job finished."
-            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
+            _fail(
+                app,
+                run_id,
+                repo.id,
+                message,
+                started,
+                usable=usable,
+                peak_mb=memory.peak(),
+                tree_peak_mb=memory.tree_peak,
+            )
             raise
         return None
     finally:
@@ -452,6 +488,7 @@ def _fail(
     *,
     usable: bool,
     peak_mb: float | None,
+    tree_peak_mb: float | None = None,
 ) -> None:
     """Record a failed run. A repository whose structure was already published stays
     ``ready``: only its embeddings are incomplete."""
@@ -465,6 +502,7 @@ def _fail(
             "error": message,
             "duration_ms": None if started is None else int((time.perf_counter() - started) * 1000),
             "peak_rss_mb": peak_mb,
+            "peak_process_tree_rss_mb": tree_peak_mb,
         },
         repo={} if usable else {"status": "error", "error": message},
     )

@@ -20,6 +20,12 @@ export function ConsentControl({ repo }: { repo: RepoDetail }) {
   const { id } = repo
   const { provider, model, granted, needsReconsent, checking, error } = useRepoAi(repo)
   const client = useQueryClient()
+  const settings = useQuery(settingsQuery)
+  const embedding = settings.data?.embeddings
+  const embeddingGrant = repo.ai_consent_status.embedding_model_grant
+  const [embeddingApproval, setEmbeddingApproval] = useState<string>()
+  const embeddingModel = provider && embedding?.provider === "gemini" ? embedding.model : undefined
+  const embeddingDialog = !!embeddingModel && embeddingApproval === embeddingModel
   const [approval, setApproval] = useState<{ provider: Schema<'ProviderName'>; model?: string }>()
   const confirm = !!provider && approval?.provider === provider && approval.model === model
   // Says what happens to sent excerpts, so consent cannot be given before it is shown.
@@ -32,6 +38,7 @@ export function ConsentControl({ repo }: { repo: RepoDetail }) {
         ...previous, ai_consent: result.ai_consent_status.granted, ai_consent_status: result.ai_consent_status,
       })
       setApproval(undefined)
+      setEmbeddingApproval(undefined)
       return client.invalidateQueries({ queryKey: ['repo', id] })
     },
   })
@@ -49,7 +56,18 @@ export function ConsentControl({ repo }: { repo: RepoDetail }) {
     {error && <RequestError error={error} />}
     {!checking && !error && needsReconsent && <Notice>{repo.ai_consent_status.detail}</Notice>}
     {!checking && !error && !provider && <p className="muted">Choose an AI provider in Settings to grant consent.</p>}
-    {consent.error && !confirm && <RequestError error={consent.error} />}
+    {consent.error && !confirm && !embeddingDialog && <RequestError error={consent.error} />}
+    {(embeddingModel || embeddingGrant) && <div className="consent-control">
+      <ShieldCheck size={19} /><div><strong>Gemini embedding consent</strong><p className="muted">Allow Google to receive repository code in bulk and semantic search queries.</p></div>
+      {embeddingGrant && <button className="btn" disabled={consent.isPending} onClick={() => consent.mutate({ granted: false, provider: 'gemini', embeddings: true })}>Revoke {embeddingGrant}</button>}
+      {embeddingModel && embeddingModel !== embeddingGrant && <button className="btn" disabled={consent.isPending} onClick={() => { consent.reset(); setEmbeddingApproval(embeddingModel) }}>Review Gemini embedding consent</button>}
+    </div>}
+    <Dialog.Root open={embeddingDialog} onOpenChange={(open) => { if (!open) setEmbeddingApproval(undefined) }}><Dialog.Portal><Dialog.Backdrop className="dialog-backdrop" /><Dialog.Popup className="dialog">
+      <div className="dialog-header"><Dialog.Title>Allow Gemini embeddings for {repo.name}?</Dialog.Title><Dialog.Close className="icon-btn" aria-label="Close"><X size={17} /></Dialog.Close></div>
+      <Dialog.Description>Indexing and refresh send all eligible code chunks in batches to Google. Semantic and hybrid searches send your query to Google. The model is {embeddingModel}. Google may use free-tier requests to improve its products.</Dialog.Description>
+      {consent.error && <RequestError error={consent.error} />}
+      <div className="actions"><Dialog.Close className="btn">Cancel</Dialog.Close><button className="btn primary" disabled={consent.isPending || !embeddingDialog} onClick={() => consent.mutate({ granted: true, provider: 'gemini', model: embeddingModel, embeddings: true })}>Allow bulk embedding and queries</button></div>
+    </Dialog.Popup></Dialog.Portal></Dialog.Root>
     <Dialog.Root open={confirm} onOpenChange={(open) => { if (!open) setApproval(undefined) }}><Dialog.Portal><Dialog.Backdrop className="dialog-backdrop" /><Dialog.Popup className="dialog">
       <div className="dialog-header"><Dialog.Title>Allow AI for {repo.name}?</Dialog.Title><Dialog.Close className="icon-btn" aria-label="Close"><X size={17} /></Dialog.Close></div>
       <Dialog.Description>CodeAtlas will send selected code excerpts to the provider below when you request AI features. You can revoke consent in Settings.</Dialog.Description>
@@ -64,7 +82,7 @@ export function ConsentControl({ repo }: { repo: RepoDetail }) {
   </div>
 }
 
-type Exchange = { question: string; answer?: GroundedAnswer; draft: string; context?: Extract<AskEvent, { type: 'context' }>; error?: Error; stopped?: boolean; savedId?: number }
+type Exchange = { question: string; answer?: GroundedAnswer; saveProof?: string | null; draft: string; context?: Extract<AskEvent, { type: 'context' }>; error?: Error; stopped?: boolean; savedId?: number }
 
 export function Ask({ repo, semantic, open }: { repo: RepoDetail; semantic?: SemanticIndexing; open: OpenSource }) {
   const { id } = repo
@@ -120,7 +138,7 @@ export function Ask({ repo, semantic, open }: { repo: RepoDetail; semantic?: Sem
         if (event.type === 'delta') update((exchange) => ({ ...exchange, draft: exchange.draft + event.text }))
         if (event.type === 'error') throw new ApiError(event.problem)
         if (event.type === 'final') {
-          update((exchange) => ({ ...exchange, answer: event.answer }))
+          update((exchange) => ({ ...exchange, answer: event.answer, saveProof: event.save_proof }))
           complete = true
           // Read through EOF so finishing an answer does not cancel its HTTP response.
         }
@@ -154,7 +172,7 @@ export function Ask({ repo, semantic, open }: { repo: RepoDetail; semantic?: Sem
         {exchange.error && <RequestError error={exchange.error} />}
         {exchange.stopped && <Notice>Generation stopped before citation validation.</Notice>}
         {exchange.answer ? <><Answer answer={exchange.answer} open={open} follow={(value) => setQuestion(value)} />
-          <button className="btn" disabled={save.isPending || exchange.savedId != null} onClick={() => exchange.answer && save.mutate({ index, body: { question: exchange.question, answer: exchange.answer } })}>
+          <button className="btn" disabled={save.isPending || exchange.savedId != null} onClick={() => exchange.answer && save.mutate({ index, body: { question: exchange.question, answer: exchange.answer, save_proof: exchange.saveProof } })}>
             {exchange.savedId != null ? <><Check size={15} /> Saved</> : <><Bookmark size={15} /> Save answer</>}
           </button></> : exchange.draft && <div className="draft preserve"><small>{exchange.error || exchange.stopped ? 'Unvalidated draft' : 'Streaming · awaiting citation validation'}</small><p>{exchange.draft}</p></div>}
       </article>)}
@@ -222,13 +240,13 @@ function SettingsForm({ initial, providers }: { initial: Schema<'Settings'>; pro
   }}>
     <Section title="Provider and models">
       <div className="filter-row"><label>Active provider<select value={provider ?? ''} onChange={(event) => setProvider((event.target.value || null) as Schema<'ProviderName'> | null)}><option value="">None</option>{providers.providers.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
-        {provider && (['answer', 'fast'] as const).map((key) => <ModelField key={provider + key} label={key === 'answer' ? 'Answer model' : 'Fast model'} choices={modelChoices} value={models[provider][key]}
-          change={(value) => setModels((current) => ({ ...current, [provider]: { ...current[provider], [key]: value } }))} />)}
+        {provider && <ModelField key={provider} label="Answer model" choices={modelChoices} value={models[provider].answer}
+          change={(value) => setModels((current) => ({ ...current, [provider]: { ...current[provider], answer: value } }))} />}
         {provider && <label>Context limit (tokens)<input type="number" min={1} max={200_000} placeholder={`General limit: ${initial.ai.context_token_budget}`} value={budgets[provider] || ''}
           onChange={(event) => setBudgets((current) => ({ ...current, [provider]: Number(event.target.value) }))} /></label>}
       </div>
       {active && active.name !== 'mock' && <p className="muted">{active.models_source === 'live' ? `Models checked against ${providerName(active.name)} for your key.` : 'Built-in model list, not checked against the provider.'}{active.models_error && ' ' + active.models_error}</p>}
-      {answerChoice && <p className="muted">With the saved limits, CodeAtlas sends at most {formatNumber(answerChoice.context_token_budget)} input tokens to {answerChoice.id}. Leave the limit empty to use the general one.</p>}
+      {answerChoice && <p className="muted">The estimated input budget for {answerChoice.id} is {formatNumber(answerChoice.context_token_budget)} tokens. The answer model also handles JSON repair. Leave the limit empty to use the general setting.</p>}
       <p className="muted">Set provider keys in the operating system keyring or environment before starting CodeAtlas.</p>
       <ul className="rows">{providers.providers.map((item) => <li key={item.name}><div className="actions"><KeyRound size={15} /><strong>{item.name}</strong>{item.name !== 'mock' && <code>{item.name.toUpperCase()}_API_KEY</code>}</div><span className="pill">{item.configured ? 'Configured' : 'Key required'}{item.key_source ? ' · ' + item.key_source : ''}</span></li>)}</ul>
     </Section>
@@ -263,8 +281,8 @@ export function Settings({ repo, light, setLight }: { repo?: RepoDetail; light: 
     <QueryState query={config}><QueryState query={providers}>{config.data && providers.data && <SettingsForm initial={config.data} providers={providers.data} />}</QueryState></QueryState>
     <Section title="Language support"><QueryState query={languages}>{languages.data && <LanguageMatrix languages={languages.data.languages} />}</QueryState></Section>
     <Section title="AI usage"><QueryState query={usage}>{usage.data && <>
-      <div className="actions"><span className="pill">{usage.data.totals.requests} requests</span><span className="pill">{usage.data.totals.cached_requests} cached</span><span className="pill">{usage.data.totals.input_tokens} input tokens</span><span className="pill">{usage.data.totals.output_tokens} output tokens</span></div>
-      {([['By provider', usage.data.by_provider, 'provider', 'model'], ['By repository', usage.data.by_repo, 'repo_name', 'repo_id'], ['By day', usage.data.by_day, 'day', 'provider']] as const).map(([label, rows, primary, secondary]) => <details key={label}><summary>{label}</summary><ul className="rows">{rows.map((row, index) => <li key={index}><span>{String(Reflect.get(row, primary))} <small className="mono muted">{String(Reflect.get(row, secondary))}</small></span><span>{row.requests} requests · {row.failed_requests} failed · {row.input_tokens + row.output_tokens} tokens</span></li>)}</ul></details>)}
+      <div className="actions"><span className="pill">{usage.data.totals.requests} requests</span><span className="pill">{usage.data.totals.cached_requests} cached</span><span className="pill">{usage.data.totals.input_tokens} reported input tokens</span><span className="pill">{usage.data.totals.output_tokens} output tokens</span>{!!usage.data.totals.unknown_embedding_input_requests && <span className="pill">Input unknown for {usage.data.totals.unknown_embedding_input_requests} embedding requests</span>}</div>
+      {([['By provider', usage.data.by_provider, 'provider', 'model'], ['By repository', usage.data.by_repo, 'repo_name', 'repo_id'], ['By day', usage.data.by_day, 'day', 'provider']] as const).map(([label, rows, primary, secondary]) => <details key={label}><summary>{label}</summary><ul className="rows">{rows.map((row, index) => <li key={index}><span>{String(Reflect.get(row, primary))} <small className="mono muted">{String(Reflect.get(row, secondary))}</small></span><span>{row.requests} requests · {row.failed_requests} failed · {row.input_tokens + row.output_tokens} reported tokens{row.unknown_embedding_input_requests ? ` · input unknown for ${row.unknown_embedding_input_requests} embedding requests` : ""}</span></li>)}</ul></details>)}
     </>}</QueryState></Section>
     <Section title="Keyboard shortcuts"><ul className="shortcut-list"><li>Command palette <kbd>Ctrl K</kbd></li><li>Jump to a page <kbd>G</kbd> then its shortcut</li><li>Close active panel <kbd>Esc</kbd></li><li>Go to definition <kbd>F12</kbd></li><li>Find references <kbd>Shift F12</kbd></li></ul></Section>
   </Pane>

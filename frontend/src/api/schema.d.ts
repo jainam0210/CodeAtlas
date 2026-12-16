@@ -913,6 +913,8 @@ export interface components {
             type: "final";
             answer: components["schemas"]["GroundedAnswer"];
             usage: components["schemas"]["AiUsageInfo"];
+            /** Save Proof */
+            save_proof: string | null;
         };
         /** AskRequest */
         AskRequest: {
@@ -1192,6 +1194,11 @@ export interface components {
             provider?: components["schemas"]["ProviderName"] | null;
             /** Model */
             model?: string | null;
+            /**
+             * Embeddings
+             * @description Consent for Gemini bulk embedding and search queries
+             */
+            embeddings?: boolean | null;
         };
         /** ConsentResponse */
         ConsentResponse: {
@@ -1238,6 +1245,8 @@ export interface components {
              * @description Every provider with consent
              */
             grants: components["schemas"]["ConsentGrant"][];
+            /** Embedding Model Grant */
+            embedding_model_grant: string | null;
         };
         /**
          * ContextItem
@@ -1417,6 +1426,7 @@ export interface components {
              */
             command: string | null;
             evidence: components["schemas"]["Evidence"];
+            target: components["schemas"]["Evidence"] | null;
         };
         /** @enum {string} */
         EntryPointKind: "python_main" | "project_script" | "package_bin" | "package_main" | "package_start" | "go_main" | "jvm_main" | "rust_main" | "rust_bin" | "dockerfile" | "other";
@@ -1512,6 +1522,8 @@ export interface components {
              * @description Files with imports edges to this external
              */
             importers: number;
+            /** Declaration Scopes */
+            declaration_scopes: string[] | null;
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
@@ -1555,6 +1567,8 @@ export interface components {
             cycles: components["schemas"]["CycleSummary"][];
             /** Starting Points */
             starting_points: components["schemas"]["StartingPoint"][];
+            /** Changed Evidence Files */
+            changed_evidence_files: string[] | null;
         };
         /** @enum {string} */
         FeatureSupport: "full" | "partial" | "none";
@@ -2014,6 +2028,8 @@ export interface components {
             duration_ms: number | null;
             /** Peak Rss Mb */
             peak_rss_mb: number | null;
+            /** Peak Process Tree Rss Mb */
+            peak_process_tree_rss_mb: number | null;
             /** Error */
             error: string | null;
         };
@@ -2038,6 +2054,8 @@ export interface components {
             confidence: components["schemas"]["ConfidenceWord"];
             /** Citations */
             citations: components["schemas"]["Citation"][];
+            /** Supported */
+            supported: boolean | null;
         };
         /** @enum {string} */
         InterviewCategory: "motivation" | "architecture" | "technology_choices" | "data_structures" | "algorithms" | "database_design" | "api_design" | "concurrency" | "security" | "error_handling" | "testing" | "performance" | "scalability" | "tradeoffs" | "limitations" | "future_improvements";
@@ -2175,6 +2193,8 @@ export interface components {
             duration_ms: number | null;
             /** Peak Rss Mb */
             peak_rss_mb: number | null;
+            /** Peak Process Tree Rss Mb */
+            peak_process_tree_rss_mb: number | null;
             /** Error */
             error: string | null;
         };
@@ -2935,6 +2955,8 @@ export interface components {
             semantic_search: boolean;
             /** Semantic Reason */
             semantic_reason: string | null;
+            /** Git Last Commit */
+            git_last_commit: string | null;
         };
         /** RepoDetail */
         RepoDetail: {
@@ -3067,6 +3089,8 @@ export interface components {
             /** Question */
             question: string;
             answer: components["schemas"]["GroundedAnswer"];
+            /** Save Proof */
+            save_proof?: string | null;
         };
         /** SavedAnswer */
         SavedAnswer: {
@@ -3133,6 +3157,10 @@ export interface components {
             took_ms: number;
             /** Semantic Available */
             semantic_available: boolean;
+            /** Effective Signals */
+            effective_signals: components["schemas"]["SearchSignal"][] | null;
+            /** Embedding Model */
+            embedding_model: string | null;
             /**
              * Notice
              * @description e.g. why a semantic mode fell back or was unavailable
@@ -3180,6 +3208,8 @@ export interface components {
             /** Exclude Secrets From Search */
             exclude_secrets_from_search?: boolean | null;
         };
+        /** @enum {string} */
+        SearchSignal: "keyword" | "symbol" | "semantic" | "graph";
         /** Settings */
         Settings: {
             ai: components["schemas"]["AiSettings"];
@@ -3547,6 +3577,11 @@ export interface components {
             failed_requests: number;
             /** Input Tokens */
             input_tokens: number;
+            /**
+             * Unknown Embedding Input Requests
+             * @default 0
+             */
+            unknown_embedding_input_requests: number;
             /** Output Tokens */
             output_tokens: number;
             /** Avg Latency Ms */
@@ -3569,6 +3604,11 @@ export interface components {
             failed_requests: number;
             /** Input Tokens */
             input_tokens: number;
+            /**
+             * Unknown Embedding Input Requests
+             * @default 0
+             */
+            unknown_embedding_input_requests: number;
             /** Output Tokens */
             output_tokens: number;
             /** Avg Latency Ms */
@@ -3588,6 +3628,11 @@ export interface components {
             failed_requests: number;
             /** Input Tokens */
             input_tokens: number;
+            /**
+             * Unknown Embedding Input Requests
+             * @default 0
+             */
+            unknown_embedding_input_requests: number;
             /** Output Tokens */
             output_tokens: number;
             /** Avg Latency Ms */
@@ -3619,6 +3664,11 @@ export interface components {
             failed_requests: number;
             /** Input Tokens */
             input_tokens: number;
+            /**
+             * Unknown Embedding Input Requests
+             * @default 0
+             */
+            unknown_embedding_input_requests: number;
             /** Output Tokens */
             output_tokens: number;
             /** Avg Latency Ms */
@@ -4307,7 +4357,7 @@ export interface operations {
                 path: string;
                 /** @description 1-based line */
                 line: number;
-                /** @description 0-based column */
+                /** @description 0-based Unicode code-point column */
                 col: number;
             };
             header?: never;

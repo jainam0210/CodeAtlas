@@ -85,6 +85,7 @@ class AskFinalEvent(ApiModel):
     type: Literal["final"]
     answer: GroundedAnswer
     usage: AiUsageInfo
+    save_proof: str | None = None
 
 
 class AskErrorEvent(ApiModel):

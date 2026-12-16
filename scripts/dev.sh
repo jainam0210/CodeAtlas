@@ -13,7 +13,7 @@ export CODEATLAS_DEV_URL="http://127.0.0.1:5173/?token=$token"
 
 cd "$root"
 uv run uvicorn --factory codeatlas.server.app:dev_app --host 127.0.0.1 --port 8765 \
-  --reload --reload-dir codeatlas &
+  --no-access-log --reload --reload-dir codeatlas &
 backend=$!
 
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
