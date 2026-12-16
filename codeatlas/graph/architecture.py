@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
 from typing import cast
 
 import networkx as nx
@@ -246,12 +245,6 @@ def integration_category(name: str) -> str | None:
             ):
                 return category
     return None
-
-
-@dataclass(slots=True)
-class _Group:
-    name: str
-    files: list[str] = field(default_factory=list)  # file node ids
 
 
 def _group_key(path: str, depth: int) -> str:

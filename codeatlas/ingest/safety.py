@@ -194,16 +194,6 @@ class RootReader:
             return fh.read() if max_bytes is None else fh.read(max_bytes)
 
 
-def resolve_under_root(root: Path, rel: str) -> Path:
-    """The absolute path of an existing file or directory under ``root``. Raises if any
-    component is a symlink. Use :class:`RootReader` to read it."""
-    clean = validate_relpath(rel)
-    with RootReader(root) as reader:
-        if stat.S_ISLNK(reader.lstat(clean).st_mode):
-            raise UnsafePathError("symlinks are not followed")
-    return root / clean
-
-
 def safe_open_bytes(root: Path, rel: str, *, max_bytes: int | None = None) -> bytes:
     """Read one regular file under ``root`` without following symlinks anywhere."""
     with RootReader(root) as reader:

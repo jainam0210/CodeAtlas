@@ -1,4 +1,4 @@
-"""Source reads after the file changed on disk (REVIEW.md I10): text of one version is never
+"""Source reads after the file changed on disk (docs/REVIEW.md I10): text of one version is never
 paired with line numbers, outline or commit of another."""
 
 from __future__ import annotations

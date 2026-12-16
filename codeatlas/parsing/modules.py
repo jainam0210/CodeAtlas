@@ -40,11 +40,6 @@ def python_module_parts(path: str) -> list[str]:
     return parts
 
 
-def python_package_dir(path: str) -> str:
-    """Directory that relative imports in ``path`` start from (the file's package)."""
-    return path.rsplit("/", 1)[0] if "/" in path else ""
-
-
 def ts_module(path: str) -> str:
     """TS/JS: repo-relative path without extension."""
     return strip_suffix(path, TS_SUFFIXES)

@@ -134,13 +134,6 @@ def detect_language(path: str, head: bytes = b"") -> LanguageSpec | None:
     return None
 
 
-def tier_of(language: str | None) -> TierName:
-    if language is None:
-        return "basic"
-    spec = BY_NAME.get(language)
-    return spec.tier if spec else "basic"
-
-
 def grammar_for(language: str, path: str) -> str | None:
     """tree-sitter grammar for a file: TSX files use the ``tsx`` grammar."""
     spec = BY_NAME.get(language)

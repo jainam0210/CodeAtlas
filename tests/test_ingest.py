@@ -13,10 +13,9 @@ import pytest
 
 from codeatlas.ingest import classify, discovery, safety
 from codeatlas.ingest.discovery import Limits, discover
-from codeatlas.ingest.languages import detect_language, tier_of
+from codeatlas.ingest.languages import detect_language
 from codeatlas.ingest.safety import (
     UnsafePathError,
-    resolve_under_root,
     safe_open_bytes,
     validate_relpath,
 )
@@ -27,7 +26,6 @@ from codeatlas.ingest.sources import (
     parse_url,
     redact_credentials,
     resolve_local_path,
-    strip_userinfo,
 )
 
 ALLOW = ("github.com", "gitlab.com")
@@ -109,7 +107,6 @@ def test_plain_github_is_not_codespace() -> None:
 
 
 def test_credentials_are_redacted() -> None:
-    assert strip_userinfo("https://u:p@github.com/a/b") == "https://github.com/a/b"
     text = "fatal: unable to access 'https://x:ghp_secret@github.com/a/b/'"
     assert "ghp_secret" not in redact_credentials(text)
 
@@ -164,8 +161,6 @@ def test_symlinks_never_followed_on_read(tmp_path: Path) -> None:
     for rel in ("link.txt", "linkdir/secret.txt", "../outside/secret.txt"):
         with pytest.raises(UnsafePathError):
             safe_open_bytes(real_root, rel)
-    with pytest.raises(UnsafePathError):
-        resolve_under_root(real_root, "linkdir/secret.txt")
 
 
 # -- discovery -------------------------------------------------------------------------------
@@ -318,7 +313,6 @@ def test_language_detection(path: str, head: bytes, language: str, tier: str) ->
     spec = detect_language(path, head)
     assert spec is not None
     assert (spec.name, spec.tier) == (language, tier)
-    assert tier_of(language) == tier
 
 
 def test_secret_like_patterns() -> None:

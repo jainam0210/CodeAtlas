@@ -285,8 +285,3 @@ def embed_missing(
         del vectors
         report("embed", done, total)
     return done
-
-
-def embedding_count(conn: sqlite3.Connection, model: str) -> int:
-    row = conn.execute("SELECT COUNT(*) FROM embeddings WHERE model = ?", (model,)).fetchone()
-    return int(row[0])

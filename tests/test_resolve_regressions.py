@@ -1,4 +1,4 @@
-"""Regression tests for the resolver findings of REVIEW.md (R01, R02, R04-R10): names resolve
+"""Regression tests for the resolver findings of docs/REVIEW.md (R01, R02, R04-R10): names resolve
 in the scope that binds them, and an ambiguous target is never a confirmed edge."""
 
 from __future__ import annotations

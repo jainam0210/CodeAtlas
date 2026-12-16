@@ -52,7 +52,7 @@ Every API change must regenerate the OpenAPI and TS types (`make api`) in the sa
 
 - Every feature ships with tests.
 - Prefer mature libraries over custom infrastructure. Keep the monolith simple.
-- Make small, logical commits with clear messages, and push when green.
+- Propose small, logical commits with clear messages. The owner commits and pushes.
 - **Run `make check` before reporting done.** It must pass.
 
 ## 5. Commands

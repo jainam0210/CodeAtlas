@@ -1,4 +1,4 @@
-"""SPEC §10.2 chunking: stored text stays proportional to the source (REVIEW.md I06)."""
+"""SPEC §10.2 chunking: stored text stays proportional to the source (docs/REVIEW.md I06)."""
 
 from __future__ import annotations
 

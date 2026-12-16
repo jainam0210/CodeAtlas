@@ -200,13 +200,6 @@ def unique_by_name(
     )
 
 
-def same_language(ctx: Lookup, languages: frozenset[str]) -> Callable[[SymRow], bool]:
-    def accept(s: SymRow) -> bool:
-        return ctx.file_language(s.file_id) in languages
-
-    return accept
-
-
 def walk_mro(
     ctx: Lookup,
     cls: SymRow,

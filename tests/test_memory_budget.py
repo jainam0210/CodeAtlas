@@ -219,7 +219,7 @@ def test_the_sampler_measures_the_whole_tree() -> None:
 
 
 def test_a_sampler_that_fails_fails_the_test(monkeypatch: pytest.MonkeyPatch) -> None:
-    """REVIEW.md T05: the peaks stay zero then, which every upper bound accepts."""
+    """docs/REVIEW.md T05: the peaks stay zero then, which every upper bound accepts."""
 
     def denied(self: psutil.Process) -> None:
         raise psutil.AccessDenied(self.pid)

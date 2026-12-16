@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import ast
 import hashlib
-import sys
 import warnings
 
 from codeatlas.parsing.facts import (
@@ -531,6 +530,3 @@ def _fallback(path: str, source: bytes, module: str, exc: BaseException) -> File
     else:
         facts.parse_error = f"ast: {type(exc).__name__}; tree-sitter fallback used"
     return facts
-
-
-STDLIB_MODULES = frozenset(sys.stdlib_module_names)

@@ -757,7 +757,3 @@ class PythonResolver:
 def resolve_python(ctx: Lookup, row: FileRow) -> list[EdgeOut]:
     resolver: PythonResolver = ctx.memo(("py-resolver",), lambda: PythonResolver(ctx))
     return resolver.resolve_file(row)
-
-
-def python_name_resolver(ctx: Lookup) -> PythonResolver:
-    return ctx.memo(("py-resolver",), lambda: PythonResolver(ctx))

@@ -14,8 +14,6 @@ from codeatlas.config import AppConfig
 from codeatlas.store.db import connect
 from codeatlas.store.migrator import apply_migrations
 
-ACTIVE_STATUSES = ("queued", "running")
-
 
 def now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
