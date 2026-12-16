@@ -7,10 +7,17 @@ from functools import cache
 from pathlib import Path
 
 from evals.common import (
+    FIXTURES,
+    RESULTS,
     RunnerError,
+    canonical_label,
+    canonical_name,
+    canonical_payload,
+    command,
     diff_sets,
     entrypoint,
     environment,
+    file_inputs,
     fixture_labels,
     fixture_source,
     normalized,
@@ -25,18 +32,29 @@ PARAMS = {"depth": 5, "min_confidence": "inferred", "max_nodes": 2000}
 EDGE_TYPES = {"imports", "calls", "inherits", "implements", "references"}
 
 
-def symbol_ids(api, route):
+def symbol_ids(api, route, files):
     page = 1
     by_id = {}
     while True:
         listing = api.request(f"{route}/symbols", params={"page": page, "page_size": 200})
         for row in listing["items"]:
-            by_id[f"symbol:{row['id']}"] = f"symbol:{row['qualified_name']}"
+            by_id[f"symbol:{row['id']}"] = f"symbol:{canonical_name(row['qualified_name'], files)}"
         if page * listing["page_size"] >= listing["total"]:
             return by_id
         if not listing["items"] or listing["page_size"] <= 0:
             raise RunnerError("The CodeAtlas symbol API stopped before its reported total.")
         page += 1
+
+
+def extra_cause(item, target):
+    """Why the product reported a node that the labels do not contain."""
+    edges = item.get("path_edges")
+    if edges and edges[-1]["target"] != target["id"]:
+        return (
+            f"{item['reason']} ({edges[-1]['target_label']} is a member of the target; the labels "
+            "count only dependants of the target itself)"
+        )
+    return item["reason"]
 
 
 def score_impact(label, response, canonical, diagnose):
@@ -50,8 +68,7 @@ def score_impact(label, response, canonical, diagnose):
         actual = {canonical(item["id"]): item for item in actual_rows}
         scores[category] = diff_sets(expected, set(actual))
         for member in scores[category]["false_positives"]:
-            item = actual[member]
-            reasons[f"{category} FP {member}"] = item["reason"]
+            reasons[f"{category} FP {member}"] = extra_cause(actual[member], response["target"])
         other = response["transitive" if category == "direct" else "direct"] if response else []
         off_depth = {canonical(item["id"]) for item in other}
         for member in scores[category]["false_negatives"]:
@@ -125,6 +142,8 @@ def path_diagnostics(label, payload, target):
 
 
 def evaluate(api, route, label, payload):
+    label, payload = canonical_label(label), canonical_payload(payload)
+    files = {s["path"] for s in payload["symbols"]}
     nodes = api.request(f"{route}/graph", params={"view": "file", "max_nodes": 2000})
     if nodes["truncated"]:
         raise RunnerError(f"The file graph for {label['language']} was truncated.")
@@ -133,7 +152,7 @@ def evaluate(api, route, label, payload):
         for node in nodes["nodes"]
         if node["kind"] == "file" and node["path"] is not None
     }
-    by_id.update(symbol_ids(api, route))
+    by_id.update(symbol_ids(api, route, files))
     ids = {}
     for identifier, name in by_id.items():
         ids.setdefault(name, []).append(identifier)
@@ -145,7 +164,7 @@ def evaluate(api, route, label, payload):
         if identifier.startswith("symbol:"):
             sid = int(identifier.split(":", 1)[1])
             symbol = api.request(f"{route}/symbols/{sid}")
-            return f"symbol:{symbol['qualified_name']}"
+            return f"symbol:{canonical_name(symbol['qualified_name'], files)}"
         raise RunnerError(f"Impact returned an unknown graph node {identifier}.")
 
     cases = []
@@ -176,12 +195,56 @@ def evaluate(api, route, label, payload):
     return {"cases": cases, "metrics": totals}
 
 
+def summary(results, overall):
+    lines = [
+        "# Impact evaluation",
+        "",
+        "Reverse impact at depth 5, with the default edge types and minimum inferred confidence. "
+        "Five labelled targets per language. Totals add up the counts of all languages.",
+        "",
+        "| Language | Dependants | TP | FP | FN | Precision | Recall | F1 |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    rows = {**{lang: result["metrics"] for lang, result in results.items()}, "**all**": overall}
+    for lang, metrics_by_depth in rows.items():
+        for depth, metrics in metrics_by_depth.items():
+            lines.append(
+                f"| {lang} | {depth} | {metrics['tp']} | {metrics['fp']} | {metrics['fn']} "
+                f"| {stat(metrics['precision'])} | {stat(metrics['recall'])} "
+                f"| {stat(metrics['f1'])} |"
+            )
+    cases = [(lang, case) for lang, result in results.items() for case in result["cases"]]
+    agreed = sum(case["cycle_expected"] == case["cycle_actual"] for _, case in cases)
+    lines += [
+        "",
+        f"The cycle warning agrees with the label for {agreed} of {len(cases)} targets.",
+        "",
+        "## Every discrepancy and its cause",
+        "",
+    ]
+    details = [
+        f"- {lang}, target `{case['target']}`: {what}. {cause}"
+        for lang, case in cases
+        for what, cause in case["discrepancy_reasons"].items()
+    ]
+    details += [
+        f"- {lang}, target `{case['target']}`: cycle warning is {case['cycle_actual']}, "
+        f"labelled {case['cycle_expected']}."
+        for lang, case in cases
+        if case["cycle_expected"] != case["cycle_actual"]
+    ]
+    return [*lines, *(details or ["None."])]
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=RESULTS)
+    args = parser.parse_args()
     results = {}
     with tempfile.TemporaryDirectory(prefix="codeatlas-impact-") as tmp:
         workdir = Path(tmp)
         executable, env = runtime(workdir)
+        metadata = environment(executable, env)
         with serve(executable, env) as (api, _):
             for label in fixture_labels():
                 repo_id, _ = api.import_path(fixture_source(label, workdir))
@@ -191,26 +254,29 @@ def main():
                     label,
                     normalized(executable, env, repo_id),
                 )
-        metadata = environment(executable, env)
-
-    lines = [
-        "# Impact evaluation",
-        "",
-        "Reverse impact at depth 5, with the default edge types and minimum inferred confidence.",
-        "",
-        "| Language | Dependants | TP | FP | FN | Precision | Recall | F1 |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-    ]
-    for lang, result in results.items():
-        for depth, metrics in result["metrics"].items():
-            lines.append(
-                f"| {lang} | {depth} | {metrics['tp']} | {metrics['fp']} | {metrics['fn']} "
-                f"| {stat(metrics['precision'])} | {stat(metrics['recall'])} "
-                f"| {stat(metrics['f1'])} |"
+    overall = {
+        depth: prf(
+            *(
+                sum(result["metrics"][depth][key] for result in results.values())
+                for key in ("tp", "fp", "fn")
             )
-    lines.extend(["", "Per-target discrepancies, cycle warnings and diagnostic paths are in JSON."])
+        )
+        for depth in ("direct", "transitive")
+    }
     write_reports(
-        "impact", {"environment": metadata, "parameters": PARAMS, "languages": results}, lines
+        "impact",
+        {
+            "command": command("evals.run_impact"),
+            "inputs": {
+                "parameters": PARAMS,
+                "labels": file_inputs(*sorted(FIXTURES.glob("*/expected.json"))),
+            },
+            "environment": metadata,
+            "totals": overall,
+            "languages": results,
+        },
+        summary(results, overall),
+        args.out,
     )
 
 

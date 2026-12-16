@@ -1,0 +1,116 @@
+{
+  "notes": [
+    "Answerable questions are the odd-numbered questions of the retrieval dev split, chosen before any run. The held-out split is not used.",
+    "Reference answers were written from the labelled source bodies at the pinned commits, before any model answer existed. They were drafted by the coding agent (Claude) and have not been checked by a person.",
+    "Unanswerable questions ask about features that a text search of the pinned sources does not find."
+  ],
+  "answerable": [
+    {
+      "id": "flask-01",
+      "reference": "`Flask.wsgi_app` in src/flask/app.py calls `self.request_context(environ)` to create the context and pushes it inside a try block. The `finally` clause calls `ctx.pop(error)`, so the context is popped whether the request succeeds, is handled as an error or raises."
+    },
+    {
+      "id": "flask-03",
+      "reference": "`Flask.preprocess_request` in src/flask/app.py. It runs the url value preprocessors, then each before_request function of the app and of the request's blueprints. The first one that returns a value other than None ends the loop, and that value is returned as the response. Otherwise it returns None."
+    },
+    {
+      "id": "flask-05",
+      "reference": "`SecureCookieSessionInterface.save_session` in src/flask/sessions.py. It serializes and signs `dict(session)` with the `URLSafeTimedSerializer` from `get_signing_serializer` (built from the secret key and SECRET_KEY_FALLBACKS) and writes the result with `response.set_cookie`, also adding `Vary: Cookie`."
+    },
+    {
+      "id": "flask-07",
+      "reference": "`Config.from_prefixed_env` in src/flask/config.py. After removing the prefix it splits the key on `__`, walks the parts through nested dicts, creates a missing intermediate dict, and assigns the value (parsed with json.loads where possible) to the last part."
+    },
+    {
+      "id": "flask-09",
+      "reference": "The function `_render` in src/flask/templating.py. It sends `before_render_template` before `template.render(context)` and `template_rendered` after it."
+    },
+    {
+      "id": "httpx-01",
+      "reference": "`BaseClient._merge_url` in httpx/_client.py. If the URL is relative, it appends the URL's raw path, with leading slashes removed, to the base URL's raw path (which ends in a slash) and returns a copy of the base URL with that path. An absolute URL is returned unchanged."
+    },
+    {
+      "id": "httpx-03",
+      "reference": "`BaseClient._redirect_method` in httpx/_client.py. It changes the method to GET for 303 and for 302 unless the method is HEAD, and for 301 only if the method was POST."
+    },
+    {
+      "id": "httpx-05",
+      "reference": "`Client._send_handling_redirects` in httpx/_client.py. It loops: raises `TooManyRedirects` when the history is longer than `max_redirects`, sends the request, stores the history on the response, returns it if it has no redirect location, and otherwise builds the redirect request and appends the response to the history. Without follow_redirects it sets `next_request` and returns."
+    },
+    {
+      "id": "httpx-07",
+      "reference": "`WSGITransport.handle_request` in httpx/_transports/wsgi.py. It reads the request and builds a dict with the wsgi.* keys, REQUEST_METHOD, SCRIPT_NAME, PATH_INFO, QUERY_STRING, SERVER_NAME, SERVER_PORT, SERVER_PROTOCOL and REMOTE_ADDR. Headers are upper-cased with underscores and prefixed with HTTP_, except CONTENT_TYPE and CONTENT_LENGTH."
+    },
+    {
+      "id": "httpx-09",
+      "reference": "The `Response.content` property in httpx/_models.py returns `self._content` and raises `ResponseNotRead` if it is not set. `Response.read` sets it by joining `iter_bytes()` (`aread` does so for async responses), because a streamed body is not loaded until it is read."
+    },
+    {
+      "id": "zod-01",
+      "reference": "`ZodObject._parse` in src/types.ts. If the catchall is ZodNever it looks at `unknownKeys`: passthrough copies the extra keys to the result, strict adds an `unrecognized_keys` issue, and strip drops them. With another catchall the extra keys are validated by it."
+    },
+    {
+      "id": "zod-03",
+      "reference": "`ZodUnion._parse` in src/types.ts. Every option is parsed in a child context with its own issue list. If no option is valid or dirty, each option's issues become a `ZodError`, and all of them are added as `unionErrors` of one `invalid_union` issue."
+    },
+    {
+      "id": "zod-05",
+      "reference": "`ZodDefault._parse` in src/types.ts. If the parsed type is undefined, it replaces the data with `this._def.defaultValue()` and then parses it with the inner type."
+    },
+    {
+      "id": "zod-07",
+      "reference": "`ZodError.flatten` in src/ZodError.ts. Issues with a path are grouped in `fieldErrors` under the first path element, and issues without a path go to `formErrors`. An optional mapper transforms each issue."
+    },
+    {
+      "id": "zod-09",
+      "reference": "`addIssueToContext` in src/helpers/parseUtil.ts collects the contextual (call-level), schema, global override and default error maps in that priority order and passes them to `makeIssue` in the same file, which applies them to produce the message."
+    },
+    {
+      "id": "cobra-01",
+      "reference": "`Command.Find` in command.go strips the flags, takes the first remaining argument and calls `findNext`, recursing into the subcommand found. `findNext` compares the argument with each subcommand's name and aliases, and, if EnablePrefixMatching is set, accepts a unique prefix match."
+    },
+    {
+      "id": "cobra-03",
+      "reference": "In `Command.execute` in command.go, which calls `c.ValidateArgs(argWoFlags)` before any persistent pre-run or pre-run hook. `ValidateArgs` calls the command's `Args` function, or ArbitraryArgs if it is nil."
+    },
+    {
+      "id": "cobra-05",
+      "reference": "`Command.mergePersistentFlags` in command.go first calls `updateParentsPflags`, which collects the persistent flags of all parents in `parentsPflags`, and then adds the command's own persistent flags and `parentsPflags` to `c.Flags()`."
+    },
+    {
+      "id": "cobra-07",
+      "reference": "`ExactArgs` in args.go returns a PositionalArgs function that returns an error (\"accepts %d arg(s), received %d\") unless the number of arguments equals n."
+    },
+    {
+      "id": "cobra-09",
+      "reference": "`Command.RegisterFlagCompletionFunc` in completions.go stores the function in the map `flagCompletionFunctions` under the flag, holding a mutex, and fails if the flag does not exist or is already registered. `Command.GetFlagCompletionFunc` in the same file looks it up under a read lock."
+    }
+  ],
+  "unanswerable": [
+    {
+      "id": "none-01",
+      "repo": "flask",
+      "question": "How does Flask's built-in rate limiter decide when to reject a client's request with status 429?"
+    },
+    {
+      "id": "none-02",
+      "repo": "httpx",
+      "question": "Which class implements HTTPX's HTTP/3 support over QUIC, and which client option turns it on?"
+    },
+    {
+      "id": "none-03",
+      "repo": "httpx",
+      "question": "After how many consecutive connection failures does the HTTPX circuit breaker open, and when does it close again?"
+    },
+    {
+      "id": "none-04",
+      "repo": "zod",
+      "question": "How many operations per second did string parsing reach in the project's last recorded benchmark run?"
+    },
+    {
+      "id": "none-05",
+      "repo": "cobra",
+      "question": "How does Cobra upload anonymous usage telemetry, and how can a user opt out of it?"
+    }
+  ]
+}

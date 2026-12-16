@@ -126,17 +126,17 @@
     {
       "src": "fixture.leaf.Leaf.run",
       "dst": "fixture.leaf.Leaf.local",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "fixture.leaf.Leaf.cycleA",
       "dst": "fixture.leaf.Leaf.cycleB",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "fixture.leaf.Leaf.cycleB",
       "dst": "fixture.leaf.Leaf.cycleA",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "fixture.leaf.dynamic",

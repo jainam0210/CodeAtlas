@@ -1,0 +1,197 @@
+[
+  {
+    "language": "java",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "java",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.rival.Rival.shared",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.base.Base.shared",
+      "confidence": "confirmed"
+    },
+    "reason": "The label named the wrong target. Leaf inherits shared() from Base, and a member method shadows a static import of the same name (Java Language Specification §6.4.1). A resolved superclass with one candidate is confirmed (SPEC §6.4)."
+  },
+  {
+    "language": "java",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "java",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "kotlin",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.run",
+      "dst": "fixture.leaf.Leaf.local",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "kotlin",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.cycleA",
+      "dst": "fixture.leaf.Leaf.cycleB",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "kotlin",
+    "section": "calls",
+    "original": {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "fixture.leaf.Leaf.cycleB",
+      "dst": "fixture.leaf.Leaf.cycleA",
+      "confidence": "confirmed"
+    },
+    "reason": "SPEC §6.4: a call to a method of the enclosing class with one candidate is confirmed."
+  },
+  {
+    "language": "c",
+    "section": "calls",
+    "original": {
+      "src": "src/leaf.c::read_leaf",
+      "dst": "src/leaf.c::shared",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "src/leaf.c::read_leaf",
+      "dst": "src/leaf.c::shared",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through file scope. \"Inferred\" is for calls among included files."
+  },
+  {
+    "language": "c",
+    "section": "calls",
+    "original": {
+      "src": "src/rival.c::read_rival",
+      "dst": "src/rival.c::shared",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "src/rival.c::read_rival",
+      "dst": "src/rival.c::shared",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through file scope. \"Inferred\" is for calls among included files."
+  },
+  {
+    "language": "cpp",
+    "section": "calls",
+    "original": {
+      "src": "include/base.hpp::base.Base.work",
+      "dst": "include/base.hpp::base.shared",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "include/base.hpp::base.Base.work",
+      "dst": "include/base.hpp::base.shared",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through file scope. \"Inferred\" is for calls among included files."
+  },
+  {
+    "language": "cpp",
+    "section": "calls",
+    "original": {
+      "src": "src/leaf.cpp::Leaf.run",
+      "dst": "src/leaf.cpp::Leaf.local",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "src/leaf.cpp::Leaf.run",
+      "dst": "src/leaf.cpp::Leaf.local",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through class scope in the same file. \"Inferred\" is for calls among included files."
+  },
+  {
+    "language": "cpp",
+    "section": "calls",
+    "original": {
+      "src": "src/leaf.cpp::Leaf.cycleA",
+      "dst": "src/leaf.cpp::Leaf.cycleB",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "src/leaf.cpp::Leaf.cycleA",
+      "dst": "src/leaf.cpp::Leaf.cycleB",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through class scope in the same file. \"Inferred\" is for calls among included files."
+  },
+  {
+    "language": "cpp",
+    "section": "calls",
+    "original": {
+      "src": "src/leaf.cpp::Leaf.cycleB",
+      "dst": "src/leaf.cpp::Leaf.cycleA",
+      "confidence": "inferred"
+    },
+    "current": {
+      "src": "src/leaf.cpp::Leaf.cycleB",
+      "dst": "src/leaf.cpp::Leaf.cycleA",
+      "confidence": "confirmed"
+    },
+    "reason": "General rule of SPEC §6.4: one candidate, found through class scope in the same file. \"Inferred\" is for calls among included files."
+  }
+]

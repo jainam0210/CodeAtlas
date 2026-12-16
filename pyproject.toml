@@ -70,7 +70,7 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "evals"]
 # Fixture repositories are data (CLAUDE.md §3): never collect or import them.
 norecursedirs = [".*", "fixtures", "__pycache__"]
 # `slow` tests (real embedding model download) run only on request: pytest -m slow

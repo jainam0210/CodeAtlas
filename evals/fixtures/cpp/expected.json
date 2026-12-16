@@ -122,12 +122,12 @@
     {
       "src": "include/base.hpp::base.Base.work",
       "dst": "include/base.hpp::base.shared",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/leaf.cpp::Leaf.run",
       "dst": "src/leaf.cpp::Leaf.local",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/leaf.cpp::Leaf.run",
@@ -137,12 +137,12 @@
     {
       "src": "src/leaf.cpp::Leaf.cycleA",
       "dst": "src/leaf.cpp::Leaf.cycleB",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/leaf.cpp::Leaf.cycleB",
       "dst": "src/leaf.cpp::Leaf.cycleA",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/leaf.cpp::dynamic",

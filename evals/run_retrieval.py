@@ -9,11 +9,15 @@ from pathlib import Path
 from statistics import mean
 
 from evals.common import (
+    EMBEDDING_MODEL,
     RESULTS,
     RETRIEVAL,
     RunnerError,
+    command,
     entrypoint,
     environment,
+    file_inputs,
+    model_revision,
     read_json,
     runtime,
     serve,
@@ -22,7 +26,17 @@ from evals.common import (
     write_reports,
 )
 
-MODES = ("keyword", "semantic", "hybrid", "hybrid_graph")
+#: The signals each mode combines when nothing has failed. From simple to complex.
+MODE_SIGNALS = {
+    "keyword": {"keyword"},
+    "semantic": {"semantic"},
+    "hybrid": {"keyword", "symbol", "semantic"},
+    "hybrid_graph": {"keyword", "symbol", "semantic", "graph"},
+}
+MODES = tuple(MODE_SIGNALS)
+#: Modes whose selection scores differ by less than this are tied, and the simplest wins.
+TIE = 0.005
+WARM_UP = "warm up the model, the vectors and the graph"
 KS = (5, 10)
 PAGE_SIZE = 20
 
@@ -60,6 +74,29 @@ def rank_metrics(hit_ranks, relevant_count):
     return result
 
 
+def check_page(result, mode, question):
+    """Reject a page that did not come from the full requested mode.
+
+    If the query cannot be embedded, hybrid search answers from the other signals and
+    semantic search answers nothing. Both look like normal results, so scoring them would
+    measure something else than the mode they are reported under.
+    """
+    if result["mode"] != mode or result["query"] != question:
+        raise RunnerError(f"The search response does not identify the request {question!r}.")
+    signals = result.get("effective_signals")
+    if signals is None or set(signals) != MODE_SIGNALS[mode]:
+        raise RunnerError(
+            f"Degraded {mode} search for {question!r}: it used {signals}, not "
+            f"{sorted(MODE_SIGNALS[mode])}. {result.get('notice') or ''}"
+        )
+    expected = EMBEDDING_MODEL if "semantic" in signals else None
+    if result.get("embedding_model") != expected:
+        raise RunnerError(
+            f"{mode} search for {question!r} used the embedding model "
+            f"{result.get('embedding_model')}, not {expected}."
+        )
+
+
 def evaluate_query(api, repo_id, mode, record):
     evidence = {}
     for item in record["relevant"]:
@@ -71,6 +108,7 @@ def evaluate_query(api, repo_id, mode, record):
     total = None
     latency_ms = None
     service_ms = None
+    effective = {}
     while True:
         start = time.perf_counter()
         result = api.request(
@@ -78,13 +116,13 @@ def evaluate_query(api, repo_id, mode, record):
             params={"q": record["question"], "mode": mode, "page": page, "page_size": PAGE_SIZE},
         )
         elapsed_ms = (time.perf_counter() - start) * 1000
-        if result["mode"] != mode or result["query"] != record["question"]:
-            raise RunnerError(f"Search response for {record['id']} did not identify the request.")
-        if mode != "keyword" and not result["semantic_available"]:
-            raise RunnerError(
-                f"Semantic retrieval is unavailable for {record['id']} in {mode} mode."
-            )
+        check_page(result, mode, record["question"])
         if page == 1:
+            effective = {
+                "effective_signals": result["effective_signals"],
+                "embedding_model": result["embedding_model"],
+                "notice": result["notice"],
+            }
             latency_ms = elapsed_ms
             service_ms = result["took_ms"]
             total = result["total"]
@@ -112,6 +150,7 @@ def evaluate_query(api, repo_id, mode, record):
     return {
         "id": record["id"],
         "repo": record["repo"],
+        **effective,
         "http_latency_ms": latency_ms,
         "server_took_ms": service_ms,
         "total_results": total,
@@ -147,75 +186,194 @@ def aggregate(queries):
     return result
 
 
+def selection_score(metrics):
+    """Mean of MRR and Recall@10 over file and symbol relevance. Fixed before the first run."""
+    return mean(metrics[kind][key] for kind in ("file", "symbol") for key in ("mrr", "recall@10"))
+
+
+def select_mode(scores):
+    best = max(scores.values())
+    return next(mode for mode in MODES if mode in scores and scores[mode] > best - TIE)
+
+
+def by_repository(rows):
+    return {repo: aggregate([q for q in rows if q["repo"] == repo]) for repo in
+            dict.fromkeys(q["repo"] for q in rows)}  # fmt: skip
+
+
+def development_winner(out):
+    report = out / "retrieval-dev.json"
+    if not report.is_file():
+        raise RunnerError("Run the dev split first: the held-out run uses only its best mode.")
+    return read_json(report)["selection"]["mode"], report
+
+
 @contextmanager
-def protect_holdout(split):
+def protect_holdout(split, out):
     if split == "dev":
         yield
         return
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    lock = RESULTS / ".retrieval-test.lock"
+    out.mkdir(parents=True, exist_ok=True)
+    lock = out / ".retrieval-test.lock"
     try:
         handle = lock.open("x", encoding="utf-8")
     except FileExistsError:
         raise RunnerError("The held-out retrieval evaluation already has an active run.") from None
     try:
         with handle:
-            if any((RESULTS / f"retrieval-test.{ext}").exists() for ext in ("json", "md")):
+            # Another results directory does not allow a second look at the held-out split.
+            if any(
+                (directory / f"retrieval-test.{ext}").exists()
+                for directory in {out, RESULTS}
+                for ext in ("json", "md")
+            ):
                 raise RunnerError("A held-out retrieval report already exists.")
             yield
     finally:
         lock.unlink()
 
 
-def run(split):
-    pins = read_json(RETRIEVAL / "repos.lock.json")["retrieval"]
-    questions = read_json(RETRIEVAL / f"{split}.json")
-    raw = {mode: [] for mode in MODES}
-    with tempfile.TemporaryDirectory(prefix="codeatlas-retrieval-") as tmp:
-        workdir = Path(tmp)
-        executable, env = runtime(workdir)
-        with serve(executable, env) as (api, _):
-            for key, pin in pins.items():
-                repo_id, _ = api.import_path(snapshot(pin, workdir))
-                for index, question in enumerate(q for q in questions if q["repo"] == key):
-                    # Rotate modes so the same one does not always run first for each question.
-                    ordered_modes = MODES[index % len(MODES) :] + MODES[: index % len(MODES)]
-                    for mode in ordered_modes:
-                        raw[mode].append(evaluate_query(api, repo_id, mode, question))
-        metadata = environment(executable, env)
+def measure(api, repo_id, modes, questions):
+    """Score the questions of one repository. Returns results by mode and warm-up times."""
+    warm_up = {}
+    for mode in modes:
+        start = time.perf_counter()
+        params = {"q": WARM_UP, "mode": mode, "page": 1, "page_size": PAGE_SIZE}
+        check_page(api.request(f"/repos/{repo_id}/search", params=params), mode, WARM_UP)
+        warm_up[mode] = (time.perf_counter() - start) * 1000
+    results = {mode: [] for mode in modes}
+    for index, question in enumerate(questions):
+        # Rotate modes so the same one does not always run first for each question.
+        shift = index % len(modes)
+        for mode in modes[shift:] + modes[:shift]:
+            results[mode].append(evaluate_query(api, repo_id, mode, question))
+    return results, warm_up
 
-    results = {mode: {"queries": rows, "metrics": aggregate(rows)} for mode, rows in raw.items()}
+
+def summary(split, results, selection):
     lines = [
         f"# Retrieval evaluation ({split})",
         "",
         "Macro-average across questions. Duplicate hits consume a result rank. "
-        "Latency covers the first HTTP page for each query.",
+        "Latency covers the first HTTP page for each query, after one unscored query per mode "
+        "and repository.",
         "",
         "| Mode | Relevance | Recall@5 | Recall@10 | Precision@5 | MRR | p50 ms | p95 ms |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
+
+    def row(name, kind, metrics):
+        latency = metrics["latency_ms"]
+        scores = metrics[kind]
+        return (
+            f"| {name} | {kind} | {stat(scores['recall@5'])} | {stat(scores['recall@10'])} "
+            f"| {stat(scores['precision@5'])} | {stat(scores['mrr'])} "
+            f"| {latency['p50']:.1f} | {latency['p95']:.1f} |"
+        )
+
     for mode, result in results.items():
-        for kind in ("file", "symbol"):
-            metrics = result["metrics"][kind]
-            latency = result["metrics"]["latency_ms"]
-            lines.append(
-                f"| {mode} | {kind} | {stat(metrics['recall@5'])} | {stat(metrics['recall@10'])} "
-                f"| {stat(metrics['precision@5'])} | {stat(metrics['mrr'])} "
-                f"| {stat(latency['p50'])} | {stat(latency['p95'])} |"
-            )
+        lines += [row(mode, kind, result["metrics"]) for kind in ("file", "symbol")]
+    lines += [
+        "",
+        "## By repository",
+        "",
+        "| Repository, mode | Relevance | Recall@5 | Recall@10 | Precision@5 | MRR | p50 ms "
+        "| p95 ms |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for repo in next(iter(results.values()))["by_repository"]:
+        for mode, result in results.items():
+            metrics = result["by_repository"][repo]
+            lines += [row(f"{repo}, {mode}", kind, metrics) for kind in ("file", "symbol")]
+    for mode, result in results.items():
+        missed = [q["id"] for q in result["queries"] if not q["metrics"]["file"]["recall@10"]]
+        lines += ["", f"No relevant file in the top 10 ({mode}): {', '.join(missed) or 'none'}."]
+    if split == "dev":
+        scores = ", ".join(f"{mode} {score:.3f}" for mode, score in selection["scores"].items())
+        lines += [
+            "",
+            "## Selection",
+            "",
+            f"Best mode: **{selection['mode']}**. Selection score (mean of MRR and Recall@10 over "
+            f"file and symbol relevance): {scores}. Differences under {TIE} are ties, and the "
+            "simpler mode wins.",
+        ]
+    return lines
+
+
+def run(split, out):
+    pins = read_json(RETRIEVAL / "repos.lock.json")["retrieval"]
+    questions = read_json(RETRIEVAL / f"{split}.json")
+    inputs = {
+        "repositories": pins,
+        "files": file_inputs(RETRIEVAL / "repos.lock.json", RETRIEVAL / f"{split}.json"),
+        "questions": len(questions),
+    }
+    modes = MODES
+    selection = None
+    if split == "test":
+        mode, report = development_winner(out)
+        modes = (mode,)
+        selection = {"mode": mode, "chosen_by": report.name}
+    raw = {mode: [] for mode in modes}
+    indexes = {}
+    with tempfile.TemporaryDirectory(prefix="codeatlas-retrieval-") as tmp:
+        workdir = Path(tmp)
+        executable, env = runtime(workdir, embeddings=True)
+        metadata = environment(executable, env)
+        with serve(executable, env) as (api, _):
+            for key, pin in pins.items():
+                repo_id, job = api.import_path(snapshot(pin, workdir), timeout=7200)
+                chunks = api.require_embeddings(repo_id, job)
+                results, warm_up = measure(
+                    api, repo_id, modes, [q for q in questions if q["repo"] == key]
+                )
+                for mode, rows in results.items():
+                    raw[mode] += rows
+                indexes[key] = {
+                    "embedded_chunks": chunks,
+                    "index_job_ms": job["duration_ms"],
+                    "warm_up_ms": warm_up,
+                }
+                print(f"{key}: {chunks} chunks, {len(next(iter(results.values())))} questions")
+    inputs["embedding_model"] = EMBEDDING_MODEL
+    inputs["embedding_model_revision"] = model_revision(EMBEDDING_MODEL)
+
+    results = {
+        mode: {"metrics": aggregate(rows), "by_repository": by_repository(rows), "queries": rows}
+        for mode, rows in raw.items()
+    }
+    if split == "dev":
+        scores = {mode: selection_score(result["metrics"]) for mode, result in results.items()}
+        selection = {"mode": select_mode(scores), "scores": scores, "tie": TIE}
     write_reports(
         f"retrieval-{split}",
-        {"environment": metadata, "split": split, "pins": pins, "modes": results},
-        lines,
+        {
+            "command": command("evals.run_retrieval", "--split", split),
+            "inputs": inputs,
+            "environment": metadata,
+            "split": split,
+            "selection": selection,
+            "indexes": indexes,
+            "modes": results,
+        },
+        summary(split, results, selection),
+        out,
     )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    parser.add_argument(
+        "--split",
+        choices=("dev", "test"),
+        default="dev",
+        help="test is held out: one run, only with the best mode of the dev report",
+    )
+    parser.add_argument("--out", type=Path, default=RESULTS)
     args = parser.parse_args()
-    with protect_holdout(args.split):
-        run(args.split)
+    with protect_holdout(args.split, args.out):
+        run(args.split, args.out)
 
 
 if __name__ == "__main__":

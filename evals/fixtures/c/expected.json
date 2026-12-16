@@ -103,12 +103,12 @@
     {
       "src": "src/leaf.c::read_leaf",
       "dst": "src/leaf.c::shared",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/rival.c::read_rival",
       "dst": "src/rival.c::shared",
-      "confidence": "inferred"
+      "confidence": "confirmed"
     },
     {
       "src": "src/leaf.c::dynamic",
