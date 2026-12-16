@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import Path, Request, Response, status
 from fastapi.responses import StreamingResponse
 
+from codeatlas.ai.consent import consent_granted, consent_status
 from codeatlas.ai.errors import AiError
 from codeatlas.ai.qa import TargetNotFoundError, ask_events, prepare_ask
 from codeatlas.ai.qa import explain as explain_target
@@ -38,13 +39,13 @@ from codeatlas.server.services import (
 )
 from codeatlas.store import app_store
 
-AI_PROBLEMS = REPO_PROBLEMS | problem_responses(403, 429, 502, 503, 504)
+AI_PROBLEMS = REPO_PROBLEMS | problem_responses(403, 413, 429, 502, 503, 504)
 
 router = api_router("ai")
 
 
 def ai_problem(exc: AiError) -> ProblemError:
-    return ProblemError(exc.http_status, str(exc), slug=exc.slug)
+    return ProblemError(exc.http_status, str(exc), slug=exc.slug, **exc.problem_members())
 
 
 def _group_depth(settings: dict[str, object]) -> int:
@@ -102,20 +103,23 @@ def set_consent(repo_id: RepoIdPath, body: ConsentRequest, request: Request) -> 
     with app_db(request) as conn:
         repo = require_repo(conn, repo_id)
         model = body.model
+        settings = app_store.get_settings(conn, svc.config)
         if body.granted and model is None and body.provider is not None:
-            settings = app_store.get_settings(conn, svc.config)
             model = settings["ai"]["models"][body.provider]["answer"]
         repo = app_store.set_consent(
             conn, repo.id, granted=body.granted, provider=body.provider, model=model
         )
     return ConsentResponse(
         repo_id=repo.id,
-        ai_consent=repo.ai_consent,
-        provider=repo.ai_consent_provider,  # type: ignore[arg-type]
-        model=repo.ai_consent_model,
+        ai_consent=body.provider in repo.consents
+        if body.provider is not None
+        else consent_granted(repo, settings),
+        provider=body.provider if body.granted else None,
+        model=model if body.granted else None,
         updated_at=datetime.fromisoformat(
             (repo.ai_consent_at or repo.updated_at).replace("Z", "+00:00")
         ),
+        ai_consent_status=consent_status(repo, settings),
     )
 
 

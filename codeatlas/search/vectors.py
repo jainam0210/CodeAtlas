@@ -1,14 +1,16 @@
 """In-memory vector index per repository and model (SPEC §10.3).
 
 Vectors are loaded lazily from ``embeddings`` into one normalized float32 matrix, cached
-per ``(index db, model, index_revision)``; every index run bumps the revision, so a stale
-matrix is never served. Matrices above :data:`MMAP_BYTES` are written once to an ``.npy``
-file next to the index and memory-mapped. Queries are exact cosine top-k.
+per ``(index db, model, revision)``. The revision combines ``index_revision`` (chunks
+changed) and ``embedding_revision`` (an embed phase finished), so a stale matrix is never
+served. Matrices above :data:`MMAP_BYTES` are written once to an ``.npy`` file next to the
+index and memory-mapped. Queries are exact cosine top-k.
 """
 
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,10 +63,15 @@ def _cache_file(db_path: Path, model: str, revision: str) -> Path:
     return db_path.parent / f"vectors-{digest}-r{revision}.npy"
 
 
+def _revision(conn: sqlite3.Connection) -> str:
+    parts = (get_meta(conn, key) or "0" for key in ("index_revision", "embedding_revision"))
+    return ".".join(parts)
+
+
 def load_vectors(db_path: Path, model: str) -> VectorIndex:
     conn = open_index(db_path, read_only=True)
     try:
-        revision = get_meta(conn, "index_revision") or "0"
+        revision = _revision(conn)
         rows = conn.execute(
             """
             SELECT c.id, e.vector
@@ -101,7 +108,7 @@ class VectorCache:
     def get(self, db_path: Path, model: str) -> VectorIndex:
         conn = open_index(db_path, read_only=True)
         try:
-            revision = get_meta(conn, "index_revision") or "0"
+            revision = _revision(conn)
         finally:
             conn.close()
         key = (str(db_path), model)

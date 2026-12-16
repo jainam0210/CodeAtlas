@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from codeatlas import __version__
+from codeatlas.ai.budget import context_budget
 from codeatlas.ai.grounded import cached_artefact
 from codeatlas.ai.saved import saved_answers
 from codeatlas.ai.schemas import AnswerOut
@@ -137,7 +138,7 @@ def _payload(kind: str, env: SearchEnv, graph: RepoGraph, group_depth: int) -> A
 
 def _walkthroughs(env: SearchEnv, group_depth: int) -> dict[str, GroundedAnswer]:
     """Cached stage walkthroughs (beginner first, then technical)."""
-    budget = int(env.settings["ai"]["context_token_budget"])
+    budget = context_budget(env.settings)
     out: dict[str, GroundedAnswer] = {}
     for stage in skeleton(env, group_depth):
         ctx = stage_context(env, stage, budget)

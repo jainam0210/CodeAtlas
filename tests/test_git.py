@@ -6,11 +6,13 @@ import hashlib
 import os
 import stat
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
 from helpers import commit_all, connect, git, index, init_git
 
+from codeatlas.gitinfo import history, runner
 from codeatlas.gitinfo import repo as gitrepo
 from codeatlas.gitinfo.history import (
     LOG_FORMAT,
@@ -22,7 +24,16 @@ from codeatlas.gitinfo.history import (
     parse_log,
     update_history,
 )
-from codeatlas.gitinfo.runner import SANDBOX_FLAGS, GitError, build_argv, git_env
+from codeatlas.gitinfo.runner import (
+    SANDBOX_FLAGS,
+    GitSizeLimitError,
+    GitTimeoutError,
+    build_argv,
+    git_env,
+)
+from codeatlas.indexing.pipeline import NO_LINE_COUNTS
+from codeatlas.server.git_service import history_page
+from codeatlas.server.problems import ProblemError
 from codeatlas.store.index_store import get_meta, open_index
 
 SPEC_FLAGS = [
@@ -35,11 +46,19 @@ SPEC_FLAGS = [
     "-c", "core.sshCommand=false",
     "-c", "diff.external=",
 ]  # fmt: skip
+#: Found by tests/test_security.py: signature checks run a program the repository names.
+EXTRA_FLAGS = [
+    "-c", "log.showSignature=false",
+    "-c", "gpg.program=false",
+    "-c", "gpg.ssh.program=false",
+    "-c", "gpg.x509.program=false",
+    "-c", "core.pager=cat",
+]  # fmt: skip
 
 
 def test_every_git_call_carries_the_spec_flags() -> None:
-    assert list(SANDBOX_FLAGS) == SPEC_FLAGS
-    assert build_argv(["log", "-1"]) == ["git", *SPEC_FLAGS, "log", "-1"]
+    assert list(SANDBOX_FLAGS) == SPEC_FLAGS + EXTRA_FLAGS
+    assert build_argv(["log", "-1"]) == ["git", *SPEC_FLAGS, *EXTRA_FLAGS, "log", "-1"]
 
 
 def test_git_env_is_minimal(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -56,43 +75,178 @@ def test_git_env_is_minimal(monkeypatch: pytest.MonkeyPatch) -> None:
     assert git_env(clone=True)["GIT_CONFIG_NOSYSTEM"] == "1"
 
 
-def test_clone_uses_spec_arguments_and_enforces_pack_limit(
+def test_clone_arguments_and_blobless_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """B1: a full clone first; over the limit, the SPEC §5.2 blobless clone; then an error."""
     calls: list[tuple[list[str], bool]] = []
+    sizes = iter([2048, 5000, 10, 5000, 5000])  # KiB, one per finished clone
 
     class Done:
-        stdout = b"size-pack: 2048\n"
         returncode = 0
 
+        def __init__(self, stdout: bytes = b"") -> None:
+            self.stdout = stdout
+
     def fake_run_git(args: list[str], *, cwd: Path | None, timeout: float, **kw: object) -> Done:
-        calls.append((list(args), bool(kw.get("clone"))))
         if args[0] == "clone":
+            calls.append((list(args), bool(kw.get("clone"))))
             Path(args[-1]).mkdir(parents=True)
-        return Done()
+            return Done()
+        return Done(b"size-pack: %d\n" % next(sizes))
 
     monkeypatch.setattr(gitrepo, "run_git", fake_run_git)
-    dest = tmp_path / "clone"
-    gitrepo.clone("https://github.com/a/b", dest, branch="dev", timeout=5, max_pack_bytes=10**9)
-    assert calls[0] == (
-        [
-            "clone",
-            "--filter=blob:none",
-            "--no-recurse-submodules",
-            "--single-branch",
-            "--branch",
-            "dev",
-            "--",
-            "https://github.com/a/b",
-            str(dest),
-        ],
-        True,
+    url, limit = "https://github.com/a/b", 4096 * 1024
+
+    def expected(dest: Path, *filters: str) -> tuple[list[str], bool]:
+        head = ["clone", *filters, "--no-recurse-submodules", "--single-branch"]
+        return [*head, "--branch", "dev", "--", url, str(dest)], True
+
+    fits, big, huge = tmp_path / "fits", tmp_path / "big", tmp_path / "huge"
+    gitrepo.clone(url, fits, branch="dev", timeout=5, max_pack_bytes=limit)
+    assert calls == [expected(fits)]
+    calls.clear()
+    gitrepo.clone(url, big, branch="dev", timeout=5, max_pack_bytes=limit)
+    assert calls == [expected(big), expected(big, "--filter=blob:none")]
+    assert fits.exists()
+    assert big.exists()
+    with pytest.raises(GitSizeLimitError, match="clone limit"):
+        gitrepo.clone(url, huge, branch="dev", timeout=5, max_pack_bytes=limit)
+    assert not huge.exists()  # removed on failure
+
+
+@pytest.fixture
+def file_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let clones read a local fixture repository; the product only ever allows https."""
+    flags = tuple(f for f in SANDBOX_FLAGS if f != "protocol.file.allow=never")
+    cleaned = [
+        f for i, f in enumerate(flags) if not (f == "-c" and flags[i + 1 : i + 2] == ("-c",))
+    ]
+    real_env = runner.git_env
+
+    def env(*, clone: bool = False) -> dict[str, str]:
+        return real_env(clone=clone) | ({"GIT_ALLOW_PROTOCOL": "file"} if clone else {})
+
+    monkeypatch.setattr(runner, "SANDBOX_FLAGS", tuple(cleaned))
+    monkeypatch.setattr(runner, "git_env", env)
+
+
+def test_url_clone_has_full_history(
+    history_repo: Path, tmp_path: Path, file_protocol: None
+) -> None:
+    dest = tmp_path / "src"
+    gitrepo.clone(f"file://{history_repo}", dest, branch=None, timeout=30, max_pack_bytes=10**9)
+    db = tmp_path / "data" / "index.db"
+    report = index(dest, db, full=True)
+    assert report.git_available
+    assert [e for e in report.errors if e["phase"] == "git"] == []
+    page = history_page(connect(db), "a.py", 1, 50)
+    assert page.total == 4
+    assert page.stats is not None
+    assert page.stats.lines_added == 1 + 2 + 3 + 40
+    assert page.stats.line_counts_complete
+
+
+def test_blobless_clone_still_has_history_without_network(
+    history_repo: Path, tmp_path: Path, file_protocol: None
+) -> None:
+    """B1: history of a blobless clone never downloads old blobs; only line counts are lost."""
+    git(history_repo, "config", "uploadpack.allowFilter", "true")
+    dest = tmp_path / "src"
+    gitrepo._clone_once(
+        f"file://{history_repo}",
+        dest,
+        branch=None,
+        timeout=30,
+        max_pack_bytes=10**9,
+        blobless=True,
     )
-    assert dest.exists()
-    other = tmp_path / "too-big"
-    with pytest.raises(GitError, match="clone limit"):
-        gitrepo.clone("https://github.com/a/b", other, branch=None, timeout=5, max_pack_bytes=1024)
-    assert not other.exists()  # removed on failure
+    missing = ["rev-list", "--objects", "--all", "--missing=print"]
+    before = runner.run_git(missing, cwd=dest, timeout=30).stdout
+    assert b"?" in before  # old file versions are really absent
+    db = tmp_path / "data" / "index.db"
+    report = index(dest, db, full=True)
+    assert runner.run_git(missing, cwd=dest, timeout=30).stdout == before
+    assert report.git_available
+    assert [e["message"] for e in report.errors if e["phase"] == "git"] == [NO_LINE_COUNTS]
+    conn = connect(db)
+    assert {s.path: s.commits for s in file_stats(conn)} == {"a.py": 4, "b.py": 3, "c.py": 1}
+    assert hotspots(conn, window_months=12, top=10)[0].path == "a.py"
+    assert cochange_for(conn, "a.py")[0].path == "b.py"
+    page = history_page(conn, "a.py", 1, 50)
+    assert page.stats is not None
+    assert not page.stats.line_counts_complete
+    assert all(i.added is None for i in page.items)
+
+
+def test_unreadable_history_is_reported_not_shown_as_empty(
+    history_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*args: object, **kw: object) -> None:
+        raise GitTimeoutError("git log timed out after 120 s")
+
+    monkeypatch.setattr(history, "read_log", fail)
+    db = tmp_path / "data" / "index.db"
+    report = index(history_repo, db, full=True)
+    assert not report.git_available
+    with pytest.raises(ProblemError, match=r"could not be read.*timed out"):
+        history_page(connect(db), None, 1, 50)
+
+
+def _fake_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A ``git`` that starts a helper which inherits its pipes, as git-remote-https does."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    pid_file = tmp_path / "helper.pid"
+    script = bin_dir / "git"
+    script.write_text(f'#!/bin/sh\nsleep 60 &\necho $! > "{pid_file}"\nwait\n')
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return pid_file
+
+
+def _gone(pid: int) -> bool:
+    for _ in range(100):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        stat_file = Path(f"/proc/{pid}/stat")
+        if stat_file.exists() and stat_file.read_text().rsplit(")", 1)[1].split()[0] == "Z":
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_timeout_is_hard_and_kills_helpers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pid_file = _fake_git(tmp_path, monkeypatch)
+    started = time.monotonic()
+    with pytest.raises(GitTimeoutError, match="timed out"):
+        runner.run_git(["log"], cwd=tmp_path, timeout=0.5)
+    assert time.monotonic() - started < 10
+    assert _gone(int(pid_file.read_text()))
+
+
+def test_size_limit_stops_a_running_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid_file = _fake_git(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner, "WATCH_INTERVAL_S", 0.2)
+    monkeypatch.setattr(gitrepo, "_dir_size", lambda path: 10**9)
+    started = time.monotonic()
+    with pytest.raises(GitSizeLimitError, match="clone limit"):
+        gitrepo.clone(
+            "https://github.com/a/b", tmp_path / "c", branch=None, timeout=50, max_pack_bytes=1024
+        )
+    assert time.monotonic() - started < 10  # long before the time limit
+    assert _gone(int(pid_file.read_text()))
+
+
+def test_only_clones_may_use_the_network() -> None:
+    assert git_env()["GIT_ALLOW_PROTOCOL"] == ""
+    assert git_env()["GIT_NO_LAZY_FETCH"] == "1"
+    assert git_env(clone=True)["GIT_ALLOW_PROTOCOL"] == "https"
+    assert "GIT_NO_LAZY_FETCH" not in git_env(clone=True)
 
 
 def _tree_digest(root: Path) -> dict[str, str]:

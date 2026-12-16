@@ -11,8 +11,9 @@ from typing import Annotated, Any
 from fastapi import Path, Request, Response, status
 from fastapi.responses import StreamingResponse
 
+from codeatlas.ai.consent import consent_granted, consent_status
 from codeatlas.graph.model import GRAPHS
-from codeatlas.indexing.jobs import register_repo
+from codeatlas.indexing.jobs import fail_interrupted_runs, queue_run, register_repo
 from codeatlas.ingest.sources import Route, SourceRejectedError
 from codeatlas.search.semantic import SemanticStatus, semantic_status
 from codeatlas.server.models.common import Problem
@@ -71,7 +72,7 @@ def create_repo(body: CreateRepoRequest, request: Request) -> CreateRepoResponse
             raise _import_problem(
                 409, "This repository is already imported.", "duplicate-repo", repo_id=exc.repo_id
             ) from exc
-        run = app_store.create_run(conn, repo.id, "full")
+        run = queue_run(conn, svc.config, repo.id, "full")
     svc.jobs.submit(run.id)
     return CreateRepoResponse(repo=repo_summary(repo), job=job_model(run, repo))
 
@@ -107,6 +108,7 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
         repo = require_repo(conn, repo_id)
         last = app_store.last_run(conn, repo.id)
         active = app_store.active_run(conn, repo.id)
+        settings = app_store.get_settings(conn, services(request).config)
     stats = repo.stats or {}
     has_stats = "files" in stats
     semantic = _semantic(request, repo)
@@ -115,7 +117,8 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
     return RepoDetail(
         **summary.model_dump(),
         local_path=repo.local_path,
-        ai_consent=repo.ai_consent,
+        ai_consent=consent_granted(repo, settings),
+        ai_consent_status=consent_status(repo, settings),
         stats=RepoStats.model_validate(
             {k: v for k, v in stats.items() if k in RepoStats.model_fields}
         )
@@ -174,6 +177,7 @@ def delete_repo(repo_id: RepoIdPath, request: Request) -> Response:
     svc = services(request)
     with app_db(request) as conn:
         repo = require_repo(conn, repo_id)
+        fail_interrupted_runs(conn, svc.config)
         if app_store.active_run(conn, repo.id) is not None:
             raise ProblemError(
                 409, "An indexing job is running for this repository.", slug="job-active"
@@ -197,11 +201,12 @@ def refresh_repo(repo_id: RepoIdPath, request: Request) -> RefreshResponse:
     svc = services(request)
     with app_db(request) as conn:
         repo = require_repo(conn, repo_id)
-        if app_store.active_run(conn, repo.id) is not None:
+        try:
+            run = queue_run(conn, svc.config, repo.id, "incremental")
+        except app_store.JobActiveError as exc:
             raise ProblemError(
                 409, "An indexing job is already queued or running.", slug="job-active"
-            )
-        run = app_store.create_run(conn, repo.id, "incremental")
+            ) from exc
     svc.jobs.submit(run.id)
     return RefreshResponse(job=job_model(run, repo))
 

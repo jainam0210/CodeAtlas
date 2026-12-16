@@ -100,7 +100,7 @@ class _Progress:
 
 def _run(cfg: AppConfig, repo_id: str, kind: str) -> None:
     """Queue a run for ``repo_id`` and execute it in the foreground."""
-    from codeatlas.indexing.jobs import run_job
+    from codeatlas.indexing.jobs import queue_run, run_job
     from codeatlas.store import app_store
 
     conn = app_store.open_app(cfg.app_db)
@@ -108,14 +108,20 @@ def _run(cfg: AppConfig, repo_id: str, kind: str) -> None:
         repo = app_store.get_repo(conn, repo_id)
         if repo is None:
             _fail(f"no repository with id {repo_id!r} (see the web app's repository list)")
-        if app_store.active_run(conn, repo.id) is not None:
+        try:
+            run = queue_run(conn, cfg, repo.id, kind)
+        except app_store.JobActiveError:
             _fail("an indexing job for this repository is already queued or running")
-        run = app_store.create_run(conn, repo.id, kind)
     finally:
         conn.close()
     typer.echo(f"{'Full' if kind == 'full' else 'Incremental'} index of {repo_id}", err=True)
     progress = _Progress()
-    report = run_job(cfg, run.id, echo=progress)
+    report = run_job(
+        cfg,
+        run.id,
+        echo=progress,
+        on_wait=lambda: typer.echo("  waiting for another CodeAtlas indexing job ...", err=True),
+    )
     progress.close()
     conn = app_store.open_app(cfg.app_db)
     try:

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from codeatlas.ai import cache
+from codeatlas.ai.budget import Prompt
 from codeatlas.ai.citations import validate_answer
 from codeatlas.ai.client import AiClient, Generated
 from codeatlas.ai.context import BuiltContext
@@ -30,9 +31,14 @@ def grounded_answer[T: AnswerOut](
     extra: str | None = None,
 ) -> tuple[Generated[T], GroundedAnswer]:
     notes = [x for x in (extra, ctx.graph_summary) if x]
-    messages = build_messages(task, ctx.excerpts, level=level, extra="\n\n".join(notes) or None)
+    prompt = Prompt(
+        ctx,
+        lambda excerpts: build_messages(
+            task, excerpts, level=level, extra="\n\n".join(notes) or None
+        ),
+    )
     key = client.cache_key(TEMPLATE_VERSIONS[template], f"{level}\n{cache_question}", ctx.hashes)
-    generated = client.generate_json(messages, schema, cache_key=key, use_cache=use_cache)
+    generated = client.generate_for(prompt, schema, cache_key=key, use_cache=use_cache)
     answer = validate_answer(
         generated.value,
         ctx.by_id,
@@ -76,6 +82,7 @@ def cached_artefact[T: AnswerOut](
         value = schema.model_validate(hit["output"])
     except (ValueError, KeyError):
         return None
+    ctx.keep_first(cache.excerpt_count(hit))
     answer = validate_answer(
         value, ctx.by_id, searched=ctx.searched, provider=ident[0], model=ident[1], cached=True
     )

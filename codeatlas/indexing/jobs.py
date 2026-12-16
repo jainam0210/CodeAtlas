@@ -1,9 +1,10 @@
 """Indexing jobs (SPEC §9.3): one ``index_runs`` row per job.
 
-Jobs run on a single background worker thread (one at a time, in submission order), so
-two jobs never write the same index concurrently. Progress, phase and per-file errors are
-written to the run row; the SSE endpoint polls that row. The CLI runs the same
-:func:`run_job` in the foreground.
+Jobs run on a single background worker thread (one at a time, in submission order), and a
+lock shared by every process using the same home (``indexing/locks.py``) extends that to
+CLI runs, so two jobs never write the same index or double memory use. Progress, phase
+and per-file errors are written to the run row; the SSE endpoint polls that row. The CLI
+runs the same :func:`run_job` in the foreground.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from codeatlas.config import AppConfig
 from codeatlas.gitinfo import repo as gitrepo
 from codeatlas.gitinfo.runner import GitError
 from codeatlas.graph.model import GRAPHS
+from codeatlas.indexing import locks
 from codeatlas.indexing.pipeline import IndexReport, index_repository
 from codeatlas.ingest.sources import (
     make_repo_id,
@@ -33,6 +35,7 @@ from codeatlas.ingest.sources import (
 )
 from codeatlas.search.semantic import embedder_factory
 from codeatlas.store import app_store
+from codeatlas.store.app_store import RunRow
 from codeatlas.store.index_store import open_index
 
 log = logging.getLogger(__name__)
@@ -43,7 +46,7 @@ type ProgressHook = Callable[[str, int, int], None]
 
 def job_phases(source_kind: str) -> list[str]:
     """URL repositories start with ``clone`` (clone, or fetch + fast-forward on refresh)."""
-    phases = ["discover", "parse", "resolve", "analyze", "chunk", "embed", "git"]
+    phases = ["discover", "parse", "resolve", "analyze", "chunk", "git", "embed"]
     return ["clone", *phases] if source_kind == "url" else phases
 
 
@@ -128,10 +131,55 @@ def register_repo(
     )
 
 
+def queue_run(conn: sqlite3.Connection, config: AppConfig, repo_id: str, kind: str) -> RunRow:
+    """Create a run owned by this process, which must then pass it to :func:`run_job`.
+
+    Raises :class:`~codeatlas.store.app_store.JobActiveError` if one is already active.
+    """
+    fail_interrupted_runs(conn, config)
+    claimed: list[int] = []
+
+    def claim(run_id: int) -> None:
+        locks.claim_run(config.home, run_id)
+        claimed.append(run_id)
+
+    try:
+        return app_store.create_run(conn, repo_id, kind, claim=claim)
+    except BaseException:
+        for run_id in claimed:
+            locks.release_run(config.home, run_id)
+        raise
+
+
+def fail_interrupted_runs(conn: sqlite3.Connection, config: AppConfig) -> int:
+    """Fail runs left behind by processes that no longer exist."""
+    return app_store.fail_interrupted_runs(
+        conn, lambda run_id: locks.run_is_claimed(config.home, run_id)
+    )
+
+
 def run_job(
+    config: AppConfig,
+    run_id: int,
+    *,
+    echo: ProgressHook | None = None,
+    on_wait: Callable[[], None] | None = None,
+) -> IndexReport | None:
+    """Execute one queued run to completion. Failures are recorded, not raised.
+
+    Waits (the run stays ``queued``) while another process runs a job for the same home;
+    ``on_wait`` is called once when that happens.
+    """
+    try:
+        with locks.index_slot(config.home, on_wait):
+            return _run_job(config, run_id, echo=echo)
+    finally:
+        locks.release_run(config.home, run_id)
+
+
+def _run_job(
     config: AppConfig, run_id: int, *, echo: ProgressHook | None = None
 ) -> IndexReport | None:
-    """Execute one queued run to completion. Never raises: failures are recorded."""
     app = app_store.open_app(config.app_db)
     try:
         run = app_store.get_run(app, run_id)
@@ -162,6 +210,7 @@ def run_job(
             }
         )
         last_write = 0.0
+        usable = False  # the structural index of this run is committed and published
 
         def progress(phase: str, done: int, total: int) -> None:
             nonlocal last_write
@@ -200,6 +249,30 @@ def run_job(
                 raise FileNotFoundError("The local directory no longer exists or is not readable.")
             db = config.index_db(repo.id)
             conn = open_index(db)
+
+            def stats_for(report: IndexReport) -> dict[str, Any]:
+                stats = repo_stats(conn)
+                stats["git"] = report.git_available
+                stats["git_reason"] = report.git_reason
+                return stats
+
+            def ready_fields(report: IndexReport) -> dict[str, Any]:
+                return {
+                    "status": "ready",
+                    "error": None,
+                    "head_commit": report.commit,
+                    # A local directory is read in place: report the branch that is checked
+                    # out there. URL imports keep the remote default recorded at clone time.
+                    **({"default_branch": report.branch} if repo.source_kind == "local" else {}),
+                }
+
+            def publish_structure(report: IndexReport) -> None:
+                """Open the repository for use while its embeddings are still computed."""
+                nonlocal usable
+                usable = True
+                GRAPHS.invalidate(db)
+                app_store.update_repo(app, repo.id, stats=stats_for(report), **ready_fields(report))
+
             try:
                 report = index_repository(
                     conn,
@@ -209,10 +282,9 @@ def run_job(
                     progress=progress,
                     run_id=run_id,
                     embedder=embedder_factory(config, settings, repo),
+                    on_structure_ready=publish_structure,
                 )
-                stats = repo_stats(conn)
-                stats["git"] = report.git_available
-                stats["git_reason"] = report.git_reason
+                stats = stats_for(report)
             finally:
                 conn.close()
             GRAPHS.invalidate(db)
@@ -231,32 +303,37 @@ def run_job(
                     "duration_ms": int((time.perf_counter() - started) * 1000),
                     "peak_rss_mb": peak_rss_mb(),
                 },
-                repo={
-                    "status": "ready",
-                    "error": None,
-                    "head_commit": report.commit,
-                    # A local directory is read in place: report the branch that is checked
-                    # out there. URL imports keep the remote default recorded at clone time.
-                    **({"default_branch": report.branch} if repo.source_kind == "local" else {}),
-                },
+                repo=ready_fields(report),
                 errors=[e for e in report.errors if e.get("phase")][:1000],
-                progress={"phase": "git", "done": 1, "total": 1},
+                progress={"phase": "embed", "done": 1, "total": 1},
                 stats=stats,
             )
             return report
         except (GitError, OSError, sqlite3.DatabaseError, ValueError) as exc:
             message = redact_credentials(str(exc)) or type(exc).__name__
             log.warning("index run %s failed: %s", run_id, message)
-            _fail(app, run_id, repo.id, message, started)
+            _fail(app, run_id, repo.id, message, started, usable)
         except Exception as exc:
             log.exception("index run %s crashed", run_id)
-            _fail(app, run_id, repo.id, f"Unexpected error: {type(exc).__name__}", started)
+            _fail(app, run_id, repo.id, f"Unexpected error: {type(exc).__name__}", started, usable)
+        except BaseException:  # Ctrl+C in the CLI: record it, then stop
+            _fail(app, run_id, repo.id, "Interrupted before the job finished.", started, usable)
+            raise
         return None
     finally:
         app.close()
 
 
-def _fail(app: sqlite3.Connection, run_id: int, repo_id: str, message: str, started: float) -> None:
+def _fail(
+    app: sqlite3.Connection,
+    run_id: int,
+    repo_id: str,
+    message: str,
+    started: float,
+    usable: bool,
+) -> None:
+    """Record a failed run. A repository whose structure was already published stays
+    ``ready``: only its embeddings are incomplete."""
     app_store.finish_run(
         app,
         run_id,
@@ -268,7 +345,7 @@ def _fail(app: sqlite3.Connection, run_id: int, repo_id: str, message: str, star
             "duration_ms": int((time.perf_counter() - started) * 1000),
             "peak_rss_mb": peak_rss_mb(),
         },
-        repo={"status": "error", "error": message},
+        repo={} if usable else {"status": "error", "error": message},
     )
 
 

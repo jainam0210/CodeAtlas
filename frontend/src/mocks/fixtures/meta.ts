@@ -13,6 +13,7 @@ export const settings: Schema<'Settings'> = {
     timeout_s: 60,
     max_retries: 3,
     context_token_budget: 12000,
+    context_token_budgets: { groq: 5000 },
   },
   embeddings: {
     provider: 'local',
@@ -41,12 +42,13 @@ export function applySettingsUpdate(
     const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v != null))
     return { ...base, ...defined }
   }
-  const { disable_provider, provider, models, ...ai } = update.ai ?? {}
+  const { disable_provider, provider, models, context_token_budgets, ...ai } = update.ai ?? {}
   return {
     ai: {
       ...pick(current.ai, ai),
       provider: disable_provider ? null : provider ?? current.ai.provider,
       models: pick(current.ai.models, models),
+      context_token_budgets: pick(current.ai.context_token_budgets, context_token_budgets),
     },
     embeddings: pick(current.embeddings, update.embeddings),
     limits: pick(current.limits, update.limits),
@@ -67,6 +69,15 @@ export const providers: Schema<'ProvidersResponse'> = {
       default_model: 'gemini-3.5-flash-lite',
       supports_embeddings: true,
       supports_structured_output: true,
+      available_models: [
+        { id: 'gemini-3.5-flash-lite', free_tier: true, available: true, context_token_budget: 12000 },
+        { id: 'gemini-3.5-flash', free_tier: true, available: true, context_token_budget: 12000 },
+        { id: 'gemini-3.1-flash-lite', free_tier: true, available: true, context_token_budget: 12000 },
+        { id: 'gemma-4-31b-it', free_tier: true, available: true, context_token_budget: 12000 },
+      ],
+      models_source: 'live',
+      models_error: null,
+      data_notice: 'Selected code excerpts and your question are sent to Google. Requests made with a free-tier Gemini API key may be used by Google to improve its products, so do not use a free-tier key for code you may not share.',
     },
     {
       name: 'groq',
@@ -75,7 +86,15 @@ export const providers: Schema<'ProvidersResponse'> = {
       models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
       default_model: 'openai/gpt-oss-120b',
       supports_embeddings: false,
-      supports_structured_output: true,
+      supports_structured_output: false,
+      available_models: [
+        { id: 'openai/gpt-oss-120b', free_tier: true, available: null, context_token_budget: 5000 },
+        { id: 'openai/gpt-oss-20b', free_tier: true, available: null, context_token_budget: 5000 },
+        { id: 'qwen/qwen3.8-27b', free_tier: true, available: null, context_token_budget: 5000 },
+      ],
+      models_source: 'static',
+      models_error: null,
+      data_notice: 'Selected code excerpts and your question are sent to Groq and handled under Groq\'s own terms.',
     },
     {
       name: 'mock',
@@ -85,6 +104,13 @@ export const providers: Schema<'ProvidersResponse'> = {
       default_model: 'mock-answer',
       supports_embeddings: true,
       supports_structured_output: true,
+      available_models: [
+        { id: 'mock-answer', free_tier: false, available: null, context_token_budget: 12000 },
+        { id: 'mock-fast', free_tier: false, available: null, context_token_budget: 12000 },
+      ],
+      models_source: 'static',
+      models_error: null,
+      data_notice: 'The mock provider runs inside CodeAtlas; nothing leaves this machine.',
     },
   ],
   embeddings: [

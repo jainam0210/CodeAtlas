@@ -5,6 +5,11 @@ Module map: every Python file is addressable by each dotted suffix of its path, 
 remaining prefix directory is an ancestor of the importing file (the usual ``sys.path``
 roots: the repository root, a project directory, a ``src/`` layout) is preferred; one such
 candidate is ``confirmed``. Otherwise a unique candidate is ``inferred``.
+
+An import root is never itself a package: inside ``flask/``, ``import typing`` cannot mean
+``flask/typing.py`` (that is ``from . import typing`` or ``flask.typing``). A top-level
+standard-library name resolves to the standard library unless the repository has a package
+of that name at an import root.
 """
 
 from __future__ import annotations
@@ -61,22 +66,33 @@ class PythonModules:
     def __init__(self, ctx: Lookup):
         self.ctx = ctx
 
+    def importable(self, name: str) -> list[tuple[int, str]]:
+        """``(file id, import root)`` of every repository module an absolute import of
+        ``name`` could mean. The repository root always counts as a root; any other
+        directory only when it is not a package."""
+        out: list[tuple[int, str]] = []
+        depth = name.count(".") + 1
+        for fid in self.ctx.python_modules(name):
+            parts = self.ctx.index.files[fid].path.split("/")
+            is_pkg = parts[-1].startswith("__init__.")
+            if depth == 1 and not is_pkg and name in STDLIB:
+                continue
+            root = "/".join(parts[: len(parts) - depth - (1 if is_pkg else 0)])
+            if root and self.ctx.first_existing([f"{root}/__init__.py", f"{root}/__init__.pyi"]):
+                continue
+            out.append((fid, root))
+        return out
+
     def absolute(self, name: str, importer: str) -> Target:
         if not name:
             return Target.none("empty module name")
-        candidates = self.ctx.python_modules(name)
+        candidates = self.importable(name)
         if not candidates:
             return Target.none(f"module {name!r} not found in the repository")
         importer_dir = dirname(importer)
-        depth = name.count(".") + 1
         rooted: list[tuple[int, int]] = []
-        for fid in candidates:
-            row = self.ctx.index.files[fid]
-            parts = row.path.split("/")
-            is_pkg = parts[-1].startswith("__init__.")
-            prefix_parts = parts[: len(parts) - depth - (1 if is_pkg else 0)]
-            prefix = "/".join(prefix_parts)
-            parent = dirname(prefix) if prefix_parts and prefix_parts[-1] == "src" else None
+        for fid, prefix in candidates:
+            parent = dirname(prefix) if prefix.rsplit("/", 1)[-1] == "src" else None
             if _is_ancestor(prefix, importer_dir) or (
                 parent is not None and _is_ancestor(parent, importer_dir)
             ):
@@ -88,8 +104,8 @@ class PythonModules:
             if rooted[0][0] != rooted[1][0]:
                 return Target.of_file(rooted[0][1], "inferred")
         if len(candidates) == 1:
-            return Target.of_file(candidates[0], "inferred")
-        paths = [self.ctx.index.files[f].path for f in candidates]
+            return Target.of_file(candidates[0][0], "inferred")
+        paths = [self.ctx.index.files[f].path for f, _ in candidates]
         return Target.none(f"{len(candidates)} modules match {name!r}; ambiguous", paths)
 
     def relative(self, module: str, level: int, importer: str) -> Target:
@@ -115,7 +131,7 @@ class PythonModules:
         if imp.level:
             return self.relative(module, imp.level, importer)
         target = self.absolute(module, importer)
-        if target.kind == "none" and not self.ctx.python_modules(module.split(".", 1)[0]):
+        if target.kind == "none" and not self.importable(module.split(".", 1)[0]):
             return external_for(module)
         return target
 

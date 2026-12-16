@@ -7,6 +7,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
+from codeatlas.server.models.ai import ConsentStatus
 from codeatlas.server.models.common import (
     ApiModel,
     JobPhase,
@@ -105,7 +106,11 @@ class IndexRunSummary(ApiModel):
 
 class RepoDetail(RepoSummary):
     local_path: str
-    ai_consent: bool
+    ai_consent: bool = Field(
+        description="AI requests pass the consent gate now: consent was given for the active "
+        "provider (any provider while none is selected)"
+    )
+    ai_consent_status: ConsentStatus
     stats: RepoStats | None = Field(description="None until the first index run succeeds")
     capabilities: RepoCapabilities
     last_run: IndexRunSummary | None

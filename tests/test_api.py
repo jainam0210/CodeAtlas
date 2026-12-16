@@ -4,6 +4,12 @@ job run, then exercise every implemented route."""
 from __future__ import annotations
 
 import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -12,11 +18,13 @@ import pytest
 from conftest import TEST_TOKEN
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from helpers import copy_fixture, init_git
+from helpers import HashEmbedder, copy_fixture, init_git
 
 from codeatlas.config import AppConfig
-from codeatlas.server.app import create_app
+from codeatlas.indexing import jobs as jobs_mod
+from codeatlas.server.app import create_app, dev_app
 from codeatlas.server.security import SESSION_COOKIE
+from codeatlas.store import app_store
 
 
 def wait(app: FastAPI) -> None:
@@ -97,7 +105,7 @@ def test_job_and_events(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     done = client.get(f"/api/jobs/{job['id']}").json()
     assert done["status"] == "succeeded"
     assert done["files_modified"] == 0
-    assert done["phases"] == ["discover", "parse", "resolve", "analyze", "chunk", "embed", "git"]
+    assert done["phases"] == ["discover", "parse", "resolve", "analyze", "chunk", "git", "embed"]
     with client.stream("GET", f"/api/jobs/{job['id']}/events") as resp:
         assert resp.headers["content-type"].startswith("text/event-stream")
         text = "".join(resp.iter_text())
@@ -396,6 +404,158 @@ def test_interrupted_runs_fail_on_startup(tmp_path: Path) -> None:
         job = client.get(f"/api/jobs/{run.id}").json()
         assert job["status"] == "failed"
         assert "interrupted" in job["error"].lower()
+
+
+class BlockingEmbedder(HashEmbedder):
+    """Holds the embed phase open until the test releases it."""
+
+    def __init__(self, fail: bool = False) -> None:
+        super().__init__("blocking")
+        self.reached = threading.Event()
+        self.release = threading.Event()
+        self.fail = fail
+
+    def embed_documents(self, texts: Any) -> Any:
+        self.reached.set()
+        assert self.release.wait(60)
+        if self.fail:
+            raise KeyboardInterrupt
+        return super().embed_documents(texts)
+
+
+def test_structure_is_usable_before_embedding_finishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Embedding a large repository takes many minutes; only semantic search may wait for it."""
+    embedder = BlockingEmbedder()
+    monkeypatch.setattr(jobs_mod, "embedder_factory", lambda *_: lambda: embedder)
+    root = copy_fixture("pyshop", tmp_path / "src")
+    init_git(root, "initial import", "2026-01-05T12:00:00Z")
+    app = create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.cookies.set(SESSION_COOKIE, TEST_TOKEN)
+        created = client.post("/api/repos", json={"path": str(root)}).json()
+        repo, job = created["repo"]["id"], created["job"]["id"]
+        try:
+            assert embedder.reached.wait(60)
+            detail = client.get(f"/api/repos/{repo}").json()
+            assert detail["status"] == "ready"
+            assert detail["active_job_id"] == job
+            assert detail["stats"]["symbols"] > 0
+            assert detail["stats"]["commits"] == 1
+            assert detail["capabilities"]["git"] is True
+            assert detail["capabilities"]["semantic_search"] is False
+            assert "still being computed" in detail["capabilities"]["semantic_reason"]
+            running = client.get(f"/api/jobs/{job}").json()
+            assert (running["status"], running["progress"]["phase"]) == ("running", "embed")
+            symbol = sym_id(client, repo, "shop.pricing.apply_discount")
+            base = f"/api/repos/{repo}"
+            for path, params in (
+                (f"{base}/overview", {}),
+                (f"{base}/architecture", {}),
+                (f"{base}/references", {"symbol_id": symbol}),
+                (f"{base}/search", {"q": "apply_discount", "mode": "keyword"}),
+                (f"{base}/git/hotspots", {}),
+            ):
+                assert client.get(path, params=params).status_code == 200, path
+        finally:
+            embedder.release.set()
+        wait(app)
+        detail = client.get(f"/api/repos/{repo}").json()
+        assert detail["capabilities"]["semantic_search"] is True
+        assert detail["stats"]["embedded_chunks"] > 0
+        assert client.get(f"/api/jobs/{job}").json()["status"] == "succeeded"
+
+
+def test_a_crash_while_embedding_keeps_the_repository_usable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    embedder = BlockingEmbedder(fail=True)
+    embedder.release.set()
+    monkeypatch.setattr(jobs_mod, "embedder_factory", lambda *_: lambda: embedder)
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    root = copy_fixture("pyshop", tmp_path / "src")
+    repo = jobs_mod.register_repo(conn, config, path=str(root))
+    run = jobs_mod.queue_run(conn, config, repo.id, "full")
+    with pytest.raises(KeyboardInterrupt):
+        jobs_mod.run_job(config, run.id)
+    stored, failed = app_store.get_repo(conn, repo.id), app_store.get_run(conn, run.id)
+    conn.close()
+    assert stored is not None
+    assert failed is not None
+    assert (stored.status, stored.error) == ("ready", None)
+    assert failed.status == "failed"
+
+
+# -- signing in during development ------------------------------------------------------------
+def test_401_names_both_ways_to_get_the_sign_in_url(
+    anon_client: TestClient, client: TestClient
+) -> None:
+    for resp in (anon_client.get("/api/repos"), anon_client.get("/", params={"token": "old"})):
+        assert resp.status_code == 401
+        assert "`codeatlas serve`" in resp.text
+        assert "`make dev`" in resp.text
+
+
+def test_dev_app_repeats_the_sign_in_url_on_every_start(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    url = "http://127.0.0.1:5173/?token=dev-token"
+    monkeypatch.setenv("CODEATLAS_SESSION_TOKEN", "dev-token")
+    monkeypatch.setenv("CODEATLAS_DEV_URL", url)
+    dev_app()
+    dev_app()
+    assert capsys.readouterr().err.count(url) == 2
+
+
+def test_dev_script_prints_the_sign_in_url_after_both_servers(tmp_path: Path) -> None:
+    """Runs the real script with stand-ins for uvicorn and Vite that print after a delay."""
+    ports = []
+    for _ in range(2):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            ports.append(s.getsockname()[1])
+    listen = (
+        f"exec {sys.executable} -c 'import socket, sys, time; time.sleep(0.3); "
+        's = socket.create_server(("127.0.0.1", int(sys.argv[1]))); '
+        "print(sys.argv[2], flush=True); time.sleep(60)'"
+    )
+    for name, body in (
+        (
+            "uv",
+            f'case "$*" in *secrets*) echo tok-123 ;; *) {listen} {ports[0]} backend-up ;; esac',
+        ),
+        ("pnpm", f'echo "args: $*"; {listen} {ports[1]} vite-up'),
+    ):
+        (tmp_path / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+        (tmp_path / name).chmod(0o755)
+    source = (Path(__file__).parents[1] / "scripts" / "dev.sh").read_text()
+    (tmp_path / "scripts").mkdir()
+    script = tmp_path / "scripts" / "dev.sh"
+    script.write_text(source.replace("8765", str(ports[0])).replace("5173", str(ports[1])))
+    proc = subprocess.Popen(
+        ["bash", str(script)],
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    lines: list[str] = []
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            lines.append(line)
+            if "?token=" in line:
+                break
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+    text = "".join(lines)
+    assert f"http://127.0.0.1:{ports[1]}/?token=tok-123" in lines[-1]
+    assert "--clearScreen false" in text
+    assert max(text.index("backend-up"), text.index("vite-up")) < text.index("?token=")
 
 
 # -- session token exchange and the SPA ------------------------------------------------------

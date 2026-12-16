@@ -35,6 +35,16 @@ def get(conn: sqlite3.Connection, key: str) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def entry(output: dict[str, Any], excerpts: int | None) -> dict[str, Any]:
+    """The cached value. ``excerpts`` = how many leading context excerpts the model saw."""
+    return {"output": output} if excerpts is None else {"output": output, "excerpts": excerpts}
+
+
+def excerpt_count(hit: dict[str, Any]) -> int | None:
+    value = hit.get("excerpts")
+    return value if isinstance(value, int) else None
+
+
 def has(conn: sqlite3.Connection, key: str) -> bool:
     return conn.execute("SELECT 1 FROM ai_cache WHERE key = ?", (key,)).fetchone() is not None
 

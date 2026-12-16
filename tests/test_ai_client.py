@@ -230,7 +230,7 @@ def test_consent_and_provider_gates(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     with pytest.raises(NoConsentError):
         AiClient.for_repo(config, mock, repo, conn, "ask")
     other = app_store.set_consent(app, repo.id, granted=True, provider="gemini", model="g")
-    with pytest.raises(NoConsentError, match="Consent was given for gemini"):
+    with pytest.raises(NoConsentError, match="Consent was given for Gemini"):
         AiClient.for_repo(config, mock, other, conn, "ask")
     monkeypatch.setenv(keys.MOCK_ENV, "0")
     with pytest.raises(NoProviderError, match="only available in tests"):

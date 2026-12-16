@@ -70,17 +70,6 @@ class ProblemError(Exception):
         )
 
 
-def not_implemented(operation: str, phase: str) -> ProblemError:
-    """The response of every endpoint that a later SPEC §21 phase implements."""
-    return ProblemError(
-        501,
-        f"{operation} is not implemented yet (planned for {phase}).",
-        slug="not-implemented",
-        operation=operation,
-        phase=phase,
-    )
-
-
 def problem_response(problem: Problem, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
         problem.model_dump(mode="json", exclude_none=True),

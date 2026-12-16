@@ -17,6 +17,7 @@ from typing import Any
 import networkx as nx
 
 from codeatlas.ai import cache
+from codeatlas.ai.budget import Prompt, context_budget
 from codeatlas.ai.citations import map_citation_ids, sanitize_markdown
 from codeatlas.ai.client import AiClient
 from codeatlas.ai.context import BuiltContext, file_context
@@ -619,7 +620,7 @@ def walkthrough_cached(env: SearchEnv, stage: StageSkeleton) -> WalkthroughCache
     ident = cache_identity(env.settings)
     if ident is None:
         return WalkthroughCache(beginner=False, technical=False)
-    ctx = stage_context(env, stage, int(env.settings["ai"]["context_token_budget"]))
+    ctx = stage_context(env, stage, context_budget(env.settings))
     flags = {}
     for level in ("beginner", "technical"):
         key = cache.cache_key(
@@ -710,9 +711,10 @@ def ai_quizzes(
     def build() -> list[AiQuiz]:
         client = AiClient.for_repo(env.config, env.settings, env.repo, env.conn, "quiz")
         ctx = _quiz_context(env, stages, client.resolved.token_budget)
-        messages = build_messages(QUIZ_TASK.format(n=AI_QUIZ_QUESTIONS), ctx.excerpts, level=level)
+        task = QUIZ_TASK.format(n=AI_QUIZ_QUESTIONS)
+        prompt = Prompt(ctx, lambda excerpts: build_messages(task, excerpts, level=level))
         key = client.cache_key(TEMPLATE_VERSIONS["quiz"], _quiz_question(level), ctx.hashes)
-        generated = client.generate_json(messages, QuizOut, cache_key=key)
+        generated = client.generate_for(prompt, QuizOut, cache_key=key)
         client.record_success(generated)
         return _convert_quiz(generated.value, ctx, stages, level)
 
@@ -729,7 +731,7 @@ def cached_ai_quiz(env: SearchEnv, stages: list[StageSkeleton], qid: str) -> AiQ
     ident = cache_identity(env.settings)
     if ident is None:
         return None
-    ctx = _quiz_context(env, stages, int(env.settings["ai"]["context_token_budget"]))
+    ctx = _quiz_context(env, stages, context_budget(env.settings))
     key = cache.cache_key(
         ident[0],
         ident[1],
@@ -744,6 +746,7 @@ def cached_ai_quiz(env: SearchEnv, stages: list[StageSkeleton], qid: str) -> AiQ
         out = QuizOut.model_validate(hit["output"])
     except (ValueError, KeyError):
         return None
+    ctx.keep_first(cache.excerpt_count(hit))
     return next(
         (q for q in _convert_quiz(out, ctx, stages, level) if q.question.id == qid),
         None,
