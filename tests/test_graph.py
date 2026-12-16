@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import signal
 import sqlite3
+import time
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 from helpers import connect, copy_fixture, index
 
 from codeatlas.graph import impact as impact_mod
+from codeatlas.graph import model, views
 from codeatlas.graph.architecture import architecture, architecture_graph
 from codeatlas.graph.model import GRAPHS, RepoGraph, load_graph
 from codeatlas.graph.views import metrics, scoped_graph
@@ -334,3 +340,159 @@ def test_architecture_unknown_focus_and_group_depth(subsystem_chain: RepoGraph) 
     coarse = architecture(subsystem_chain, repo_id="r-00000000", group_depth=1)
     graph = architecture_graph(subsystem_chain, coarse, min_confidence="inferred", max_nodes=300)
     assert _subsystems(graph) == {"subsystem:app"}
+
+
+# -- Step 8: termination, the call tree and the cache -----------------------------------------
+def _graph(tmp_path: Path, files: dict[str, str]) -> tuple[RepoGraph, sqlite3.Connection]:
+    _write(tmp_path / "src", files)
+    db = tmp_path / "data" / "index.db"
+    index(tmp_path / "src", db, full=True)
+    return load_graph(connect(db)), connect(db)
+
+
+@contextmanager
+def _time_limit(seconds: float) -> Iterator[None]:
+    """Fail instead of looping (and allocating) for ever."""
+
+    def expired(*_: object) -> None:
+        raise AssertionError(f"still running after {seconds} s")
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+@pytest.mark.parametrize("depth", [2, 5])
+def test_symbol_impact_ends_on_an_import_cycle(tmp_path: Path, depth: int) -> None:
+    """G01: a.foo -> b.py imports a.py -> a.py imports b.py -> ... never ended."""
+    graph, conn = _graph(
+        tmp_path,
+        {
+            "a.py": "import b\n\n\ndef foo():\n    return 1\n",
+            "b.py": "import a\n",
+            "c.py": "import b\n",
+        },
+    )
+    target = sym(conn, "a.foo")
+    with _time_limit(1):
+        result = impact_mod.impact(
+            graph, conn, target=target, depth=depth, edge_types=None,
+            min_confidence="inferred", max_nodes=100, group_depth=1,
+        )  # fmt: skip
+    found = {n.label: n for n in result.direct + result.transitive}
+    assert {k: n.depth for k, n in found.items()} == {"b.py": 1, "c.py": 2}
+    assert found["c.py"].reason == "imports b.py which imports a.py"
+    assert all(len(n.path_edges) == n.depth for n in found.values())
+
+
+def test_symbol_impact_keeps_real_dependencies_of_its_own_file(tmp_path: Path) -> None:
+    """The containing file is left out of cycles only: module-level code that calls the
+    symbol, directly or through another module, is still impacted."""
+    graph, conn = _graph(
+        tmp_path,
+        {
+            "a.py": "import b\n\n\ndef foo():\n    return 1\n\n\nb.bar()\n",
+            "b.py": "import a\n\n\ndef bar():\n    return a.foo()\n",
+        },
+    )
+    with _time_limit(1):
+        result = impact_mod.impact(
+            graph, conn, target=sym(conn, "a.foo"), depth=4, edge_types=None,
+            min_confidence="inferred", max_nodes=100, group_depth=1,
+        )  # fmt: skip
+    found = {n.label: n for n in result.direct + result.transitive}
+    assert {k: n.depth for k, n in found.items()} == {"b.bar": 1, "b.py": 1, "a.py": 2}
+    assert found["a.py"].reason == "calls b.bar which calls a.foo"
+
+
+def test_call_graph_is_a_tree_of_the_requested_depth(tmp_path: Path) -> None:
+    """G02: at depth 1, calls made by B must not show up; B was never expanded."""
+    graph, conn = _graph(
+        tmp_path,
+        {"m.py": "def a():\n    b()\n    c()\n\n\ndef b():\n    c()\n    a()\n\n\n"
+                 "def c():\n    d()\n\n\ndef d():\n    return 1\n"},
+    )  # fmt: skip
+    names = {sym(conn, f"m.{n}"): n for n in "abcd"}
+
+    def calls(depth: int) -> set[str]:
+        cg = impact_mod.callgraph(
+            graph, entry=sym(conn, "m.a"), depth=depth, min_confidence="inferred", max_nodes=50
+        )
+        assert len(cg.edges) == len(cg.nodes) - 1
+        assert all(e.confidence_counts.confirmed == e.count == 1 for e in cg.edges)
+        return {f"{names[e.source]}{names[e.target]}" for e in cg.edges}
+
+    assert calls(1) == {"ab", "ac"}
+    assert calls(2) == {"ab", "ac", "cd"}
+
+
+def test_focused_graph_builds_its_node_set_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """G03: totals cost one pass over the edges, not one set per edge."""
+    files = {f"m{i}.py": "import hub\n" for i in range(40)} | {"hub.py": "X = 1\n"}
+    graph, conn = _graph(tmp_path, files)
+    built = 0
+
+    class CountingSet(set[str]):
+        def __init__(self, *args: object) -> None:
+            nonlocal built
+            built += 1
+            super().__init__(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(views, "set", CountingSet, raising=False)
+    view = scoped_graph(
+        graph, view="file", focus=file(conn, "hub.py"), depth=1, direction="both",
+        node_types=None, edge_types=["imports"], min_confidence="inferred", max_nodes=2,
+    )  # fmt: skip
+    assert (view.total_nodes, view.total_edges, len(view.nodes)) == (41, 40, 2)
+    assert built < 41 + 15  # one per visited node, plus a constant; none per edge
+
+
+def test_graph_cache_loads_once_and_stays_within_its_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dbs = []
+    for name in ("one", "two", "three"):
+        _write(tmp_path / name, {"m.py": "def f():\n    return 1\n"})
+        dbs.append(tmp_path / f"{name}.db")
+        index(tmp_path / name, dbs[-1], full=True)
+    loads: list[int] = []
+    real = model.load_graph
+
+    def slow_load(conn: sqlite3.Connection) -> RepoGraph:
+        loads.append(1)
+        time.sleep(0.1)
+        return real(conn)
+
+    monkeypatch.setattr(model, "load_graph", slow_load)
+    cache = model.GraphCache()
+    with ThreadPoolExecutor(8) as pool:
+        graphs = list(pool.map(cache.get, [dbs[0]] * 8))
+    assert len(loads) == 1
+    assert all(g is graphs[0] for g in graphs)
+    # Room for two graphs: the least recently used one goes.
+    monkeypatch.setattr(model, "GRAPH_CACHE_BYTES", 2 * graphs[0].estimated_bytes())
+    two = cache.get(dbs[1])
+    assert cache.get(dbs[0]) is graphs[0]
+    cache.get(dbs[2])
+    assert cache.get(dbs[0]) is graphs[0]
+    assert cache.get(dbs[1]) is not two
+
+
+def test_derived_views_are_built_once(shop: tuple[RepoGraph, sqlite3.Connection]) -> None:
+    graph, _ = shop
+    built: list[int] = []
+
+    def build() -> int:
+        built.append(1)
+        time.sleep(0.05)
+        return len(graph.pagerank("file"))  # builders may use other derived values
+
+    with ThreadPoolExecutor(8) as pool:
+        values = set(pool.map(lambda _: graph.memo("test:once", build), range(8)))
+    assert len(values) == len(built) == 1

@@ -188,8 +188,9 @@ def scoped_graph(
             key = (e.source, e.target, e.type)
             agg = aggs.get(key) or aggs.setdefault(key, Aggregate(e.source, e.target, e.type))
             agg.add(e.confidence, e.line)
+    reached = set(ordered)
     all_edges = (
-        sum(1 for e in edges if e.source in set(ordered) and e.target in set(ordered))
+        sum(1 for e in edges if e.source in reached and e.target in reached)
         if focus
         else len(edges)
     )

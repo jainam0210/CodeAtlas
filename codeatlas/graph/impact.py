@@ -104,9 +104,13 @@ def path_edge(graph: RepoGraph, e: Edge) -> PathEdge:
 
 @dataclass(slots=True)
 class _Hit:
+    """``via.target`` is a hit one level closer, or (at depth 1) the target itself, one of
+    its members or the file that contains it. Every path therefore has ``depth`` edges."""
+
     depth: int
     conf: Confidence
     via: Edge  # edge from this node towards the target
+    file_level: bool  # the path ends at the file containing the target symbol
 
 
 def group_name(path: str | None, depth: int) -> str:
@@ -155,8 +159,11 @@ def impact(
             src = e.source
             if src in seeds or src in hits:
                 continue
-            base_conf = hits[e.target].conf if e.target in hits else "confirmed"
-            conf = weakest(base_conf, e.confidence)
+            prior = hits[e.target] if level > 1 else None
+            file_level = e.target == tnode.file_node if prior is None else prior.file_level
+            if file_level and src == tnode.file_node:
+                continue  # an import cycle back to the file the path already ends at
+            conf = weakest(prior.conf if prior else "confirmed", e.confidence)
             prev = candidates.get(src)
             if (
                 prev is None
@@ -166,7 +173,7 @@ def impact(
                     and (e.target, e.type) < (prev.via.target, prev.via.type)
                 )
             ):
-                candidates[src] = _Hit(level, conf, e)
+                candidates[src] = _Hit(level, conf, e, file_level)
         if not candidates:
             break
         for nid in sorted(candidates, key=graph._sort_key):
@@ -181,7 +188,7 @@ def impact(
     def chain(nid: str) -> list[Edge]:
         out = []
         cur = nid
-        while cur in hits:
+        for _ in range(hits[nid].depth):
             e = hits[cur].via
             out.append(e)
             cur = e.target
@@ -378,10 +385,13 @@ def callpaths(
 def callgraph(
     graph: RepoGraph, *, entry: str, depth: int, min_confidence: str, max_nodes: int
 ) -> CallGraphResponse:
+    """Breadth-first call tree: one edge per node, the call that first reached it. Calls
+    back to a node already in the tree (recursion, shared callees) are not tree edges."""
     g = _call_graph(graph, min_confidence)
     order = [entry]
     seen = {entry}
     frontier = [entry]
+    tree: list[tuple[str, str]] = []
     truncated = False
     for _ in range(depth):
         nxt = []
@@ -397,24 +407,24 @@ def callgraph(
                 seen.add(m)
                 order.append(m)
                 nxt.append(m)
+                tree.append((n, m))
         frontier = nxt
-    keep = set(order)
     edges = []
-    for u, v, d in g.edges(data=True):
-        if u in keep and v in keep:
-            e: Edge = d["edge"]
-            edges.append(
-                GraphEdge(
-                    id=f"calls:{u}->{v}",
-                    source=u,
-                    target=v,
-                    type="calls",
-                    confidence=d["confidence"],
-                    count=d["count"],
-                    confidence_counts=ConfidenceCounts(**d["counts"]),
-                    line=e.line if d["count"] == 1 else None,
-                )
+    for u, v in tree:
+        d = g.edges[u, v]
+        e: Edge = d["edge"]
+        edges.append(
+            GraphEdge(
+                id=f"calls:{u}->{v}",
+                source=u,
+                target=v,
+                type="calls",
+                confidence=d["confidence"],
+                count=d["count"],
+                confidence_counts=ConfidenceCounts(**d["counts"]),
+                line=e.line if d["count"] == 1 else None,
             )
+        )
     edges.sort(key=lambda x: (x.source, x.target))
     return CallGraphResponse(
         entry=entry,

@@ -1,15 +1,16 @@
 """In-memory repository graph built from ``index.db`` (SPEC §7.1).
 
-One :class:`RepoGraph` per repository and index revision is cached in-process; a refresh
-bumps ``meta.index_revision`` and the next request rebuilds it. Metrics that are costly
-(betweenness) are computed lazily and cached on the instance.
+One :class:`RepoGraph` per repository and index version is cached in-process; a refresh
+changes the version and the next request rebuilds it. Metrics that are costly (betweenness)
+are computed lazily and cached on the instance. The least recently used graphs are dropped
+once the cache exceeds :data:`GRAPH_CACHE_BYTES`.
 """
 
 from __future__ import annotations
 
 import sqlite3
 import threading
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,12 +20,17 @@ import networkx as nx
 
 from codeatlas.resolve.common import RANK
 from codeatlas.server.models.common import Confidence, EdgeType, NodeKind
-from codeatlas.store.index_store import get_meta, get_meta_json, open_index
+from codeatlas.store.index_store import get_meta, get_meta_json, index_version, open_index
 
 FILE_EDGE_TYPES = frozenset({"imports", "depends_on", "tests"})
 SYMBOL_EDGE_TYPES = frozenset({"calls", "inherits", "implements", "defines", "references"})
 BETWEENNESS_EXACT_MAX = 2000
 BETWEENNESS_K = 200
+#: Estimated memory all cached graphs may use; the graph in use is always kept.
+GRAPH_CACHE_BYTES = 512 * 1024 * 1024
+#: Memory per node or edge including the derived views (measured with tracemalloc on a
+#: generated 2,000-file repository: 1,457 bytes).
+BYTES_PER_ELEMENT = 1500
 T = TypeVar("T")
 
 
@@ -79,6 +85,11 @@ class RepoGraph:
     entry_points: list[dict[str, Any]]
     _cache: dict[str, Any] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    _building: dict[str, threading.Lock] = field(default_factory=dict)
+
+    def estimated_bytes(self) -> int:
+        unresolved = sum(len(v) for v in self.unresolved.values())
+        return (len(self.nodes) + len(self.edges) + unresolved) * BYTES_PER_ELEMENT
 
     # -- adjacency -------------------------------------------------------------------------
     def out_edges(self) -> dict[str, list[Edge]]:
@@ -240,13 +251,21 @@ class RepoGraph:
         return self._memo(key, build)
 
     def _memo(self, key: str, build: Callable[[], T]) -> T:
+        """``build()`` once per key: concurrent requests wait for the first one's result.
+        Builders may use other keys, never (indirectly) their own."""
         with self._lock:
             if key in self._cache:
                 return cast(T, self._cache[key])
-        value = build()
-        with self._lock:
-            self._cache.setdefault(key, value)
-            return cast(T, self._cache[key])
+            building = self._building.setdefault(key, threading.Lock())
+        with building:
+            with self._lock:
+                if key in self._cache:
+                    return cast(T, self._cache[key])
+            value = build()
+            with self._lock:
+                self._cache[key] = value
+                self._building.pop(key, None)
+            return value
 
 
 def _group(edges: list[Edge], attr: str) -> dict[str, list[Edge]]:
@@ -320,7 +339,7 @@ def load_graph(conn: sqlite3.Connection) -> RepoGraph:
         )
     ]
     return RepoGraph(
-        revision=get_meta(conn, "index_revision") or "0",
+        revision=index_version(conn),
         commit=get_meta(conn, "indexed_commit") or None,
         nodes=nodes,
         edges=edges,
@@ -331,26 +350,48 @@ def load_graph(conn: sqlite3.Connection) -> RepoGraph:
 
 
 class GraphCache:
-    """Process-wide cache: one graph per index database, rebuilt when the revision moves."""
+    """Process-wide cache: one graph per index database, rebuilt when its version moves."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._graphs: dict[Path, RepoGraph] = {}
+        self._graphs: OrderedDict[Path, RepoGraph] = OrderedDict()  # least recently used first
+        self._loading: dict[Path, threading.Lock] = {}
+
+    def _cached(self, db_path: Path, revision: str) -> RepoGraph | None:
+        with self._lock:
+            graph = self._graphs.get(db_path)
+            if graph is None or graph.revision != revision:
+                return None
+            self._graphs.move_to_end(db_path)
+            return graph
 
     def get(self, db_path: Path) -> RepoGraph:
         conn = open_index(db_path, read_only=True)
         try:
-            revision = get_meta(conn, "index_revision") or "0"
+            found = self._cached(db_path, index_version(conn))
+            if found is not None:
+                return found
             with self._lock:
-                cached = self._graphs.get(db_path)
-                if cached is not None and cached.revision == revision:
-                    return cached
-            graph = load_graph(conn)
+                loading = self._loading.setdefault(db_path, threading.Lock())
+            with loading:  # concurrent misses wait for one load
+                conn.execute("BEGIN")  # one snapshot: the version and every table agree
+                found = self._cached(db_path, index_version(conn))
+                if found is not None:
+                    return found
+                graph = load_graph(conn)
+                self._store(db_path, graph)
+                return graph
         finally:
             conn.close()
+
+    def _store(self, db_path: Path, graph: RepoGraph) -> None:
         with self._lock:
             self._graphs[db_path] = graph
-        return graph
+            self._graphs.move_to_end(db_path)
+            total = sum(g.estimated_bytes() for g in self._graphs.values())
+            while total > GRAPH_CACHE_BYTES and len(self._graphs) > 1:
+                _, dropped = self._graphs.popitem(last=False)
+                total -= dropped.estimated_bytes()
 
     def invalidate(self, db_path: Path) -> None:
         with self._lock:

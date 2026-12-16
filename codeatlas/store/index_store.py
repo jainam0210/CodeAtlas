@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,14 +23,32 @@ from codeatlas.store.db import connect
 from codeatlas.store.migrator import apply_migrations
 
 CHUNK = 500  # max SQL variables per IN (...) batch
+#: An index run publishes its changes in one write transaction (SPEC §9.2), which can take
+#: a while on a large repository. Other writers (learning progress, saved answers, the AI
+#: cache) wait for it instead of failing; readers never wait.
+BUSY_TIMEOUT_MS = 60_000
 
 
 def open_index(path: Path, *, read_only: bool = False) -> sqlite3.Connection:
-    if read_only:
-        return connect(path, read_only=True)
-    conn = connect(path)
-    apply_migrations(conn, "index")
+    conn = connect(path, read_only=read_only)
+    conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+    if not read_only:
+        apply_migrations(conn, "index")
     return conn
+
+
+@contextmanager
+def snapshot(conn: sqlite3.Connection) -> Iterator[None]:
+    """Let every read inside see the same published index, also if a refresh ends meanwhile.
+    For reads only."""
+    if conn.in_transaction:
+        yield
+        return
+    conn.execute("BEGIN")
+    try:
+        yield
+    finally:
+        conn.rollback()
 
 
 def _batches(items: Sequence[Any], size: int = CHUNK) -> Iterator[Sequence[Any]]:
@@ -79,6 +99,22 @@ def get_meta_json(conn: sqlite3.Connection, key: str, default: Any) -> Any:
 
 def set_meta_json(conn: sqlite3.Connection, key: str, value: Any) -> None:
     set_meta(conn, key, json.dumps(value, separators=(",", ":"), sort_keys=True))
+
+
+def ensure_generation(conn: sqlite3.Connection) -> None:
+    """Give a new index database an identity that no other one ever has.
+
+    Importing a deleted repository again reuses its path, and revisions and row ids start
+    over, so without this a cache could take the new index for the old one."""
+    if get_meta(conn, "index_generation") is None:
+        set_meta(conn, "index_generation", uuid.uuid4().hex)
+
+
+def index_version(conn: sqlite3.Connection) -> str:
+    """Identifies the published structure (files, symbols, edges, chunks): the key for
+    anything cached from it, in memory or on disk."""
+    generation = get_meta(conn, "index_generation") or "0"
+    return f"{generation}.{get_meta(conn, 'index_revision') or '0'}"
 
 
 # -- files -------------------------------------------------------------------------------
