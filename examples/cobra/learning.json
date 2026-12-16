@@ -1,0 +1,1029 @@
+{
+  "kind": "learning",
+  "schema_version": 1,
+  "repo_id": "cobra-198cce6b",
+  "repo_name": "cobra",
+  "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+  "generated_at": "2026-12-16T17:57:08.051189Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "cobra-198cce6b",
+    "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+    "level": "beginner",
+    "stages": [
+      {
+        "id": "stage:purpose",
+        "key": "purpose",
+        "order": 1,
+        "title": "Purpose",
+        "objectives": [
+          "Explain in one or two sentences what this repository is for.",
+          "Name the places where a user or another program starts using it."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "README.md",
+            "reason": "README: the project's own description",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "active_help.go",
+            "reason": "one of the most central files",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "args.go",
+            "reason": "one of the most central files",
+            "subsystem": "."
+          },
+          {
+            "order": 4,
+            "path": "bash_completions.go",
+            "reason": "one of the most central files",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 23,
+            "name": "ExactArgs",
+            "qualified_name": "github.com/spf13/cobra.ExactArgs",
+            "kind": "function",
+            "path": "args.go",
+            "start_line": 94,
+            "end_line": 101
+          },
+          {
+            "id": 21,
+            "name": "MinimumNArgs",
+            "qualified_name": "github.com/spf13/cobra.MinimumNArgs",
+            "kind": "function",
+            "path": "args.go",
+            "start_line": 74,
+            "end_line": 81
+          },
+          {
+            "id": 25,
+            "name": "MatchAll",
+            "qualified_name": "github.com/spf13/cobra.MatchAll",
+            "kind": "function",
+            "path": "args.go",
+            "start_line": 114,
+            "end_line": 123
+          },
+          {
+            "id": 22,
+            "name": "MaximumNArgs",
+            "qualified_name": "github.com/spf13/cobra.MaximumNArgs",
+            "kind": "function",
+            "path": "args.go",
+            "start_line": 84,
+            "end_line": 91
+          },
+          {
+            "id": 24,
+            "name": "RangeArgs",
+            "qualified_name": "github.com/spf13/cobra.RangeArgs",
+            "kind": "function",
+            "path": "args.go",
+            "start_line": 104,
+            "end_line": 111
+          },
+          {
+            "id": 7,
+            "name": "activeHelpEnvVar",
+            "qualified_name": "github.com/spf13/cobra.activeHelpEnvVar",
+            "kind": "function",
+            "path": "active_help.go",
+            "start_line": 58,
+            "end_line": 60
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:calls:7",
+            "origin": "graph",
+            "question": "What does `github.com/spf13/cobra.activeHelpEnvVar` call?",
+            "options": [
+              {
+                "id": "symbol:481",
+                "text": "github.com/spf13/cobra.completeRequireFlags"
+              },
+              {
+                "id": "symbol:275",
+                "text": "github.com/spf13/cobra.Command.LocalFlags"
+              },
+              {
+                "id": "symbol:151",
+                "text": "github.com/spf13/cobra.stringInSlice"
+              },
+              {
+                "id": "symbol:492",
+                "text": "github.com/spf13/cobra.configEnvVar"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "active_help.go",
+                "start_line": 59,
+                "end_line": 59,
+                "symbol": "github.com/spf13/cobra.activeHelpEnvVar",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:15",
+            "origin": "graph",
+            "question": "Which files import `active_help.go`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:31",
+                "text": "completions_test.go"
+              },
+              {
+                "id": "file:27",
+                "text": "command_notwin.go"
+              },
+              {
+                "id": "file:33",
+                "text": "doc/man_docs.go"
+              },
+              {
+                "id": "file:36",
+                "text": "doc/md_docs.go"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "doc/man_docs.go",
+                "start_line": 29,
+                "end_line": 29,
+                "symbol": null,
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "doc/md_docs.go",
+                "start_line": 27,
+                "end_line": 27,
+                "symbol": null,
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:stack",
+        "key": "stack",
+        "order": 2,
+        "title": "Technology stack",
+        "objectives": [
+          "List the languages and main frameworks, and where each one is declared.",
+          "Know which manifest or configuration file to open for each tool."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "Makefile",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "go.mod",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "go.sum",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 4,
+            "path": ".github/workflows/labeler.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": ".github/workflows"
+          },
+          {
+            "order": 5,
+            "path": ".github/workflows/size-labeler.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": ".github/workflows"
+          },
+          {
+            "order": 6,
+            "path": ".github/workflows/test.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": ".github/workflows"
+          }
+        ],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "tests"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:entry_points",
+        "key": "entry_points",
+        "order": 3,
+        "title": "Entry points",
+        "objectives": [
+          "Find every entry point: scripts, main functions, servers and endpoints.",
+          "Explain what happens first when each entry point starts."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:major_components",
+        "key": "major_components",
+        "order": 4,
+        "title": "Major components",
+        "objectives": [
+          "Name the main subsystems and what each is responsible for.",
+          "Describe which subsystems depend on which."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "active_help.go",
+            "reason": "most central file of subsystem .",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 7,
+            "name": "activeHelpEnvVar",
+            "qualified_name": "github.com/spf13/cobra.activeHelpEnvVar",
+            "kind": "function",
+            "path": "active_help.go",
+            "start_line": 58,
+            "end_line": 60
+          },
+          {
+            "id": 5,
+            "name": "AppendActiveHelp",
+            "qualified_name": "github.com/spf13/cobra.AppendActiveHelp",
+            "kind": "function",
+            "path": "active_help.go",
+            "start_line": 38,
+            "end_line": 40
+          },
+          {
+            "id": 6,
+            "name": "GetActiveHelpConfig",
+            "qualified_name": "github.com/spf13/cobra.GetActiveHelpConfig",
+            "kind": "function",
+            "path": "active_help.go",
+            "start_line": 47,
+            "end_line": 53
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:impact:15",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `active_help.go` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:15",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:6",
+            "origin": "graph",
+            "question": "Which of these does `github.com/spf13/cobra.GetActiveHelpConfig` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:285",
+                "text": "github.com/spf13/cobra.Command.HasAvailablePersistentFlags"
+              },
+              {
+                "id": "symbol:644",
+                "text": "github.com/spf13/cobra.Command.MarkFlagsMutuallyExclusive"
+              },
+              {
+                "id": "symbol:7",
+                "text": "github.com/spf13/cobra.activeHelpEnvVar"
+              },
+              {
+                "id": "symbol:259",
+                "text": "github.com/spf13/cobra.Command.Name"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "active_help.go",
+                "start_line": 50,
+                "end_line": 50,
+                "symbol": "github.com/spf13/cobra.GetActiveHelpConfig",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "active_help.go",
+                "start_line": 50,
+                "end_line": 50,
+                "symbol": "github.com/spf13/cobra.GetActiveHelpConfig",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:core_domain",
+        "key": "core_domain",
+        "order": 5,
+        "title": "Core domain logic",
+        "objectives": [
+          "Identify the central types and functions of the problem domain.",
+          "Explain the main rules the domain code enforces."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "active_help.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "args.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "bash_completions.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 4,
+            "path": "bash_completionsV2.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 5,
+            "path": "cobra.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 6,
+            "path": "command.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 7,
+            "path": "command_notwin.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          },
+          {
+            "order": 8,
+            "path": "command_win.go",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 259,
+            "name": "Name",
+            "qualified_name": "github.com/spf13/cobra.Command.Name",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 1536,
+            "end_line": 1543
+          },
+          {
+            "id": 243,
+            "name": "AddCommand",
+            "qualified_name": "github.com/spf13/cobra.Command.AddCommand",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 1337,
+            "end_line": 1363
+          },
+          {
+            "id": 273,
+            "name": "Flags",
+            "qualified_name": "github.com/spf13/cobra.Command.Flags",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 1683,
+            "end_line": 1693
+          },
+          {
+            "id": 256,
+            "name": "DisplayName",
+            "qualified_name": "github.com/spf13/cobra.Command.DisplayName",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 1469,
+            "end_line": 1474
+          },
+          {
+            "id": 170,
+            "name": "SetOutput",
+            "qualified_name": "github.com/spf13/cobra.Command.SetOutput",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 289,
+            "end_line": 292
+          },
+          {
+            "id": 271,
+            "name": "HasParent",
+            "qualified_name": "github.com/spf13/cobra.Command.HasParent",
+            "kind": "method",
+            "path": "command.go",
+            "start_line": 1672,
+            "end_line": 1674
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:259",
+            "kind": "locate",
+            "prompt": "Which file defines `github.com/spf13/cobra.Command.Name`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          },
+          {
+            "id": "ex:impact:17",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `args.go` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:17",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:243",
+            "origin": "graph",
+            "question": "Which of these does `github.com/spf13/cobra.Command.AddCommand` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:234",
+                "text": "github.com/spf13/cobra.Command.InitDefaultHelpFlag"
+              },
+              {
+                "id": "symbol:292",
+                "text": "github.com/spf13/cobra.Command.mergePersistentFlags"
+              },
+              {
+                "id": "symbol:255",
+                "text": "github.com/spf13/cobra.Command.CommandPath"
+              },
+              {
+                "id": "symbol:259",
+                "text": "github.com/spf13/cobra.Command.Name"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "command.go",
+                "start_line": 1352,
+                "end_line": 1352,
+                "symbol": "github.com/spf13/cobra.Command.AddCommand",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "command.go",
+                "start_line": 1348,
+                "end_line": 1348,
+                "symbol": "github.com/spf13/cobra.Command.AddCommand",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:273",
+            "origin": "graph",
+            "question": "Which of these does `github.com/spf13/cobra.Command.Flags` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:266",
+                "text": "github.com/spf13/cobra.Command.HasSubCommands"
+              },
+              {
+                "id": "symbol:657",
+                "text": "github.com/spf13/cobra.Command.GenPowerShellCompletionFile"
+              },
+              {
+                "id": "symbol:170",
+                "text": "github.com/spf13/cobra.Command.SetOutput"
+              },
+              {
+                "id": "symbol:256",
+                "text": "github.com/spf13/cobra.Command.DisplayName"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "command.go",
+                "start_line": 1685,
+                "end_line": 1685,
+                "symbol": "github.com/spf13/cobra.Command.Flags",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "command.go",
+                "start_line": 1689,
+                "end_line": 1689,
+                "symbol": "github.com/spf13/cobra.Command.Flags",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:execution_paths",
+        "key": "execution_paths",
+        "order": 6,
+        "title": "Key execution paths",
+        "objectives": [
+          "Trace a request or command from its entry point through the static call graph.",
+          "Point out calls the static analysis could not resolve."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:persistence_integrations",
+        "key": "persistence_integrations",
+        "order": 7,
+        "title": "Persistence and integrations",
+        "objectives": [
+          "Find where data is stored and loaded.",
+          "List the external services and libraries the code talks to."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:testing_errors",
+        "key": "testing_errors",
+        "order": 8,
+        "title": "Testing and error handling",
+        "objectives": [
+          "Find the tests and what they cover.",
+          "Explain how errors are represented and reported."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "completions.go",
+            "reason": "defines flagCompError",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "doc/man_docs_test.go",
+            "reason": "test file",
+            "subsystem": "doc"
+          },
+          {
+            "order": 3,
+            "path": "doc/man_examples_test.go",
+            "reason": "test file",
+            "subsystem": "doc"
+          },
+          {
+            "order": 4,
+            "path": "args_test.go",
+            "reason": "test file",
+            "subsystem": "."
+          },
+          {
+            "order": 5,
+            "path": "command_test.go",
+            "reason": "test file",
+            "subsystem": "."
+          },
+          {
+            "order": 6,
+            "path": "completions_test.go",
+            "reason": "test file",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 452,
+            "name": "flagCompError",
+            "qualified_name": "github.com/spf13/cobra.flagCompError",
+            "kind": "struct",
+            "path": "completions.go",
+            "start_line": 47,
+            "end_line": 50
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "tests"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:452",
+            "kind": "locate",
+            "prompt": "Which file defines `github.com/spf13/cobra.flagCompError`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:30",
+            "origin": "graph",
+            "question": "Which files import `completions.go`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:36",
+                "text": "doc/md_docs.go"
+              },
+              {
+                "id": "file:31",
+                "text": "completions_test.go"
+              },
+              {
+                "id": "file:46",
+                "text": "flag_groups_test.go"
+              },
+              {
+                "id": "file:33",
+                "text": "doc/man_docs.go"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "doc/man_docs.go",
+                "start_line": 29,
+                "end_line": 29,
+                "symbol": null,
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "doc/md_docs.go",
+                "start_line": 27,
+                "end_line": 27,
+                "symbol": null,
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:algorithms",
+        "key": "algorithms",
+        "order": 9,
+        "title": "Important algorithms",
+        "objectives": [
+          "Read the largest and most central functions closely.",
+          "Explain the algorithm each one implements and its cost."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "bash_completions.go",
+            "reason": "contains writePreamble (large and central)",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "bash_completionsV2.go",
+            "reason": "contains genBashComp (large and central)",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "completions.go",
+            "reason": "contains getCompletions (large and central)",
+            "subsystem": "."
+          },
+          {
+            "order": 4,
+            "path": "fish_completions.go",
+            "reason": "contains genFishComp (large and central)",
+            "subsystem": "."
+          },
+          {
+            "order": 5,
+            "path": "powershell_completions.go",
+            "reason": "contains genPowerShellComp (large and central)",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 112,
+            "name": "genBashComp",
+            "qualified_name": "github.com/spf13/cobra.genBashComp",
+            "kind": "function",
+            "path": "bash_completionsV2.go",
+            "start_line": 31,
+            "end_line": 467
+          },
+          {
+            "id": 93,
+            "name": "writePreamble",
+            "qualified_name": "github.com/spf13/cobra.writePreamble",
+            "kind": "function",
+            "path": "bash_completions.go",
+            "start_line": 36,
+            "end_line": 402
+          },
+          {
+            "id": 654,
+            "name": "genPowerShellComp",
+            "qualified_name": "github.com/spf13/cobra.genPowerShellComp",
+            "kind": "function",
+            "path": "powershell_completions.go",
+            "start_line": 28,
+            "end_line": 311
+          },
+          {
+            "id": 629,
+            "name": "genFishComp",
+            "qualified_name": "github.com/spf13/cobra.genFishComp",
+            "kind": "function",
+            "path": "fish_completions.go",
+            "start_line": 25,
+            "end_line": 273
+          },
+          {
+            "id": 478,
+            "name": "getCompletions",
+            "qualified_name": "github.com/spf13/cobra.Command.getCompletions",
+            "kind": "method",
+            "path": "completions.go",
+            "start_line": 309,
+            "end_line": 567
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:112",
+            "kind": "locate",
+            "prompt": "Which file defines `github.com/spf13/cobra.genBashComp`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:112",
+            "origin": "graph",
+            "question": "What does `github.com/spf13/cobra.genBashComp` call?",
+            "options": [
+              {
+                "id": "symbol:245",
+                "text": "github.com/spf13/cobra.Command.AllChildCommandsHaveGroup"
+              },
+              {
+                "id": "symbol:108",
+                "text": "github.com/spf13/cobra.Command.GenBashCompletion"
+              },
+              {
+                "id": "symbol:679",
+                "text": "github.com/spf13/cobra.Command.genZshCompletionFile"
+              },
+              {
+                "id": "symbol:153",
+                "text": "github.com/spf13/cobra.WriteStringAndCheck"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "bash_completionsV2.go",
+                "start_line": 37,
+                "end_line": 37,
+                "symbol": "github.com/spf13/cobra.genBashComp",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:93",
+            "origin": "graph",
+            "question": "Which of these does `github.com/spf13/cobra.writePreamble` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:615",
+                "text": "github.com/spf13/cobra/doc.byName.Swap"
+              },
+              {
+                "id": "symbol:657",
+                "text": "github.com/spf13/cobra.Command.GenPowerShellCompletionFile"
+              },
+              {
+                "id": "symbol:7",
+                "text": "github.com/spf13/cobra.activeHelpEnvVar"
+              },
+              {
+                "id": "symbol:153",
+                "text": "github.com/spf13/cobra.WriteStringAndCheck"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "bash_completions.go",
+                "start_line": 37,
+                "end_line": 37,
+                "symbol": "github.com/spf13/cobra.writePreamble",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              },
+              {
+                "id": "G2",
+                "path": "bash_completions.go",
+                "start_line": 401,
+                "end_line": 401,
+                "symbol": "github.com/spf13/cobra.writePreamble",
+                "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:tradeoffs",
+        "key": "tradeoffs",
+        "order": 10,
+        "title": "Trade-offs",
+        "objectives": [
+          "Spot dependency cycles, layer crossings and highly coupled files.",
+          "Discuss what these choices make easy and what they make hard."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      }
+    ],
+    "completed_items": 0,
+    "total_items": 23,
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "item_progress": {}
+  }
+}

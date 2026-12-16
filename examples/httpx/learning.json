@@ -1,0 +1,1713 @@
+{
+  "kind": "learning",
+  "schema_version": 1,
+  "repo_id": "httpx-0c70ad65",
+  "repo_name": "httpx",
+  "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+  "generated_at": "2026-12-16T17:56:37.054788Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "httpx-0c70ad65",
+    "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+    "level": "beginner",
+    "stages": [
+      {
+        "id": "stage:purpose",
+        "key": "purpose",
+        "order": 1,
+        "title": "Purpose",
+        "objectives": [
+          "Explain in one or two sentences what this repository is for.",
+          "Name the places where a user or another program starts using it."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "README.md",
+            "reason": "README: the project's own description",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "pyproject.toml",
+            "reason": "entry point",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "httpx/_models.py",
+            "reason": "one of the most central files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 4,
+            "path": "httpx/_types.py",
+            "reason": "one of the most central files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 5,
+            "path": "httpx/_urls.py",
+            "reason": "one of the most central files",
+            "subsystem": "httpx"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 637,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.URL.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 77,
+            "end_line": 124
+          },
+          {
+            "id": 666,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.QueryParams.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 425,
+            "end_line": 461
+          },
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          },
+          {
+            "id": 659,
+            "name": "join",
+            "qualified_name": "httpx._urls.URL.join",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 354,
+            "end_line": 366
+          },
+          {
+            "id": 307,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Headers.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 144,
+            "end_line": 164
+          },
+          {
+            "id": 328,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Request.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 383,
+            "end_line": 439
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:calls:637",
+            "origin": "graph",
+            "question": "Which of these does `httpx._urls.URL.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:314",
+                "text": "httpx._models.Headers.multi_items"
+              },
+              {
+                "id": "symbol:417",
+                "text": "httpx._multipart.FileField.render_headers"
+              },
+              {
+                "id": "symbol:627",
+                "text": "httpx._urlparse.urlparse"
+              },
+              {
+                "id": "symbol:666",
+                "text": "httpx._urls.QueryParams.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_urls.py",
+                "start_line": 114,
+                "end_line": 114,
+                "symbol": "httpx._urls.URL.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_urls.py",
+                "start_line": 117,
+                "end_line": 117,
+                "symbol": "httpx._urls.URL.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:666",
+            "origin": "graph",
+            "question": "What does `httpx._urls.QueryParams.__init__` call?",
+            "options": [
+              {
+                "id": "symbol:245",
+                "text": "httpx._exceptions.RequestError.__init__"
+              },
+              {
+                "id": "symbol:160",
+                "text": "httpx._config.Limits.__init__"
+              },
+              {
+                "id": "symbol:223",
+                "text": "httpx._decoders.ByteChunker.__init__"
+              },
+              {
+                "id": "symbol:688",
+                "text": "httpx._utils.primitive_value_to_str"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_urls.py",
+                "start_line": 459,
+                "end_line": 459,
+                "symbol": "httpx._urls.QueryParams.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:stack",
+        "key": "stack",
+        "order": 2,
+        "title": "Technology stack",
+        "objectives": [
+          "List the languages and main frameworks, and where each one is declared.",
+          "Know which manifest or configuration file to open for each tool."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "httpx/_main.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 3,
+            "path": ".github/workflows/publish.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": ".github"
+          },
+          {
+            "order": 4,
+            "path": ".github/workflows/test-suite.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": ".github"
+          },
+          {
+            "order": 5,
+            "path": "mkdocs.yml",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 6,
+            "path": "requirements.txt",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 7,
+            "path": "tests/client/test_async_client.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "tests/client"
+          },
+          {
+            "order": 8,
+            "path": "tests/client/test_auth.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "tests/client"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 283,
+            "name": "format_request_headers",
+            "qualified_name": "httpx._main.format_request_headers",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 116,
+            "end_line": 126
+          },
+          {
+            "id": 284,
+            "name": "format_response_headers",
+            "qualified_name": "httpx._main.format_response_headers",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 129,
+            "end_line": 144
+          },
+          {
+            "id": 281,
+            "name": "print_help",
+            "qualified_name": "httpx._main.print_help",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 26,
+            "end_line": 100
+          },
+          {
+            "id": 282,
+            "name": "get_lexer_for_response",
+            "qualified_name": "httpx._main.get_lexer_for_response",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 103,
+            "end_line": 113
+          },
+          {
+            "id": 293,
+            "name": "download_response",
+            "qualified_name": "httpx._main.download_response",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 251,
+            "end_line": 270
+          },
+          {
+            "id": 291,
+            "name": "format_certificate",
+            "qualified_name": "httpx._main.format_certificate",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 194,
+            "end_line": 209
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:58",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `httpx/_main.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:58",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:283",
+            "origin": "graph",
+            "question": "What does `httpx._main.format_request_headers` call?",
+            "options": [
+              {
+                "id": "symbol:157",
+                "text": "httpx._config.Timeout.__eq__"
+              },
+              {
+                "id": "symbol:524",
+                "text": "httpx._transports.base.BaseTransport.handle_request"
+              },
+              {
+                "id": "symbol:318",
+                "text": "httpx._models.Headers.copy"
+              },
+              {
+                "id": "symbol:659",
+                "text": "httpx._urls.URL.join"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_main.py",
+                "start_line": 126,
+                "end_line": 126,
+                "symbol": "httpx._main.format_request_headers",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:284",
+            "origin": "graph",
+            "question": "Which of these does `httpx._main.format_response_headers` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:178",
+                "text": "httpx._content.IteratorByteStream.__iter__"
+              },
+              {
+                "id": "symbol:328",
+                "text": "httpx._models.Request.__init__"
+              },
+              {
+                "id": "symbol:432",
+                "text": "httpx._status_codes.codes.get_reason_phrase"
+              },
+              {
+                "id": "symbol:659",
+                "text": "httpx._urls.URL.join"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_main.py",
+                "start_line": 144,
+                "end_line": 144,
+                "symbol": "httpx._main.format_response_headers",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_main.py",
+                "start_line": 137,
+                "end_line": 137,
+                "symbol": "httpx._main.format_response_headers",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:entry_points",
+        "key": "entry_points",
+        "order": 3,
+        "title": "Entry points",
+        "objectives": [
+          "Find every entry point: scripts, main functions, servers and endpoints.",
+          "Explain what happens first when each entry point starts."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "pyproject.toml",
+            "reason": "declared entry point",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:major_components",
+        "key": "major_components",
+        "order": 4,
+        "title": "Major components",
+        "objectives": [
+          "Name the main subsystems and what each is responsible for.",
+          "Describe which subsystems depend on which."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_models.py",
+            "reason": "most central file of subsystem httpx",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "httpx/_transports/base.py",
+            "reason": "most central file of subsystem httpx/_transports",
+            "subsystem": "httpx/_transports"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          },
+          {
+            "id": 307,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Headers.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 144,
+            "end_line": 164
+          },
+          {
+            "id": 328,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Request.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 383,
+            "end_line": 439
+          },
+          {
+            "id": 301,
+            "name": "_normalize_header_key",
+            "qualified_name": "httpx._models._normalize_header_key",
+            "kind": "function",
+            "path": "httpx/_models.py",
+            "start_line": 67,
+            "end_line": 71
+          },
+          {
+            "id": 302,
+            "name": "_normalize_header_value",
+            "qualified_name": "httpx._models._normalize_header_value",
+            "kind": "function",
+            "path": "httpx/_models.py",
+            "start_line": 74,
+            "end_line": 82
+          },
+          {
+            "id": 367,
+            "name": "read",
+            "qualified_name": "httpx._models.Response.read",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 876,
+            "end_line": 882
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:impact:59",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `httpx/_models.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:59",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:337",
+            "origin": "graph",
+            "question": "Which of these does `httpx._models.Response.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:330",
+                "text": "httpx._models.Request.content"
+              },
+              {
+                "id": "symbol:84",
+                "text": "httpx._client.BaseClient.event_hooks"
+              },
+              {
+                "id": "symbol:367",
+                "text": "httpx._models.Response.read"
+              },
+              {
+                "id": "symbol:307",
+                "text": "httpx._models.Headers.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 532,
+                "end_line": 532,
+                "symbol": "httpx._models.Response.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_models.py",
+                "start_line": 554,
+                "end_line": 554,
+                "symbol": "httpx._models.Response.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:307",
+            "origin": "graph",
+            "question": "Which of these does `httpx._models.Headers.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:107",
+                "text": "httpx._client.BaseClient._set_timeout"
+              },
+              {
+                "id": "symbol:562",
+                "text": "httpx._transports.mock.MockTransport.__init__"
+              },
+              {
+                "id": "symbol:301",
+                "text": "httpx._models._normalize_header_key"
+              },
+              {
+                "id": "symbol:302",
+                "text": "httpx._models._normalize_header_value"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 155,
+                "end_line": 155,
+                "symbol": "httpx._models.Headers.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_models.py",
+                "start_line": 156,
+                "end_line": 156,
+                "symbol": "httpx._models.Headers.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:core_domain",
+        "key": "core_domain",
+        "order": 5,
+        "title": "Core domain logic",
+        "objectives": [
+          "Identify the central types and functions of the problem domain.",
+          "Explain the main rules the domain code enforces."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_models.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "httpx/_types.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 3,
+            "path": "httpx/_urls.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 4,
+            "path": "httpx/_exceptions.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 5,
+            "path": "httpx/__init__.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 6,
+            "path": "httpx/_utils.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 7,
+            "path": "httpx/_config.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 8,
+            "path": "httpx/_auth.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "httpx"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 637,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.URL.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 77,
+            "end_line": 124
+          },
+          {
+            "id": 666,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.QueryParams.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 425,
+            "end_line": 461
+          },
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          },
+          {
+            "id": 688,
+            "name": "primitive_value_to_str",
+            "qualified_name": "httpx._utils.primitive_value_to_str",
+            "kind": "function",
+            "path": "httpx/_utils.py",
+            "start_line": 15,
+            "end_line": 27
+          },
+          {
+            "id": 659,
+            "name": "join",
+            "qualified_name": "httpx._urls.URL.join",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 354,
+            "end_line": 366
+          },
+          {
+            "id": 307,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Headers.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 144,
+            "end_line": 164
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:637",
+            "kind": "locate",
+            "prompt": "Which file defines `httpx._urls.URL.__init__`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          },
+          {
+            "id": "ex:impact:68",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `httpx/_types.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:68",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:659",
+            "origin": "graph",
+            "question": "What does `httpx._urls.URL.join` call?",
+            "options": [
+              {
+                "id": "symbol:669",
+                "text": "httpx._urls.QueryParams.items"
+              },
+              {
+                "id": "symbol:15",
+                "text": "httpx._api.patch"
+              },
+              {
+                "id": "symbol:130",
+                "text": "httpx._client.AsyncClient.__init__"
+              },
+              {
+                "id": "symbol:637",
+                "text": "httpx._urls.URL.__init__"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_urls.py",
+                "start_line": 366,
+                "end_line": 366,
+                "symbol": "httpx._urls.URL.join",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:59",
+            "origin": "graph",
+            "question": "Which files import `httpx/_models.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:98",
+                "text": "tests/common.py"
+              },
+              {
+                "id": "file:56",
+                "text": "httpx/_decoders.py"
+              },
+              {
+                "id": "file:57",
+                "text": "httpx/_exceptions.py"
+              },
+              {
+                "id": "file:68",
+                "text": "httpx/_types.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_types.py",
+                "start_line": 27,
+                "end_line": 27,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_exceptions.py",
+                "start_line": 40,
+                "end_line": 40,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:execution_paths",
+        "key": "execution_paths",
+        "order": 6,
+        "title": "Key execution paths",
+        "objectives": [
+          "Trace a request or command from its entry point through the static call graph.",
+          "Point out calls the static analysis could not resolve."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:persistence_integrations",
+        "key": "persistence_integrations",
+        "order": 7,
+        "title": "Persistence and integrations",
+        "objectives": [
+          "Find where data is stored and loaded.",
+          "List the external services and libraries the code talks to."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_models.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "httpx/_urls.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 3,
+            "path": "httpx/_utils.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 4,
+            "path": "httpx/_auth.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 5,
+            "path": "httpx/_content.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "httpx"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 637,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.URL.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 77,
+            "end_line": 124
+          },
+          {
+            "id": 666,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.QueryParams.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 425,
+            "end_line": 461
+          },
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          },
+          {
+            "id": 688,
+            "name": "primitive_value_to_str",
+            "qualified_name": "httpx._utils.primitive_value_to_str",
+            "kind": "function",
+            "path": "httpx/_utils.py",
+            "start_line": 15,
+            "end_line": 27
+          },
+          {
+            "id": 659,
+            "name": "join",
+            "qualified_name": "httpx._urls.URL.join",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 354,
+            "end_line": 366
+          },
+          {
+            "id": 307,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Headers.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 144,
+            "end_line": 164
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:imports:70",
+            "origin": "graph",
+            "question": "Which files import `httpx/_urls.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:125",
+                "text": "tests/test_wsgi.py"
+              },
+              {
+                "id": "file:112",
+                "text": "tests/test_api.py"
+              },
+              {
+                "id": "file:59",
+                "text": "httpx/_models.py"
+              },
+              {
+                "id": "file:68",
+                "text": "httpx/_types.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 48,
+                "end_line": 48,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_types.py",
+                "start_line": 28,
+                "end_line": 28,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:71",
+            "origin": "graph",
+            "question": "Which files import `httpx/_utils.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:117",
+                "text": "tests/test_decoders.py"
+              },
+              {
+                "id": "file:110",
+                "text": "tests/models/test_whatwg.py"
+              },
+              {
+                "id": "file:70",
+                "text": "httpx/_urls.py"
+              },
+              {
+                "id": "file:59",
+                "text": "httpx/_models.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 49,
+                "end_line": 49,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_urls.py",
+                "start_line": 10,
+                "end_line": 10,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:testing_errors",
+        "key": "testing_errors",
+        "order": 8,
+        "title": "Testing and error handling",
+        "objectives": [
+          "Find the tests and what they cover.",
+          "Explain how errors are represented and reported."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_exceptions.py",
+            "reason": "defines HTTPError",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "tests/client/test_auth.py",
+            "reason": "test file",
+            "subsystem": "tests/client"
+          },
+          {
+            "order": 3,
+            "path": "tests/client/test_client.py",
+            "reason": "test file",
+            "subsystem": "tests/client"
+          },
+          {
+            "order": 4,
+            "path": "tests/conftest.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 5,
+            "path": "tests/models/test_responses.py",
+            "reason": "test file",
+            "subsystem": "tests/models"
+          },
+          {
+            "order": 6,
+            "path": "tests/models/test_url.py",
+            "reason": "test file",
+            "subsystem": "tests/models"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 240,
+            "name": "HTTPError",
+            "qualified_name": "httpx._exceptions.HTTPError",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 74,
+            "end_line": 104
+          },
+          {
+            "id": 244,
+            "name": "RequestError",
+            "qualified_name": "httpx._exceptions.RequestError",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 107,
+            "end_line": 120
+          },
+          {
+            "id": 246,
+            "name": "TransportError",
+            "qualified_name": "httpx._exceptions.TransportError",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 123,
+            "end_line": 126
+          },
+          {
+            "id": 247,
+            "name": "TimeoutException",
+            "qualified_name": "httpx._exceptions.TimeoutException",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 132,
+            "end_line": 137
+          },
+          {
+            "id": 252,
+            "name": "NetworkError",
+            "qualified_name": "httpx._exceptions.NetworkError",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 167,
+            "end_line": 172
+          },
+          {
+            "id": 253,
+            "name": "ReadError",
+            "qualified_name": "httpx._exceptions.ReadError",
+            "kind": "class",
+            "path": "httpx/_exceptions.py",
+            "start_line": 175,
+            "end_line": 178
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:240",
+            "kind": "locate",
+            "prompt": "Which file defines `httpx._exceptions.HTTPError`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:57",
+            "origin": "graph",
+            "question": "Which files import `httpx/_exceptions.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:114",
+                "text": "tests/test_auth.py"
+              },
+              {
+                "id": "file:109",
+                "text": "tests/models/test_url.py"
+              },
+              {
+                "id": "file:59",
+                "text": "httpx/_models.py"
+              },
+              {
+                "id": "file:49",
+                "text": "httpx/__init__.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 24,
+                "end_line": 24,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/__init__.py",
+                "start_line": 7,
+                "end_line": 7,
+                "symbol": null,
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:algorithms",
+        "key": "algorithms",
+        "order": 9,
+        "title": "Important algorithms",
+        "objectives": [
+          "Read the largest and most central functions closely.",
+          "Explain the algorithm each one implements and its cost."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_models.py",
+            "reason": "contains __init__ (large and central)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "httpx/_urls.py",
+            "reason": "contains __init__ (large and central)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 3,
+            "path": "httpx/_urlparse.py",
+            "reason": "contains urlparse (large and central)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 4,
+            "path": "httpx/_client.py",
+            "reason": "contains __init__ (large and central)",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 5,
+            "path": "httpx/_main.py",
+            "reason": "contains main (large and central)",
+            "subsystem": "httpx"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 627,
+            "name": "urlparse",
+            "qualified_name": "httpx._urlparse.urlparse",
+            "kind": "function",
+            "path": "httpx/_urlparse.py",
+            "start_line": 213,
+            "end_line": 345
+          },
+          {
+            "id": 637,
+            "name": "__init__",
+            "qualified_name": "httpx._urls.URL.__init__",
+            "kind": "method",
+            "path": "httpx/_urls.py",
+            "start_line": 77,
+            "end_line": 124
+          },
+          {
+            "id": 109,
+            "name": "__init__",
+            "qualified_name": "httpx._client.Client.__init__",
+            "kind": "method",
+            "path": "httpx/_client.py",
+            "start_line": 639,
+            "end_line": 716
+          },
+          {
+            "id": 297,
+            "name": "main",
+            "qualified_name": "httpx._main.main",
+            "kind": "function",
+            "path": "httpx/_main.py",
+            "start_line": 313,
+            "end_line": 506
+          },
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:627",
+            "kind": "locate",
+            "prompt": "Which file defines `httpx._urlparse.urlparse`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:627",
+            "origin": "graph",
+            "question": "Which of these does `httpx._urlparse.urlparse` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:546",
+                "text": "httpx._transports.default.HTTPTransport.handle_request"
+              },
+              {
+                "id": "symbol:683",
+                "text": "httpx._urls.QueryParams.__eq__"
+              },
+              {
+                "id": "symbol:267",
+                "text": "httpx._exceptions.InvalidURL.__init__"
+              },
+              {
+                "id": "symbol:634",
+                "text": "httpx._urlparse.quote"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_urlparse.py",
+                "start_line": 219,
+                "end_line": 219,
+                "symbol": "httpx._urlparse.urlparse",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_urlparse.py",
+                "start_line": 246,
+                "end_line": 246,
+                "symbol": "httpx._urlparse.urlparse",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:109",
+            "origin": "graph",
+            "question": "Which of these does `httpx._client.Client.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:84",
+                "text": "httpx._client.BaseClient.event_hooks"
+              },
+              {
+                "id": "symbol:43",
+                "text": "httpx._auth.DigestAuth._get_header_value"
+              },
+              {
+                "id": "symbol:696",
+                "text": "httpx._utils.URLPattern.__init__"
+              },
+              {
+                "id": "symbol:76",
+                "text": "httpx._client.BaseClient.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_client.py",
+                "start_line": 698,
+                "end_line": 698,
+                "symbol": "httpx._client.Client.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_client.py",
+                "start_line": 662,
+                "end_line": 662,
+                "symbol": "httpx._client.Client.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:tradeoffs",
+        "key": "tradeoffs",
+        "order": 10,
+        "title": "Trade-offs",
+        "objectives": [
+          "Spot dependency cycles, layer crossings and highly coupled files.",
+          "Discuss what these choices make easy and what they make hard."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "httpx/_models.py",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 2,
+            "path": "httpx/__init__.py",
+            "reason": "in an import cycle of 6 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 3,
+            "path": "httpx/_config.py",
+            "reason": "in an import cycle of 11 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 4,
+            "path": "httpx/_auth.py",
+            "reason": "in an import cycle of 11 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 5,
+            "path": "httpx/_content.py",
+            "reason": "in an import cycle of 11 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 6,
+            "path": "httpx/_decoders.py",
+            "reason": "in an import cycle of 11 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 7,
+            "path": "httpx/_client.py",
+            "reason": "in an import cycle of 6 files",
+            "subsystem": "httpx"
+          },
+          {
+            "order": 8,
+            "path": "httpx/_api.py",
+            "reason": "in an import cycle of 6 files",
+            "subsystem": "httpx"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 337,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Response.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 516,
+            "end_line": 569
+          },
+          {
+            "id": 109,
+            "name": "__init__",
+            "qualified_name": "httpx._client.Client.__init__",
+            "kind": "method",
+            "path": "httpx/_client.py",
+            "start_line": 639,
+            "end_line": 716
+          },
+          {
+            "id": 307,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Headers.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 144,
+            "end_line": 164
+          },
+          {
+            "id": 328,
+            "name": "__init__",
+            "qualified_name": "httpx._models.Request.__init__",
+            "kind": "method",
+            "path": "httpx/_models.py",
+            "start_line": 383,
+            "end_line": 439
+          },
+          {
+            "id": 130,
+            "name": "__init__",
+            "qualified_name": "httpx._client.AsyncClient.__init__",
+            "kind": "method",
+            "path": "httpx/_client.py",
+            "start_line": 1353,
+            "end_line": 1430
+          },
+          {
+            "id": 301,
+            "name": "_normalize_header_key",
+            "qualified_name": "httpx._models._normalize_header_key",
+            "kind": "function",
+            "path": "httpx/_models.py",
+            "start_line": 67,
+            "end_line": 71
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:49",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `httpx/__init__.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:49",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:328",
+            "origin": "graph",
+            "question": "Which of these does `httpx._models.Request.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:352",
+                "text": "httpx._models.Response.is_informational"
+              },
+              {
+                "id": "symbol:269",
+                "text": "httpx._exceptions.CookieConflict.__init__"
+              },
+              {
+                "id": "symbol:637",
+                "text": "httpx._urls.URL.__init__"
+              },
+              {
+                "id": "symbol:307",
+                "text": "httpx._models.Headers.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_models.py",
+                "start_line": 399,
+                "end_line": 399,
+                "symbol": "httpx._models.Request.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_models.py",
+                "start_line": 400,
+                "end_line": 400,
+                "symbol": "httpx._models.Request.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:130",
+            "origin": "graph",
+            "question": "Which of these does `httpx._client.AsyncClient.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:549",
+                "text": "httpx._transports.default.AsyncResponseStream.__init__"
+              },
+              {
+                "id": "symbol:316",
+                "text": "httpx._models.Headers.get_list"
+              },
+              {
+                "id": "symbol:696",
+                "text": "httpx._utils.URLPattern.__init__"
+              },
+              {
+                "id": "symbol:76",
+                "text": "httpx._client.BaseClient.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "httpx/_client.py",
+                "start_line": 1413,
+                "end_line": 1413,
+                "symbol": "httpx._client.AsyncClient.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              },
+              {
+                "id": "G2",
+                "path": "httpx/_client.py",
+                "start_line": 1376,
+                "end_line": 1376,
+                "symbol": "httpx._client.AsyncClient.__init__",
+                "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      }
+    ],
+    "completed_items": 0,
+    "total_items": 32,
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "item_progress": {}
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "kind": "interview",
+  "schema_version": 1,
+  "repo_id": "httpx-0c70ad65",
+  "repo_name": "httpx",
+  "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+  "generated_at": "2026-12-16T17:56:38.875678Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "httpx-0c70ad65",
+    "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+    "category": null,
+    "questions": [
+      {
+        "id": "iv:motivation",
+        "category": "motivation",
+        "question": "Why does this project exist, and who is it for?",
+        "probing": "Whether you understand the problem the code solves",
+        "established": true,
+        "deterministic_answer": "The README describes it as: HTTPX is a fully featured HTTP client library for Python 3. It includes an integrated command line client, has support for both HTTP/1.1 and HTTP/2, and provides both sync and async APIs.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "README.md",
+            "start_line": 16,
+            "end_line": 16,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What alternatives did you consider?"
+        ],
+        "related_stage": "purpose",
+        "last_rating": null
+      },
+      {
+        "id": "iv:architecture",
+        "category": "architecture",
+        "question": "Walk me through the high-level architecture.",
+        "probing": "Whether you can explain how the parts fit together",
+        "established": true,
+        "deterministic_answer": "Static imports group the code into these main subsystems: `httpx` (other, 18 files), `tests` (tests, 19 files), `docs` (other, 16 files), `httpx/_transports` (other, 6 files), `tests/client` (tests, 11 files), `docs/advanced` (other, 10 files).",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which subsystem would you change first to add a feature?",
+          "Where are the boundaries between layers?"
+        ],
+        "related_stage": "major_components",
+        "last_rating": null
+      },
+      {
+        "id": "iv:technology_choices",
+        "category": "technology_choices",
+        "question": "Why were these languages and frameworks chosen?",
+        "probing": "Your reasoning about tools and their trade-offs",
+        "established": true,
+        "deterministic_answer": "Languages: python, json, markdown, yaml. Frameworks and libraries: Click (cli), pytest (testing).",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "pyproject.toml",
+            "start_line": 44,
+            "end_line": 44,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "requirements.txt",
+            "start_line": 24,
+            "end_line": 24,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What would you replace if you started again?"
+        ],
+        "related_stage": "stack",
+        "last_rating": null
+      },
+      {
+        "id": "iv:data_structures",
+        "category": "data_structures",
+        "question": "What are the core data structures and why?",
+        "probing": "Whether you know the central types and their invariants",
+        "established": true,
+        "deterministic_answer": "The most central types are `httpx._exceptions.RequestError`, `httpx._exceptions.HTTPError`, `httpx._exceptions.TransportError`, `httpx._urlparse.ParseResult`, `httpx._urls.URL`, `httpx._auth.Auth`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_exceptions.py",
+            "start_line": 107,
+            "end_line": 120,
+            "symbol": "httpx._exceptions.RequestError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_exceptions.py",
+            "start_line": 74,
+            "end_line": 104,
+            "symbol": "httpx._exceptions.HTTPError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G3",
+            "path": "httpx/_exceptions.py",
+            "start_line": 123,
+            "end_line": 126,
+            "symbol": "httpx._exceptions.TransportError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G4",
+            "path": "httpx/_urlparse.py",
+            "start_line": 158,
+            "end_line": 210,
+            "symbol": "httpx._urlparse.ParseResult",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are these types validated?"
+        ],
+        "related_stage": "core_domain",
+        "last_rating": null
+      },
+      {
+        "id": "iv:algorithms",
+        "category": "algorithms",
+        "question": "Explain the most important algorithm in the code.",
+        "probing": "Depth of understanding of the core logic and its cost",
+        "established": true,
+        "deterministic_answer": "The largest central functions are `httpx._urlparse.urlparse`, `httpx._urls.URL.__init__`, `httpx._client.Client.__init__`, `httpx._main.main`; read them to explain the algorithms involved.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_urlparse.py",
+            "start_line": 213,
+            "end_line": 345,
+            "symbol": "httpx._urlparse.urlparse",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_urls.py",
+            "start_line": 77,
+            "end_line": 124,
+            "symbol": "httpx._urls.URL.__init__",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G3",
+            "path": "httpx/_client.py",
+            "start_line": 639,
+            "end_line": 716,
+            "symbol": "httpx._client.Client.__init__",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G4",
+            "path": "httpx/_main.py",
+            "start_line": 313,
+            "end_line": 506,
+            "symbol": "httpx._main.main",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What is its time complexity?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:database_design",
+        "category": "database_design",
+        "question": "How is data stored and accessed?",
+        "probing": "Understanding of persistence, schemas and queries",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are schema changes handled?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:api_design",
+        "category": "api_design",
+        "question": "How is the API designed?",
+        "probing": "Understanding of the external interface and its conventions",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are errors returned to clients?",
+          "How is the API versioned?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:concurrency",
+        "category": "concurrency",
+        "question": "How does the code handle concurrency?",
+        "probing": "Awareness of shared state, locking and async behaviour",
+        "established": true,
+        "deterministic_answer": "Concurrency-related imports: `asyncio`, `trio`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_transports/asgi.py",
+            "start_line": 10,
+            "end_line": 10,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_transports/asgi.py",
+            "start_line": 12,
+            "end_line": 12,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Where could a race condition occur?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:security",
+        "category": "security",
+        "question": "How does the code handle security?",
+        "probing": "Awareness of authentication, secrets and input validation",
+        "established": true,
+        "deterministic_answer": "Security-related imports: `hashlib`, `ssl`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_auth.py",
+            "start_line": 3,
+            "end_line": 3,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_api.py",
+            "start_line": 23,
+            "end_line": 23,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are credentials stored?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:error_handling",
+        "category": "error_handling",
+        "question": "How are errors represented and handled?",
+        "probing": "Whether failures are handled deliberately",
+        "established": true,
+        "deterministic_answer": "Custom error types: `httpx._exceptions.HTTPError`, `httpx._exceptions.RequestError`, `httpx._exceptions.TransportError`, `httpx._exceptions.TimeoutException`, `httpx._exceptions.NetworkError`, `httpx._exceptions.ReadError` and 2 more.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_exceptions.py",
+            "start_line": 74,
+            "end_line": 104,
+            "symbol": "httpx._exceptions.HTTPError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_exceptions.py",
+            "start_line": 107,
+            "end_line": 120,
+            "symbol": "httpx._exceptions.RequestError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G3",
+            "path": "httpx/_exceptions.py",
+            "start_line": 123,
+            "end_line": 126,
+            "symbol": "httpx._exceptions.TransportError",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G4",
+            "path": "httpx/_exceptions.py",
+            "start_line": 132,
+            "end_line": 137,
+            "symbol": "httpx._exceptions.TimeoutException",
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which errors reach the user?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:testing",
+        "category": "testing",
+        "question": "How is the code tested?",
+        "probing": "Testing strategy and coverage of critical paths",
+        "established": true,
+        "deterministic_answer": "Tests live in `tests`. Test frameworks: pytest.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "requirements.txt",
+            "start_line": 24,
+            "end_line": 24,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which part is hardest to test, and why?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:performance",
+        "category": "performance",
+        "question": "Where are the performance-sensitive parts?",
+        "probing": "Ability to reason about hot paths and caching",
+        "established": true,
+        "deterministic_answer": "Caching-related imports: `functools`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_main.py",
+            "start_line": 3,
+            "end_line": 3,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How would you measure it?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:scalability",
+        "category": "scalability",
+        "question": "How would this scale with more load or data?",
+        "probing": "Thinking about bottlenecks and horizontal scaling",
+        "established": true,
+        "deterministic_answer": "Scaling-related building blocks: `asyncio`, `trio`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "httpx/_transports/asgi.py",
+            "start_line": 10,
+            "end_line": 10,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          },
+          {
+            "id": "G2",
+            "path": "httpx/_transports/asgi.py",
+            "start_line": 12,
+            "end_line": 12,
+            "symbol": null,
+            "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What breaks first at ten times the load?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:tradeoffs",
+        "category": "tradeoffs",
+        "question": "What trade-offs does the design make?",
+        "probing": "Ability to weigh alternatives honestly",
+        "established": true,
+        "deterministic_answer": "2 import cycle(s) were found, e.g. `httpx/_auth.py`, `httpx/_config.py`, `httpx/_content.py`, `httpx/_decoders.py` and 7 more.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What would you do differently?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:limitations",
+        "category": "limitations",
+        "question": "What are the known limitations?",
+        "probing": "Honesty about weaknesses",
+        "established": true,
+        "deterministic_answer": "Static analysis limits: 476 call(s) could not be resolved statically. These are analysis limits, not necessarily product limitations.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which limitation matters most to users?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:future_improvements",
+        "category": "future_improvements",
+        "question": "What would you improve next?",
+        "probing": "Prioritisation and ownership",
+        "established": true,
+        "deterministic_answer": "Candidates suggested by the structure: break the import cycles.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you sequence the work?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      }
+    ],
+    "weak_areas": [],
+    "ai_status": "not_requested",
+    "ai_error": null
+  }
+}

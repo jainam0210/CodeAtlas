@@ -1,0 +1,230 @@
+{
+  "kind": "architecture",
+  "schema_version": 1,
+  "repo_id": "httpx-0c70ad65",
+  "repo_name": "httpx",
+  "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+  "generated_at": "2026-12-16T17:56:33.308618Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "httpx-0c70ad65",
+    "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+    "group_depth": 2,
+    "subsystems": [
+      {
+        "id": "subsystem:.",
+        "name": ".",
+        "path": ".",
+        "files": 7,
+        "loc": 1056,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.019016,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:.github",
+        "name": ".github",
+        "path": ".github",
+        "files": 8,
+        "loc": 264,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.021732,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs",
+        "name": "docs",
+        "path": "docs",
+        "files": 16,
+        "loc": 1521,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.043464,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/advanced",
+        "name": "docs/advanced",
+        "path": "docs/advanced",
+        "files": 10,
+        "loc": 1208,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.027165,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/img",
+        "name": "docs/img",
+        "path": "docs/img",
+        "files": 10,
+        "loc": 0,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.027165,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:httpx",
+        "name": "httpx",
+        "path": "httpx",
+        "files": 18,
+        "loc": 6727,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.690124,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:httpx/_transports"
+        ]
+      },
+      {
+        "id": "subsystem:httpx/_transports",
+        "name": "httpx/_transports",
+        "path": "httpx/_transports",
+        "files": 6,
+        "loc": 722,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.033201,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:httpx"
+        ]
+      },
+      {
+        "id": "subsystem:scripts",
+        "name": "scripts",
+        "path": "scripts",
+        "files": 10,
+        "loc": 114,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.027165,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:tests",
+        "name": "tests",
+        "path": "tests",
+        "files": 20,
+        "loc": 2485,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.056639,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:httpx"
+        ]
+      },
+      {
+        "id": "subsystem:tests/client",
+        "name": "tests/client",
+        "path": "tests/client",
+        "files": 11,
+        "loc": 2419,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.029882,
+        "depth": 2,
+        "depends_on": [
+          "subsystem:httpx",
+          "subsystem:tests"
+        ]
+      },
+      {
+        "id": "subsystem:tests/models",
+        "name": "tests/models",
+        "path": "tests/models",
+        "files": 9,
+        "loc": 11772,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.024449,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:httpx"
+        ]
+      }
+    ],
+    "layers": [
+      {
+        "name": "other",
+        "order": 0,
+        "subsystems": [
+          "subsystem:.",
+          "subsystem:.github",
+          "subsystem:docs",
+          "subsystem:docs/advanced",
+          "subsystem:docs/img",
+          "subsystem:httpx",
+          "subsystem:httpx/_transports",
+          "subsystem:scripts"
+        ]
+      },
+      {
+        "name": "tests",
+        "order": 1,
+        "subsystems": [
+          "subsystem:tests",
+          "subsystem:tests/client",
+          "subsystem:tests/models"
+        ]
+      }
+    ],
+    "violations": [],
+    "integrations": [
+      {
+        "category": "http-client",
+        "externals": [
+          "urllib"
+        ],
+        "used_by": [
+          "subsystem:httpx",
+          "subsystem:tests",
+          "subsystem:tests/client"
+        ]
+      }
+    ],
+    "cycles": [
+      {
+        "size": 11,
+        "members": [
+          "httpx/_auth.py",
+          "httpx/_config.py",
+          "httpx/_content.py",
+          "httpx/_decoders.py",
+          "httpx/_exceptions.py",
+          "httpx/_models.py",
+          "httpx/_multipart.py",
+          "httpx/_types.py",
+          "httpx/_urlparse.py",
+          "httpx/_urls.py",
+          "httpx/_utils.py"
+        ]
+      },
+      {
+        "size": 6,
+        "members": [
+          "httpx/__init__.py",
+          "httpx/_api.py",
+          "httpx/_client.py",
+          "httpx/_main.py",
+          "httpx/_transports/__init__.py",
+          "httpx/_transports/default.py"
+        ]
+      }
+    ],
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

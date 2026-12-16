@@ -1,0 +1,635 @@
+{
+  "kind": "architecture",
+  "schema_version": 1,
+  "repo_id": "codeatlas-3775458f",
+  "repo_name": "codeatlas",
+  "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+  "generated_at": "2026-12-16T17:57:15.322366Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "codeatlas-3775458f",
+    "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+    "group_depth": 2,
+    "subsystems": [
+      {
+        "id": "subsystem:.",
+        "name": ".",
+        "path": ".",
+        "files": 13,
+        "loc": 1024,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.014253,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:benchmarks",
+        "name": "benchmarks",
+        "path": "benchmarks",
+        "files": 3,
+        "loc": 379,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.003422,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:evals"
+        ]
+      },
+      {
+        "id": "subsystem:benchmarks/results",
+        "name": "benchmarks/results",
+        "path": "benchmarks/results",
+        "files": 17,
+        "loc": 43324,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.018638,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:codeatlas",
+        "name": "codeatlas",
+        "path": "codeatlas",
+        "files": 5,
+        "loc": 431,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.053615,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/server"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/ai",
+        "name": "codeatlas/ai",
+        "path": "codeatlas/ai",
+        "files": 23,
+        "loc": 3019,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.053194,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/export",
+        "name": "codeatlas/export",
+        "path": "codeatlas/export",
+        "files": 3,
+        "loc": 548,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.003717,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/learning",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/gitinfo",
+        "name": "codeatlas/gitinfo",
+        "path": "codeatlas/gitinfo",
+        "files": 4,
+        "loc": 902,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.009269,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/graph",
+        "name": "codeatlas/graph",
+        "path": "codeatlas/graph",
+        "files": 5,
+        "loc": 1537,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.010668,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/resolve",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/indexing",
+        "name": "codeatlas/indexing",
+        "path": "codeatlas/indexing",
+        "files": 5,
+        "loc": 1593,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.01054,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/parsing",
+          "subsystem:codeatlas/resolve",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/ingest",
+        "name": "codeatlas/ingest",
+        "path": "codeatlas/ingest",
+        "files": 6,
+        "loc": 945,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.018894,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/learning",
+        "name": "codeatlas/learning",
+        "path": "codeatlas/learning",
+        "files": 8,
+        "loc": 2196,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.010871,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/overview",
+        "name": "codeatlas/overview",
+        "path": "codeatlas/overview",
+        "files": 4,
+        "loc": 893,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.005183,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/parsing",
+        "name": "codeatlas/parsing",
+        "path": "codeatlas/parsing",
+        "files": 46,
+        "loc": 3530,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.074789,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/ingest"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/resolve",
+        "name": "codeatlas/resolve",
+        "path": "codeatlas/resolve",
+        "files": 10,
+        "loc": 3499,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.024488,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/parsing"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/search",
+        "name": "codeatlas/search",
+        "path": "codeatlas/search",
+        "files": 6,
+        "loc": 1079,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.011877,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/server",
+        "name": "codeatlas/server",
+        "path": "codeatlas/server",
+        "files": 33,
+        "loc": 4157,
+        "layer": "interface",
+        "layer_evidence": "directory name 'server'",
+        "pagerank": 0.102421,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/export",
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/learning",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/resolve",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:codeatlas/store",
+        "name": "codeatlas/store",
+        "path": "codeatlas/store",
+        "files": 16,
+        "loc": 1623,
+        "layer": "persistence",
+        "layer_evidence": "directory name 'store'",
+        "pagerank": 0.040666,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/parsing",
+          "subsystem:codeatlas/resolve"
+        ]
+      },
+      {
+        "id": "subsystem:docs",
+        "name": "docs",
+        "path": "docs",
+        "files": 3,
+        "loc": 821,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.003289,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:e2e",
+        "name": "e2e",
+        "path": "e2e",
+        "files": 5,
+        "loc": 91,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.005482,
+        "depth": 2,
+        "depends_on": [
+          "subsystem:e2e/support"
+        ]
+      },
+      {
+        "id": "subsystem:e2e/support",
+        "name": "e2e/support",
+        "path": "e2e/support",
+        "files": 4,
+        "loc": 103,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.007647,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:codeatlas/server"
+        ]
+      },
+      {
+        "id": "subsystem:e2e/tests",
+        "name": "e2e/tests",
+        "path": "e2e/tests",
+        "files": 6,
+        "loc": 596,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.006578,
+        "depth": 2,
+        "depends_on": [
+          "subsystem:e2e/support",
+          "subsystem:frontend/src"
+        ]
+      },
+      {
+        "id": "subsystem:evals",
+        "name": "evals",
+        "path": "evals",
+        "files": 10,
+        "loc": 2481,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.016988,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:benchmarks"
+        ]
+      },
+      {
+        "id": "subsystem:evals/fixtures",
+        "name": "evals/fixtures",
+        "path": "evals/fixtures",
+        "files": 72,
+        "loc": 2414,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.128207,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:evals/retrieval",
+        "name": "evals/retrieval",
+        "path": "evals/retrieval",
+        "files": 3,
+        "loc": 863,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.003289,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:frontend",
+        "name": "frontend",
+        "path": "frontend",
+        "files": 15,
+        "loc": 545,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.017378,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:frontend/src",
+        "name": "frontend/src",
+        "path": "frontend/src",
+        "files": 58,
+        "loc": 28170,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.164538,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:scripts",
+        "name": "scripts",
+        "path": "scripts",
+        "files": 4,
+        "loc": 222,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.004386,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:tests",
+        "name": "tests",
+        "path": "tests",
+        "files": 35,
+        "loc": 10778,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.043303,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/export",
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/learning",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/parsing",
+          "subsystem:codeatlas/resolve",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "id": "subsystem:tests/fixtures",
+        "name": "tests/fixtures",
+        "path": "tests/fixtures",
+        "files": 60,
+        "loc": 375,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.13241,
+        "depth": 0,
+        "depends_on": []
+      }
+    ],
+    "layers": [
+      {
+        "name": "other",
+        "order": 0,
+        "subsystems": [
+          "subsystem:.",
+          "subsystem:benchmarks",
+          "subsystem:benchmarks/results",
+          "subsystem:codeatlas",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/export",
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/ingest",
+          "subsystem:codeatlas/learning",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/parsing",
+          "subsystem:codeatlas/resolve",
+          "subsystem:codeatlas/search",
+          "subsystem:docs",
+          "subsystem:evals",
+          "subsystem:evals/fixtures",
+          "subsystem:evals/retrieval",
+          "subsystem:frontend",
+          "subsystem:frontend/src",
+          "subsystem:scripts"
+        ]
+      },
+      {
+        "name": "interface",
+        "order": 1,
+        "subsystems": [
+          "subsystem:codeatlas/server"
+        ]
+      },
+      {
+        "name": "persistence",
+        "order": 2,
+        "subsystems": [
+          "subsystem:codeatlas/store"
+        ]
+      },
+      {
+        "name": "tests",
+        "order": 3,
+        "subsystems": [
+          "subsystem:e2e",
+          "subsystem:e2e/support",
+          "subsystem:e2e/tests",
+          "subsystem:tests",
+          "subsystem:tests/fixtures"
+        ]
+      }
+    ],
+    "violations": [],
+    "integrations": [
+      {
+        "category": "ai-sdk",
+        "externals": [
+          "openai"
+        ],
+        "used_by": [
+          "subsystem:codeatlas/ai",
+          "subsystem:evals",
+          "subsystem:tests"
+        ]
+      },
+      {
+        "category": "cloud-sdk",
+        "externals": [
+          "google",
+          "google-genai"
+        ],
+        "used_by": [
+          "subsystem:codeatlas/ai",
+          "subsystem:tests"
+        ]
+      },
+      {
+        "category": "db-driver",
+        "externals": [
+          "sqlite3"
+        ],
+        "used_by": [
+          "subsystem:benchmarks",
+          "subsystem:codeatlas/ai",
+          "subsystem:codeatlas/gitinfo",
+          "subsystem:codeatlas/graph",
+          "subsystem:codeatlas/indexing",
+          "subsystem:codeatlas/learning",
+          "subsystem:codeatlas/overview",
+          "subsystem:codeatlas/search",
+          "subsystem:codeatlas/server",
+          "subsystem:codeatlas/store",
+          "subsystem:evals",
+          "subsystem:tests"
+        ]
+      },
+      {
+        "category": "http-client",
+        "externals": [
+          "httpx",
+          "net/http",
+          "requests",
+          "urllib"
+        ],
+        "used_by": [
+          "subsystem:codeatlas/ingest",
+          "subsystem:evals",
+          "subsystem:tests",
+          "subsystem:tests/fixtures"
+        ]
+      }
+    ],
+    "cycles": [
+      {
+        "size": 4,
+        "members": [
+          "tests/fixtures/import_cycles/python/flasklike/__init__.py",
+          "tests/fixtures/import_cycles/python/flasklike/helpers.py",
+          "tests/fixtures/import_cycles/python/flasklike/stars.py",
+          "tests/fixtures/import_cycles/python/flasklike/views.py"
+        ]
+      },
+      {
+        "size": 3,
+        "members": [
+          "tests/fixtures/import_cycles/typescript/barrel.ts",
+          "tests/fixtures/import_cycles/typescript/local.ts",
+          "tests/fixtures/import_cycles/typescript/second.ts"
+        ]
+      },
+      {
+        "size": 2,
+        "members": [
+          "codeatlas/ai/budget.py",
+          "codeatlas/ai/context.py"
+        ]
+      },
+      {
+        "size": 2,
+        "members": [
+          "evals/fixtures/c/include/left.h",
+          "evals/fixtures/c/include/right.h"
+        ]
+      },
+      {
+        "size": 2,
+        "members": [
+          "evals/fixtures/rust/src/leaf.rs",
+          "evals/fixtures/rust/src/lib.rs"
+        ]
+      }
+    ],
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "kind": "architecture",
+  "schema_version": 1,
+  "repo_id": "zod-cdab0979",
+  "repo_name": "zod",
+  "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+  "generated_at": "2026-12-16T17:56:51.490808Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "zod-cdab0979",
+    "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+    "group_depth": 2,
+    "subsystems": [
+      {
+        "id": "subsystem:.",
+        "name": ".",
+        "path": ".",
+        "files": 35,
+        "loc": 8277,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.059144,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src"
+        ]
+      },
+      {
+        "id": "subsystem:.github/workflows",
+        "name": ".github/workflows",
+        "path": ".github/workflows",
+        "files": 3,
+        "loc": 218,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.005069,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:.husky",
+        "name": ".husky",
+        "path": ".husky",
+        "files": 3,
+        "loc": 9,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.005069,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:configs",
+        "name": "configs",
+        "path": "configs",
+        "files": 12,
+        "loc": 150,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.020278,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:deno/lib",
+        "name": "deno/lib",
+        "path": "deno/lib",
+        "files": 83,
+        "loc": 16248,
+        "layer": "tests",
+        "layer_evidence": "71% of its files are tests",
+        "pagerank": 0.435897,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:src",
+        "name": "src",
+        "path": "src",
+        "files": 7,
+        "loc": 5545,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.227549,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:src/helpers"
+        ]
+      },
+      {
+        "id": "subsystem:src/__tests__",
+        "name": "src/__tests__",
+        "path": "src/__tests__",
+        "files": 62,
+        "loc": 7478,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.108915,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src",
+          "subsystem:src/helpers"
+        ]
+      },
+      {
+        "id": "subsystem:src/benchmarks",
+        "name": "src/benchmarks",
+        "path": "src/benchmarks",
+        "files": 9,
+        "loc": 618,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.016645,
+        "depth": 2,
+        "depends_on": [
+          "subsystem:src",
+          "subsystem:src/__tests__"
+        ]
+      },
+      {
+        "id": "subsystem:src/helpers",
+        "name": "src/helpers",
+        "path": "src/helpers",
+        "files": 6,
+        "loc": 466,
+        "layer": "shared",
+        "layer_evidence": "directory name 'helpers'",
+        "pagerank": 0.094396,
+        "depth": 0,
+        "depends_on": [
+          "subsystem:src"
+        ]
+      },
+      {
+        "id": "subsystem:static",
+        "name": "static",
+        "path": "static",
+        "files": 16,
+        "loc": 160,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.027037,
+        "depth": 0,
+        "depends_on": []
+      }
+    ],
+    "layers": [
+      {
+        "name": "other",
+        "order": 0,
+        "subsystems": [
+          "subsystem:.",
+          "subsystem:.github/workflows",
+          "subsystem:.husky",
+          "subsystem:configs",
+          "subsystem:src",
+          "subsystem:src/benchmarks",
+          "subsystem:static"
+        ]
+      },
+      {
+        "name": "shared",
+        "order": 1,
+        "subsystems": [
+          "subsystem:src/helpers"
+        ]
+      },
+      {
+        "name": "tests",
+        "order": 2,
+        "subsystems": [
+          "subsystem:deno/lib",
+          "subsystem:src/__tests__"
+        ]
+      }
+    ],
+    "violations": [],
+    "integrations": [],
+    "cycles": [
+      {
+        "size": 8,
+        "members": [
+          "deno/lib/ZodError.ts",
+          "deno/lib/errors.ts",
+          "deno/lib/external.ts",
+          "deno/lib/helpers/parseUtil.ts",
+          "deno/lib/helpers/partialUtil.ts",
+          "deno/lib/index.ts",
+          "deno/lib/locales/en.ts",
+          "deno/lib/types.ts"
+        ]
+      },
+      {
+        "size": 8,
+        "members": [
+          "src/ZodError.ts",
+          "src/errors.ts",
+          "src/external.ts",
+          "src/helpers/parseUtil.ts",
+          "src/helpers/partialUtil.ts",
+          "src/index.ts",
+          "src/locales/en.ts",
+          "src/types.ts"
+        ]
+      }
+    ],
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

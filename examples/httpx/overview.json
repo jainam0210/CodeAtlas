@@ -1,0 +1,1594 @@
+{
+  "kind": "overview",
+  "schema_version": 1,
+  "repo_id": "httpx-0c70ad65",
+  "repo_name": "httpx",
+  "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+  "generated_at": "2026-12-16T17:56:31.506488Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "httpx-0c70ad65",
+    "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177",
+    "extracted": {
+      "description": "HTTPX is a fully featured HTTP client library for Python 3. It includes an integrated command line client, has support for both HTTP/1.1 and HTTP/2, and provides both sync and async APIs.",
+      "description_evidence": {
+        "path": "README.md",
+        "line": 16,
+        "end_line": 16,
+        "excerpt": null
+      },
+      "languages": [
+        {
+          "language": "python",
+          "tier": "deep",
+          "files": 60,
+          "loc": 14374,
+          "bytes": 569958,
+          "share": 0.5082
+        },
+        {
+          "language": "json",
+          "tier": "basic",
+          "files": 1,
+          "loc": 9746,
+          "bytes": 208844,
+          "share": 0.3446
+        },
+        {
+          "language": "markdown",
+          "tier": "basic",
+          "files": 29,
+          "loc": 3704,
+          "bytes": 197176,
+          "share": 0.131
+        },
+        {
+          "language": "yaml",
+          "tier": "basic",
+          "files": 6,
+          "loc": 137,
+          "bytes": 3993,
+          "share": 0.0048
+        },
+        {
+          "language": "shell",
+          "tier": "basic",
+          "files": 10,
+          "loc": 114,
+          "bytes": 2821,
+          "share": 0.004
+        },
+        {
+          "language": "toml",
+          "tier": "basic",
+          "files": 1,
+          "loc": 113,
+          "bytes": 3639,
+          "share": 0.004
+        },
+        {
+          "language": "html",
+          "tier": "basic",
+          "files": 1,
+          "loc": 47,
+          "bytes": 1517,
+          "share": 0.0017
+        },
+        {
+          "language": "text",
+          "tier": "basic",
+          "files": 1,
+          "loc": 26,
+          "bytes": 750,
+          "share": 0.0009
+        },
+        {
+          "language": "gitignore",
+          "tier": "basic",
+          "files": 1,
+          "loc": 12,
+          "bytes": 120,
+          "share": 0.0004
+        },
+        {
+          "language": "css",
+          "tier": "basic",
+          "files": 1,
+          "loc": 9,
+          "bytes": 187,
+          "share": 0.0003
+        }
+      ],
+      "frameworks": [
+        {
+          "name": "Click",
+          "category": "cli",
+          "version_spec": "==8.*",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 44,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pytest",
+          "category": "testing",
+          "version_spec": "==8.3.4",
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": 24,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "structure": [
+        {
+          "path": ".github",
+          "kind": "dir",
+          "files": 8,
+          "children": [
+            {
+              "path": ".github/ISSUE_TEMPLATE",
+              "kind": "dir",
+              "files": 2,
+              "children": []
+            },
+            {
+              "path": ".github/workflows",
+              "kind": "dir",
+              "files": 2,
+              "children": []
+            },
+            {
+              "path": ".github/CONTRIBUTING.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".github/FUNDING.yml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".github/PULL_REQUEST_TEMPLATE.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".github/dependabot.yml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "docs",
+          "kind": "dir",
+          "files": 36,
+          "children": [
+            {
+              "path": "docs/advanced",
+              "kind": "dir",
+              "files": 10,
+              "children": []
+            },
+            {
+              "path": "docs/css",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/img",
+              "kind": "dir",
+              "files": 10,
+              "children": []
+            },
+            {
+              "path": "docs/overrides",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/CNAME",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/api.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/async.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/code_of_conduct.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/compatibility.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/contributing.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/environment_variables.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/exceptions.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/http2.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/index.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/logging.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/quickstart.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/third_party_packages.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/troubleshooting.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "httpx",
+          "kind": "dir",
+          "files": 24,
+          "children": [
+            {
+              "path": "httpx/_transports",
+              "kind": "dir",
+              "files": 6,
+              "children": []
+            },
+            {
+              "path": "httpx/__init__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/__version__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_api.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_auth.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_client.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_content.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_decoders.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_exceptions.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_main.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_models.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_multipart.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_status_codes.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_types.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_urlparse.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_urls.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/_utils.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "httpx/py.typed",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "scripts",
+          "kind": "dir",
+          "files": 10,
+          "children": [
+            {
+              "path": "scripts/build",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/check",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/clean",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/coverage",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/docs",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/install",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/lint",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/publish",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/sync-version",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/test",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "tests",
+          "kind": "dir",
+          "files": 39,
+          "children": [
+            {
+              "path": "tests/client",
+              "kind": "dir",
+              "files": 11,
+              "children": []
+            },
+            {
+              "path": "tests/fixtures",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/models",
+              "kind": "dir",
+              "files": 9,
+              "children": []
+            },
+            {
+              "path": "tests/__init__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/common.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/concurrency.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/conftest.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_api.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_asgi.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_auth.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_content.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_decoders.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_exceptions.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_exported_members.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_main.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_multipart.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_status_codes.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_timeouts.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_utils.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_wsgi.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".gitignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CHANGELOG.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "LICENSE.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "mkdocs.yml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "pyproject.toml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "requirements.txt",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        }
+      ],
+      "major_modules": [
+        {
+          "id": "subsystem:httpx",
+          "name": "httpx",
+          "files": 18,
+          "pagerank": 0.692004,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests",
+          "name": "tests",
+          "files": 19,
+          "pagerank": 0.054069,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:docs",
+          "name": "docs",
+          "files": 16,
+          "pagerank": 0.043582,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:httpx/_transports",
+          "name": "httpx/_transports",
+          "files": 6,
+          "pagerank": 0.033291,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests/client",
+          "name": "tests/client",
+          "files": 11,
+          "pagerank": 0.029963,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:docs/advanced",
+          "name": "docs/advanced",
+          "files": 10,
+          "pagerank": 0.027239,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:docs/img",
+          "name": "docs/img",
+          "files": 10,
+          "pagerank": 0.027239,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:scripts",
+          "name": "scripts",
+          "files": 10,
+          "pagerank": 0.027239,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests/models",
+          "name": "tests/models",
+          "files": 9,
+          "pagerank": 0.024515,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:.github",
+          "name": ".github",
+          "files": 8,
+          "pagerank": 0.021791,
+          "layer": "other"
+        }
+      ],
+      "important_files": [
+        {
+          "path": "httpx/_models.py",
+          "reasons": [
+            "high PageRank (#1)",
+            "imported by 13 files"
+          ],
+          "pagerank": 0.120463
+        },
+        {
+          "path": "httpx/_types.py",
+          "reasons": [
+            "high PageRank (#2)",
+            "imported by 12 files"
+          ],
+          "pagerank": 0.093151
+        },
+        {
+          "path": "httpx/_urls.py",
+          "reasons": [
+            "high PageRank (#3)",
+            "imported by 8 files"
+          ],
+          "pagerank": 0.076343
+        },
+        {
+          "path": "httpx/_exceptions.py",
+          "reasons": [
+            "high PageRank (#4)",
+            "imported by 9 files"
+          ],
+          "pagerank": 0.071761
+        },
+        {
+          "path": "httpx/__init__.py",
+          "reasons": [
+            "high PageRank (#5)",
+            "imported by 32 files"
+          ],
+          "pagerank": 0.071597
+        },
+        {
+          "path": "httpx/_utils.py",
+          "reasons": [
+            "high PageRank (#6)",
+            "imported by 7 files"
+          ],
+          "pagerank": 0.059664
+        },
+        {
+          "path": "httpx/_config.py",
+          "reasons": [
+            "high PageRank (#7)",
+            "imported by 5 files"
+          ],
+          "pagerank": 0.029756
+        },
+        {
+          "path": "httpx/_auth.py",
+          "reasons": [
+            "high PageRank (#8)",
+            "imported by 3 files"
+          ],
+          "pagerank": 0.027925
+        },
+        {
+          "path": "httpx/_urlparse.py",
+          "reasons": [
+            "high PageRank (#9)",
+            "imported by 2 files"
+          ],
+          "pagerank": 0.02667
+        },
+        {
+          "path": "httpx/_status_codes.py",
+          "reasons": [
+            "high PageRank (#10)",
+            "imported by 4 files"
+          ],
+          "pagerank": 0.022503
+        }
+      ],
+      "entry_points": [
+        {
+          "kind": "project_script",
+          "label": "httpx",
+          "command": "httpx:main",
+          "evidence": {
+            "path": "pyproject.toml",
+            "line": 59,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": null
+        }
+      ],
+      "endpoints": [],
+      "config_files": [
+        ".github/workflows/publish.yml",
+        ".github/workflows/test-suite.yml",
+        "mkdocs.yml",
+        "pyproject.toml",
+        "requirements.txt"
+      ],
+      "external_dependencies": [
+        {
+          "name": "pytest",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==8.3.4",
+          "importers": 27,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/client/test_async_client.py",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/client/test_auth.py",
+              "line": 16,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "httpcore",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.*",
+          "importers": 4,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_main.py",
+              "line": 23,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_transports/default.py",
+              "line": 75,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_transports/default.py",
+              "line": 150,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "chardet",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==5.2.0",
+          "importers": 3,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/client/test_client.py",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/models/test_responses.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "_typeshed",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_transports/wsgi.py",
+              "line": 13,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_transports/wsgi.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_wsgi.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "certifi",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_config.py",
+              "line": 31,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_config.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "click",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==8.*",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_main.py",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_main.py",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "idna",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_urlparse.py",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_urls.py",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "sniffio",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_transports/asgi.py",
+              "line": 34,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/concurrency.py",
+              "line": 7,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "trio",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==0.27.0",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_transports/asgi.py",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_transports/asgi.py",
+              "line": 46,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "zstandard",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.18.0",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_decoders.py",
+              "line": 31,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_decoders.py",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "anyio",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/client/test_auth.py",
+              "line": 15,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "brotli",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_decoders.py",
+              "line": 19,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "brotlicffi",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_decoders.py",
+              "line": 24,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "conftest",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_exceptions.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cryptography",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==44.0.0",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "h2",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3,<5",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_client.py",
+              "line": 678,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_client.py",
+              "line": 1392,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pygments",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==2.*",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_main.py",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_main.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "rich",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=10,<14",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_main.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_main.py",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_main.py",
+              "line": 13,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "socksio",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.*",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "httpx/_transports/default.py",
+              "line": 189,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "httpx/_transports/default.py",
+              "line": 333,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "trustme",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.2.0",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "uvicorn",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==0.32.1",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 17,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 18,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "build",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.2.2.post1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "coverage",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==7.6.1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "mkautodoc",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==0.2.0",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "mkdocs",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.6.1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "mkdocs-material",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==9.5.47",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "mypy",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==1.13.0",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "ruff",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==0.8.1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "trio-typing",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==0.10.0",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "twine",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": "==6.0.1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "requirements.txt",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "test_directories": [
+        "tests"
+      ],
+      "build_instructions": [
+        {
+          "source": "readme",
+          "title": "Installation",
+          "text": "$ pip install httpx",
+          "evidence": {
+            "path": "README.md",
+            "line": 90,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "size": 11,
+          "members": [
+            "httpx/_auth.py",
+            "httpx/_config.py",
+            "httpx/_content.py",
+            "httpx/_decoders.py",
+            "httpx/_exceptions.py",
+            "httpx/_models.py",
+            "httpx/_multipart.py",
+            "httpx/_types.py",
+            "httpx/_urlparse.py",
+            "httpx/_urls.py",
+            "httpx/_utils.py"
+          ]
+        },
+        {
+          "size": 6,
+          "members": [
+            "httpx/__init__.py",
+            "httpx/_api.py",
+            "httpx/_client.py",
+            "httpx/_main.py",
+            "httpx/_transports/__init__.py",
+            "httpx/_transports/default.py"
+          ]
+        }
+      ],
+      "starting_points": [
+        {
+          "path": "httpx/_models.py",
+          "reason": "Imported by 13 indexed file(s)"
+        },
+        {
+          "path": "httpx/_types.py",
+          "reason": "Imported by 12 indexed file(s)"
+        },
+        {
+          "path": "httpx/_urls.py",
+          "reason": "Imported by 8 indexed file(s)"
+        },
+        {
+          "path": "httpx/_exceptions.py",
+          "reason": "Imported by 9 indexed file(s)"
+        },
+        {
+          "path": "httpx/__init__.py",
+          "reason": "Imported by 32 indexed file(s)"
+        }
+      ],
+      "changed_evidence_files": null
+    },
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

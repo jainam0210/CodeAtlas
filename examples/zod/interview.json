@@ -1,0 +1,387 @@
+{
+  "kind": "interview",
+  "schema_version": 1,
+  "repo_id": "zod-cdab0979",
+  "repo_name": "zod",
+  "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+  "generated_at": "2026-12-16T17:56:57.643409Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "zod-cdab0979",
+    "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+    "category": null,
+    "questions": [
+      {
+        "id": "iv:motivation",
+        "category": "motivation",
+        "question": "Why does this project exist, and who is it for?",
+        "probing": "Whether you understand the problem the code solves",
+        "established": true,
+        "deterministic_answer": "The README describes it as: ✨ https://zod.dev ✨",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "README.md",
+            "start_line": 5,
+            "end_line": 5,
+            "symbol": null,
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What alternatives did you consider?"
+        ],
+        "related_stage": "purpose",
+        "last_rating": null
+      },
+      {
+        "id": "iv:architecture",
+        "category": "architecture",
+        "question": "Walk me through the high-level architecture.",
+        "probing": "Whether you can explain how the parts fit together",
+        "established": true,
+        "deterministic_answer": "Static imports group the code into these main subsystems: `deno/lib` (tests, 83 files), `src` (other, 7 files), `src/__tests__` (tests, 62 files), `src/helpers` (shared, 6 files), `.` (other, 35 files), `static` (other, 16 files).",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which subsystem would you change first to add a feature?",
+          "Where are the boundaries between layers?"
+        ],
+        "related_stage": "major_components",
+        "last_rating": null
+      },
+      {
+        "id": "iv:technology_choices",
+        "category": "technology_choices",
+        "question": "Why were these languages and frameworks chosen?",
+        "probing": "Your reasoning about tools and their trade-offs",
+        "established": true,
+        "deterministic_answer": "Languages: typescript, markdown, html, javascript. Frameworks and libraries: Jest (testing), Vitest (testing).",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "package.json",
+            "start_line": 15,
+            "end_line": 15,
+            "symbol": null,
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G2",
+            "path": "package.json",
+            "start_line": 48,
+            "end_line": 48,
+            "symbol": null,
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What would you replace if you started again?"
+        ],
+        "related_stage": "stack",
+        "last_rating": null
+      },
+      {
+        "id": "iv:data_structures",
+        "category": "data_structures",
+        "question": "What are the core data structures and why?",
+        "probing": "Whether you know the central types and their invariants",
+        "established": true,
+        "deterministic_answer": "The most central types are `deno/lib/types.ZodTypeDef`, `deno/lib/types.ZodType`, `src/types.ZodTypeDef`, `src/types.ZodType`, `deno/lib/ZodError.ZodIssueBase`, `src/ZodError.ZodIssueBase`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "deno/lib/types.ts",
+            "start_line": 57,
+            "end_line": 60,
+            "symbol": "deno/lib/types.ZodTypeDef",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G2",
+            "path": "deno/lib/types.ts",
+            "start_line": 169,
+            "end_line": 577,
+            "symbol": "deno/lib/types.ZodType",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G3",
+            "path": "src/types.ts",
+            "start_line": 57,
+            "end_line": 60,
+            "symbol": "src/types.ZodTypeDef",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G4",
+            "path": "src/types.ts",
+            "start_line": 169,
+            "end_line": 577,
+            "symbol": "src/types.ZodType",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are these types validated?"
+        ],
+        "related_stage": "core_domain",
+        "last_rating": null
+      },
+      {
+        "id": "iv:algorithms",
+        "category": "algorithms",
+        "question": "Explain the most important algorithm in the code.",
+        "probing": "Depth of understanding of the core logic and its cost",
+        "established": true,
+        "deterministic_answer": "The largest central functions are `deno/lib/types.ZodString._parse`, `src/types.ZodString._parse`, `deno/lib/locales/en.errorMap`, `src/locales/en.errorMap`; read them to explain the algorithms involved.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "deno/lib/types.ts",
+            "start_line": 774,
+            "end_line": 1081,
+            "symbol": "deno/lib/types.ZodString._parse",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G2",
+            "path": "src/types.ts",
+            "start_line": 774,
+            "end_line": 1081,
+            "symbol": "src/types.ZodString._parse",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G3",
+            "path": "deno/lib/locales/en.ts",
+            "start_line": 4,
+            "end_line": 148,
+            "symbol": "deno/lib/locales/en.errorMap",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G4",
+            "path": "src/locales/en.ts",
+            "start_line": 4,
+            "end_line": 148,
+            "symbol": "src/locales/en.errorMap",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What is its time complexity?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:database_design",
+        "category": "database_design",
+        "question": "How is data stored and accessed?",
+        "probing": "Understanding of persistence, schemas and queries",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are schema changes handled?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:api_design",
+        "category": "api_design",
+        "question": "How is the API designed?",
+        "probing": "Understanding of the external interface and its conventions",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are errors returned to clients?",
+          "How is the API versioned?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:concurrency",
+        "category": "concurrency",
+        "question": "How does the code handle concurrency?",
+        "probing": "Awareness of shared state, locking and async behaviour",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Where could a race condition occur?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:security",
+        "category": "security",
+        "question": "How does the code handle security?",
+        "probing": "Awareness of authentication, secrets and input validation",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are credentials stored?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:error_handling",
+        "category": "error_handling",
+        "question": "How are errors represented and handled?",
+        "probing": "Whether failures are handled deliberately",
+        "established": true,
+        "deterministic_answer": "Custom error types: `deno/lib/ZodError.ZodError`, `src/ZodError.ZodError`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "deno/lib/ZodError.ts",
+            "start_line": 200,
+            "end_line": 323,
+            "symbol": "deno/lib/ZodError.ZodError",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G2",
+            "path": "src/ZodError.ts",
+            "start_line": 200,
+            "end_line": 323,
+            "symbol": "src/ZodError.ZodError",
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which errors reach the user?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:testing",
+        "category": "testing",
+        "question": "How is the code tested?",
+        "probing": "Testing strategy and coverage of critical paths",
+        "established": true,
+        "deterministic_answer": "Tests live in `deno/lib/__tests__`, `src/__tests__`. Test frameworks: Jest, Vitest.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "package.json",
+            "start_line": 15,
+            "end_line": 15,
+            "symbol": null,
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          },
+          {
+            "id": "G2",
+            "path": "package.json",
+            "start_line": 48,
+            "end_line": 48,
+            "symbol": null,
+            "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which part is hardest to test, and why?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:performance",
+        "category": "performance",
+        "question": "Where are the performance-sensitive parts?",
+        "probing": "Ability to reason about hot paths and caching",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you measure it?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:scalability",
+        "category": "scalability",
+        "question": "How would this scale with more load or data?",
+        "probing": "Thinking about bottlenecks and horizontal scaling",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What breaks first at ten times the load?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:tradeoffs",
+        "category": "tradeoffs",
+        "question": "What trade-offs does the design make?",
+        "probing": "Ability to weigh alternatives honestly",
+        "established": true,
+        "deterministic_answer": "2 import cycle(s) were found, e.g. `deno/lib/ZodError.ts`, `deno/lib/errors.ts`, `deno/lib/external.ts`, `deno/lib/helpers/parseUtil.ts` and 4 more.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What would you do differently?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:limitations",
+        "category": "limitations",
+        "question": "What are the known limitations?",
+        "probing": "Honesty about weaknesses",
+        "established": true,
+        "deterministic_answer": "Static analysis limits: 4141 call(s) could not be resolved statically. These are analysis limits, not necessarily product limitations.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which limitation matters most to users?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:future_improvements",
+        "category": "future_improvements",
+        "question": "What would you improve next?",
+        "probing": "Prioritisation and ownership",
+        "established": true,
+        "deterministic_answer": "Candidates suggested by the structure: break the import cycles.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you sequence the work?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      }
+    ],
+    "weak_areas": [],
+    "ai_status": "not_requested",
+    "ai_error": null
+  }
+}

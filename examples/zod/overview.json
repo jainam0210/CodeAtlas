@@ -1,0 +1,1893 @@
+{
+  "kind": "overview",
+  "schema_version": 1,
+  "repo_id": "zod-cdab0979",
+  "repo_name": "zod",
+  "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+  "generated_at": "2026-12-16T17:56:49.554566Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "zod-cdab0979",
+    "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+    "extracted": {
+      "description": "✨ https://zod.dev ✨",
+      "description_evidence": {
+        "path": "README.md",
+        "line": 5,
+        "end_line": 5,
+        "excerpt": null
+      },
+      "languages": [
+        {
+          "language": "typescript",
+          "tier": "deep",
+          "files": 169,
+          "loc": 28037,
+          "bytes": 974608,
+          "share": 0.7186
+        },
+        {
+          "language": "markdown",
+          "tier": "basic",
+          "files": 10,
+          "loc": 9288,
+          "bytes": 424458,
+          "share": 0.2381
+        },
+        {
+          "language": "html",
+          "tier": "basic",
+          "files": 2,
+          "loc": 583,
+          "bytes": 18466,
+          "share": 0.0149
+        },
+        {
+          "language": "javascript",
+          "tier": "deep",
+          "files": 5,
+          "loc": 510,
+          "bytes": 18781,
+          "share": 0.0131
+        },
+        {
+          "language": "json",
+          "tier": "basic",
+          "files": 16,
+          "loc": 306,
+          "bytes": 9481,
+          "share": 0.0078
+        },
+        {
+          "language": "yaml",
+          "tier": "basic",
+          "files": 6,
+          "loc": 231,
+          "bytes": 6732,
+          "share": 0.0059
+        },
+        {
+          "language": "text",
+          "tier": "basic",
+          "files": 2,
+          "loc": 19,
+          "bytes": 1098,
+          "share": 0.0005
+        },
+        {
+          "language": "gitignore",
+          "tier": "basic",
+          "files": 2,
+          "loc": 15,
+          "bytes": 178,
+          "share": 0.0004
+        },
+        {
+          "language": "ini",
+          "tier": "basic",
+          "files": 1,
+          "loc": 10,
+          "bytes": 252,
+          "share": 0.0003
+        },
+        {
+          "language": "xml",
+          "tier": "basic",
+          "files": 1,
+          "loc": 9,
+          "bytes": 246,
+          "share": 0.0002
+        },
+        {
+          "language": "shell",
+          "tier": "basic",
+          "files": 2,
+          "loc": 8,
+          "bytes": 139,
+          "share": 0.0002
+        }
+      ],
+      "frameworks": [
+        {
+          "name": "Jest",
+          "category": "testing",
+          "version_spec": "^29.3.1",
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": 15,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Vitest",
+          "category": "testing",
+          "version_spec": "^0.32.2",
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": 48,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "structure": [
+        {
+          "path": ".devcontainer",
+          "kind": "dir",
+          "files": 1,
+          "children": [
+            {
+              "path": ".devcontainer/devcontainer.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".github",
+          "kind": "dir",
+          "files": 3,
+          "children": [
+            {
+              "path": ".github/workflows",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".husky",
+          "kind": "dir",
+          "files": 3,
+          "children": [
+            {
+              "path": ".husky/.gitignore",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".husky/pre-commit",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".husky/pre-push",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".vscode",
+          "kind": "dir",
+          "files": 2,
+          "children": [
+            {
+              "path": ".vscode/launch.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".vscode/settings.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "blog",
+          "kind": "dir",
+          "files": 2,
+          "children": [
+            {
+              "path": "blog/clerk-fellowship.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "blog/index.html",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "configs",
+          "kind": "dir",
+          "files": 12,
+          "children": [
+            {
+              "path": "configs/babel-jest.config.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/babel.config.js",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/jest.config.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/rollup.config.js",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/swc-jest.config.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/ts-jest.config.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/tsconfig.base.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/tsconfig.cjs.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/tsconfig.esm.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/tsconfig.test.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/tsconfig.types.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "configs/vitest.config.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "deno",
+          "kind": "dir",
+          "files": 83,
+          "children": [
+            {
+              "path": "deno/lib",
+              "kind": "dir",
+              "files": 83,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "src",
+          "kind": "dir",
+          "files": 84,
+          "children": [
+            {
+              "path": "src/__tests__",
+              "kind": "dir",
+              "files": 62,
+              "children": []
+            },
+            {
+              "path": "src/benchmarks",
+              "kind": "dir",
+              "files": 9,
+              "children": []
+            },
+            {
+              "path": "src/helpers",
+              "kind": "dir",
+              "files": 6,
+              "children": []
+            },
+            {
+              "path": "src/locales",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/ZodError.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/errors.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/external.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/index.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/standard-schema.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "src/types.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "static",
+          "kind": "dir",
+          "files": 16,
+          "children": [
+            {
+              "path": "static/android-chrome-192x192.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/android-chrome-512x512.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/apple-touch-icon.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/browserconfig.xml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/favicon-16x16.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/favicon-32x32.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/favicon.ico",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/moon.svg",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/mstile-144x144.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/mstile-150x150.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/mstile-310x150.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/mstile-310x310.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/mstile-70x70.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/safari-pinned-tab.svg",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/site.webmanifest",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "static/sun.svg",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".dependency-cruiser.js",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".editorconfig",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".eslintignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".eslintrc.js",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".gitignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".nojekyll",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".prettierrc.yaml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CHANGELOG.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CODE_OF_CONDUCT.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "ERROR_HANDLING.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "FUNDING.json",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "FUNDING.yml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "LICENSE",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "MIGRATION.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README_KO.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README_ZH.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "_redirects",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "deno-build.mjs",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "index.d.ts",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "index.html",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "jest.config.json",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "logo.svg",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "package.json",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "playground.ts",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "robots.txt",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "tea.yaml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "tsconfig.json",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "yarn.lock",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        }
+      ],
+      "major_modules": [
+        {
+          "id": "subsystem:deno/lib",
+          "name": "deno/lib",
+          "files": 83,
+          "pagerank": 0.435897,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:src",
+          "name": "src",
+          "files": 7,
+          "pagerank": 0.227549,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:src/__tests__",
+          "name": "src/__tests__",
+          "files": 62,
+          "pagerank": 0.108915,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:src/helpers",
+          "name": "src/helpers",
+          "files": 6,
+          "pagerank": 0.094396,
+          "layer": "shared"
+        },
+        {
+          "id": "subsystem:.",
+          "name": ".",
+          "files": 35,
+          "pagerank": 0.059144,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:static",
+          "name": "static",
+          "files": 16,
+          "pagerank": 0.027037,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:configs",
+          "name": "configs",
+          "files": 12,
+          "pagerank": 0.020278,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:src/benchmarks",
+          "name": "src/benchmarks",
+          "files": 9,
+          "pagerank": 0.016645,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:.github/workflows",
+          "name": ".github/workflows",
+          "files": 3,
+          "pagerank": 0.005069,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:.husky",
+          "name": ".husky",
+          "files": 3,
+          "pagerank": 0.005069,
+          "layer": "other"
+        }
+      ],
+      "important_files": [
+        {
+          "path": "src/index.ts",
+          "reasons": [
+            "high PageRank (#1)",
+            "imported by 66 files"
+          ],
+          "pagerank": 0.083183
+        },
+        {
+          "path": "deno/lib/index.ts",
+          "reasons": [
+            "high PageRank (#2)",
+            "imported by 64 files"
+          ],
+          "pagerank": 0.080041
+        },
+        {
+          "path": "src/external.ts",
+          "reasons": [
+            "high PageRank (#3)",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.072396
+        },
+        {
+          "path": "deno/lib/external.ts",
+          "reasons": [
+            "high PageRank (#4)",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.069725
+        },
+        {
+          "path": "src/helpers/util.ts",
+          "reasons": [
+            "high PageRank (#5)",
+            "imported by 35 files"
+          ],
+          "pagerank": 0.050025
+        },
+        {
+          "path": "deno/lib/helpers/util.ts",
+          "reasons": [
+            "high PageRank (#6)",
+            "imported by 35 files"
+          ],
+          "pagerank": 0.049156
+        },
+        {
+          "path": "src/ZodError.ts",
+          "reasons": [
+            "high PageRank (#7)",
+            "imported by 8 files"
+          ],
+          "pagerank": 0.029408
+        },
+        {
+          "path": "deno/lib/ZodError.ts",
+          "reasons": [
+            "high PageRank (#8)",
+            "imported by 8 files"
+          ],
+          "pagerank": 0.028565
+        },
+        {
+          "path": "src/helpers/typeAliases.ts",
+          "reasons": [
+            "high PageRank (#9)",
+            "imported by 3 files"
+          ],
+          "pagerank": 0.021406
+        },
+        {
+          "path": "deno/lib/helpers/typeAliases.ts",
+          "reasons": [
+            "high PageRank (#10)",
+            "imported by 3 files"
+          ],
+          "pagerank": 0.020753
+        }
+      ],
+      "entry_points": [
+        {
+          "kind": "package_main",
+          "label": "./lib/index.js",
+          "command": "./lib/index.js",
+          "evidence": {
+            "path": "package.json",
+            "line": 9,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": null
+        }
+      ],
+      "endpoints": [],
+      "config_files": [
+        ".devcontainer/devcontainer.json",
+        ".editorconfig",
+        ".github/workflows/release-canary.yml",
+        ".github/workflows/release.yml",
+        ".github/workflows/test.yml",
+        "configs/babel.config.js",
+        "configs/tsconfig.base.json",
+        "configs/tsconfig.cjs.json",
+        "configs/tsconfig.esm.json",
+        "configs/tsconfig.test.json",
+        "configs/tsconfig.types.json",
+        "configs/vitest.config.ts",
+        "package.json",
+        "tsconfig.json",
+        "yarn.lock"
+      ],
+      "external_dependencies": [
+        {
+          "name": "@jest/globals",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^29.4.3",
+          "importers": 59,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/__tests__/all-errors.test.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/__tests__/anyunknown.test.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "https:",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": null,
+          "importers": 57,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "deno/lib/__tests__/all-errors.test.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "deno/lib/__tests__/anyunknown.test.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "deno/lib/__tests__/array.test.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "benchmark",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.1.4",
+          "importers": 18,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "deno/lib/benchmarks/datetime.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "deno/lib/benchmarks/discriminatedUnion.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "deno/lib/benchmarks/index.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@standard-schema/spec",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.0.0-beta.4",
+          "importers": 2,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "deno/lib/__tests__/standard-schema.test.ts",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/__tests__/standard-schema.test.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "buffer",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "deno/lib/__tests__/string.test.ts",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/__tests__/string.test.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@rollup/plugin-typescript",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^8.2.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "configs/rollup.config.js",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "fs",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "deno-build.mjs",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "path",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "deno-build.mjs",
+              "line": 15,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "vitest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^0.32.2",
+          "importers": 1,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "configs/vitest.config.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@babel/core",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.22.5",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@babel/preset-env",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.22.5",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@babel/preset-typescript",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.22.5",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@swc/core",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.3.66",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@swc/jest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^0.2.26",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/benchmark",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.1.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/jest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^29.2.2",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/node",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "14",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.15.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@typescript-eslint/parser",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.15.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "babel-jest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^29.5.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "dependency-cruiser",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^9.19.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^8.11.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint-config-prettier",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^8.5.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint-plugin-ban",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.6.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint-plugin-import",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.25.4",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint-plugin-simple-import-sort",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.0.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "eslint-plugin-unused-imports",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.0.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "husky",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.0.4",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "jest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^29.3.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "lint-staged",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^12.3.7",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "netlify-cli",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^17.26.2",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "nodemon",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.0.15",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "prettier",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.6.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pretty-quick",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^3.1.3",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "rollup",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.70.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "ts-jest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^29.1.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "ts-morph",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^14.0.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "ts-node",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^10.9.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tslib",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.3.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tsx",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^3.8.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "typescript",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.0.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "test_directories": [
+        "deno/lib/__tests__",
+        "src/__tests__"
+      ],
+      "build_instructions": [
+        {
+          "source": "readme",
+          "title": "Basic usage",
+          "text": "import { z } from \"zod\";\n\n// creating a schema for strings\nconst mySchema = z.string();\n\n// parsing\nmySchema.parse(\"tuna\"); // => \"tuna\"\nmySchema.parse(12); // => throws ZodError\n\n// \"safe\" parsing (doesn't throw error if validation fails)\nmySchema.safeParse(\"tuna\"); // => { success: true; data: \"tuna\" }\nmySchema.safeParse(12); // => { success: false; error: ZodError }",
+          "evidence": {
+            "path": "README.md",
+            "line": 664,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run prettier:check",
+          "text": "prettier --check src/**/*.ts deno/lib/**/*.ts *.md --no-error-on-unmatched-pattern",
+          "evidence": {
+            "path": "package.json",
+            "line": 87,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run prettier:fix",
+          "text": "prettier --write src/**/*.ts deno/lib/**/*.ts *.md --ignore-unknown --no-error-on-unmatched-pattern",
+          "evidence": {
+            "path": "package.json",
+            "line": 88,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run lint:check",
+          "text": "eslint --cache --ext .ts ./src",
+          "evidence": {
+            "path": "package.json",
+            "line": 89,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run lint:fix",
+          "text": "eslint --cache --fix --ext .ts ./src",
+          "evidence": {
+            "path": "package.json",
+            "line": 90,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run check",
+          "text": "yarn lint:check && yarn prettier:check",
+          "evidence": {
+            "path": "package.json",
+            "line": 91,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run fix",
+          "text": "yarn lint:fix && yarn prettier:fix",
+          "evidence": {
+            "path": "package.json",
+            "line": 92,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run clean",
+          "text": "rm -rf lib/* deno/lib/*",
+          "evidence": {
+            "path": "package.json",
+            "line": 93,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build",
+          "text": "yarn run clean && npm run build:cjs && npm run build:esm && npm run build:deno",
+          "evidence": {
+            "path": "package.json",
+            "line": 94,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build:deno",
+          "text": "node ./deno-build.mjs && cp ./README.md ./deno/lib",
+          "evidence": {
+            "path": "package.json",
+            "line": 95,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build:esm",
+          "text": "rollup --config ./configs/rollup.config.js",
+          "evidence": {
+            "path": "package.json",
+            "line": 96,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build:cjs",
+          "text": "tsc -p ./configs/tsconfig.cjs.json",
+          "evidence": {
+            "path": "package.json",
+            "line": 97,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build:types",
+          "text": "tsc -p ./configs/tsconfig.types.json",
+          "evidence": {
+            "path": "package.json",
+            "line": 98,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build:test",
+          "text": "tsc -p ./configs/tsconfig.test.json",
+          "evidence": {
+            "path": "package.json",
+            "line": 99,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test:watch",
+          "text": "yarn test:ts-jest --watch",
+          "evidence": {
+            "path": "package.json",
+            "line": 100,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test",
+          "text": "yarn test:ts-jest",
+          "evidence": {
+            "path": "package.json",
+            "line": 101,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "size": 8,
+          "members": [
+            "deno/lib/ZodError.ts",
+            "deno/lib/errors.ts",
+            "deno/lib/external.ts",
+            "deno/lib/helpers/parseUtil.ts",
+            "deno/lib/helpers/partialUtil.ts",
+            "deno/lib/index.ts",
+            "deno/lib/locales/en.ts",
+            "deno/lib/types.ts"
+          ]
+        },
+        {
+          "size": 8,
+          "members": [
+            "src/ZodError.ts",
+            "src/errors.ts",
+            "src/external.ts",
+            "src/helpers/parseUtil.ts",
+            "src/helpers/partialUtil.ts",
+            "src/index.ts",
+            "src/locales/en.ts",
+            "src/types.ts"
+          ]
+        }
+      ],
+      "starting_points": [
+        {
+          "path": "src/index.ts",
+          "reason": "Imported by 66 indexed file(s)"
+        },
+        {
+          "path": "deno/lib/index.ts",
+          "reason": "Imported by 64 indexed file(s)"
+        },
+        {
+          "path": "src/external.ts",
+          "reason": "Imported by 1 indexed file(s)"
+        },
+        {
+          "path": "deno/lib/external.ts",
+          "reason": "Imported by 1 indexed file(s)"
+        },
+        {
+          "path": "src/helpers/util.ts",
+          "reason": "Imported by 35 indexed file(s)"
+        }
+      ],
+      "changed_evidence_files": null
+    },
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

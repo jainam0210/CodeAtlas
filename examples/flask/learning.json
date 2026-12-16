@@ -1,0 +1,2251 @@
+{
+  "kind": "learning",
+  "schema_version": 1,
+  "repo_id": "flask-74b64fbf",
+  "repo_name": "flask",
+  "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+  "generated_at": "2026-12-16T17:56:23.106584Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "flask-74b64fbf",
+    "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "level": "beginner",
+    "stages": [
+      {
+        "id": "stage:purpose",
+        "key": "purpose",
+        "order": 1,
+        "title": "Purpose",
+        "objectives": [
+          "Explain in one or two sentences what this repository is for.",
+          "Name the places where a user or another program starts using it."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "README.md",
+            "reason": "README: the project's own description",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "src/flask/cli.py",
+            "reason": "entry point",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 3,
+            "path": "examples/tutorial/flaskr/__init__.py",
+            "reason": "entry point",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 4,
+            "path": "examples/javascript/js_example/views.py",
+            "reason": "entry point",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 5,
+            "path": "src/flask/__init__.py",
+            "reason": "one of the most central files",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 6,
+            "path": "src/flask/globals.py",
+            "reason": "one of the most central files",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 7,
+            "path": "src/flask/wrappers.py",
+            "reason": "one of the most central files",
+            "subsystem": "src/flask"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 164,
+            "name": "AppGroup",
+            "qualified_name": "flask.cli.AppGroup",
+            "kind": "class",
+            "path": "src/flask/cli.py",
+            "start_line": 405,
+            "end_line": 437
+          },
+          {
+            "id": 677,
+            "name": "Response",
+            "qualified_name": "flask.wrappers.Response",
+            "kind": "class",
+            "path": "src/flask/wrappers.py",
+            "start_line": 222,
+            "end_line": 257
+          },
+          {
+            "id": 158,
+            "name": "__init__",
+            "qualified_name": "flask.cli.ScriptInfo.__init__",
+            "kind": "method",
+            "path": "src/flask/cli.py",
+            "start_line": 305,
+            "end_line": 331
+          },
+          {
+            "id": 182,
+            "name": "load_dotenv",
+            "qualified_name": "flask.cli.load_dotenv",
+            "kind": "function",
+            "path": "src/flask/cli.py",
+            "start_line": 706,
+            "end_line": 771
+          },
+          {
+            "id": 175,
+            "name": "__init__",
+            "qualified_name": "flask.cli.FlaskGroup.__init__",
+            "kind": "method",
+            "path": "src/flask/cli.py",
+            "start_line": 563,
+            "end_line": 598
+          },
+          {
+            "id": 179,
+            "name": "make_context",
+            "qualified_name": "flask.cli.FlaskGroup.make_context",
+            "kind": "method",
+            "path": "src/flask/cli.py",
+            "start_line": 665,
+            "end_line": 684
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:calls:158",
+            "origin": "graph",
+            "question": "What does `flask.cli.ScriptInfo.__init__` call?",
+            "options": [
+              {
+                "id": "symbol:653",
+                "text": "flask.views.View.as_view.view"
+              },
+              {
+                "id": "symbol:176",
+                "text": "flask.cli.FlaskGroup._load_plugin_commands"
+              },
+              {
+                "id": "symbol:615",
+                "text": "flask.testing.FlaskClient.__init__"
+              },
+              {
+                "id": "symbol:268",
+                "text": "flask.helpers.get_load_dotenv"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/cli.py",
+                "start_line": 322,
+                "end_line": 322,
+                "symbol": "flask.cli.ScriptInfo.__init__",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:179",
+            "origin": "graph",
+            "question": "What does `flask.cli.FlaskGroup.make_context` call?",
+            "options": [
+              {
+                "id": "symbol:491",
+                "text": "flask.sansio.scaffold.setupmethod.wrapper_func"
+              },
+              {
+                "id": "symbol:170",
+                "text": "flask.cli._set_debug"
+              },
+              {
+                "id": "symbol:248",
+                "text": "flask.debughelpers.DebugFilesKeyError.__init__"
+              },
+              {
+                "id": "symbol:158",
+                "text": "flask.cli.ScriptInfo.__init__"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/cli.py",
+                "start_line": 678,
+                "end_line": 678,
+                "symbol": "flask.cli.FlaskGroup.make_context",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:stack",
+        "key": "stack",
+        "order": 2,
+        "title": "Technology stack",
+        "objectives": [
+          "List the languages and main frameworks, and where each one is declared.",
+          "Know which manifest or configuration file to open for each tool."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "examples/celery/src/task_app/__init__.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 2,
+            "path": "pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "examples/tutorial/pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 4,
+            "path": "examples/javascript/pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 5,
+            "path": "examples/celery/src/task_app/tasks.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 6,
+            "path": "examples/celery/pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 7,
+            "path": "examples/celery/requirements.txt",
+            "reason": "manifest or configuration file",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 8,
+            "path": "docs/Makefile",
+            "reason": "manifest or configuration file",
+            "subsystem": "docs"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 29,
+            "name": "celery_init_app",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 29,
+            "end_line": 39
+          },
+          {
+            "id": 30,
+            "name": "FlaskTask",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app.FlaskTask",
+            "kind": "class",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 30,
+            "end_line": 33
+          },
+          {
+            "id": 31,
+            "name": "__call__",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app.FlaskTask.__call__",
+            "kind": "method",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 31,
+            "end_line": 33
+          },
+          {
+            "id": 27,
+            "name": "create_app",
+            "qualified_name": "examples.celery.src.task_app.create_app",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 7,
+            "end_line": 26
+          },
+          {
+            "id": 28,
+            "name": "index",
+            "qualified_name": "examples.celery.src.task_app.create_app.index",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 19,
+            "end_line": 21
+          },
+          {
+            "id": 32,
+            "name": "add",
+            "qualified_name": "examples.celery.src.task_app.tasks.add",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/tasks.py",
+            "start_line": 7,
+            "end_line": 9
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Background job queues",
+            "description": "Work is put on a queue and processed later by separate worker processes.",
+            "triggered_by": [
+              "queue"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:108",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `examples/celery/src/task_app/__init__.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:108",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:31",
+            "origin": "graph",
+            "question": "What does `examples.celery.src.task_app.celery_init_app.FlaskTask.__call__` call?",
+            "options": [
+              {
+                "id": "symbol:405",
+                "text": "flask.sansio.app.App.make_config"
+              },
+              {
+                "id": "symbol:331",
+                "text": "flask.json.tag.TagTuple.check"
+              },
+              {
+                "id": "symbol:130",
+                "text": "flask.app.Flask.async_to_sync"
+              },
+              {
+                "id": "symbol:137",
+                "text": "flask.app.Flask.app_context"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "start_line": 32,
+                "end_line": 32,
+                "symbol": "examples.celery.src.task_app.celery_init_app.FlaskTask.__call__",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:27",
+            "origin": "graph",
+            "question": "Which of these does `examples.celery.src.task_app.create_app` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:603",
+                "text": "flask.templating.render_template_string"
+              },
+              {
+                "id": "symbol:307",
+                "text": "flask.json.provider.DefaultJSONProvider.loads"
+              },
+              {
+                "id": "symbol:512",
+                "text": "flask.sansio.scaffold.Scaffold.route"
+              },
+              {
+                "id": "symbol:108",
+                "text": "flask.app.Flask.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "start_line": 19,
+                "end_line": 19,
+                "symbol": "examples.celery.src.task_app.create_app",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "start_line": 8,
+                "end_line": 8,
+                "symbol": "examples.celery.src.task_app.create_app",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:entry_points",
+        "key": "entry_points",
+        "order": 3,
+        "title": "Entry points",
+        "objectives": [
+          "Find every entry point: scripts, main functions, servers and endpoints.",
+          "Explain what happens first when each entry point starts."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/flask/cli.py",
+            "reason": "declared entry point",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 2,
+            "path": "examples/tutorial/flaskr/__init__.py",
+            "reason": "defines endpoints",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 3,
+            "path": "examples/javascript/js_example/views.py",
+            "reason": "defines endpoints",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 4,
+            "path": "examples/celery/src/task_app/__init__.py",
+            "reason": "defines endpoints",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 5,
+            "path": "tests/test_apps/helloworld/hello.py",
+            "reason": "defines endpoints",
+            "subsystem": "tests/test_apps"
+          },
+          {
+            "order": 6,
+            "path": "examples/tutorial/flaskr/auth.py",
+            "reason": "defines endpoints",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 7,
+            "path": "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+            "reason": "defines endpoints",
+            "subsystem": "tests/test_apps"
+          },
+          {
+            "order": 8,
+            "path": "tests/test_apps/blueprintapp/apps/frontend/__init__.py",
+            "reason": "defines endpoints",
+            "subsystem": "tests/test_apps"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 28,
+            "name": "index",
+            "qualified_name": "examples.celery.src.task_app.create_app.index",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 19,
+            "end_line": 21
+          },
+          {
+            "id": 36,
+            "name": "result",
+            "qualified_name": "examples.celery.src.task_app.views.result",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 10,
+            "end_line": 18
+          },
+          {
+            "id": 37,
+            "name": "add",
+            "qualified_name": "examples.celery.src.task_app.views.add",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 21,
+            "end_line": 26
+          },
+          {
+            "id": 38,
+            "name": "block",
+            "qualified_name": "examples.celery.src.task_app.views.block",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 29,
+            "end_line": 32
+          },
+          {
+            "id": 39,
+            "name": "process",
+            "qualified_name": "examples.celery.src.task_app.views.process",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 35,
+            "end_line": 38
+          },
+          {
+            "id": 41,
+            "name": "index",
+            "qualified_name": "examples.javascript.js_example.views.index",
+            "kind": "function",
+            "path": "examples/javascript/js_example/views.py",
+            "start_line": 8,
+            "end_line": 11
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:endpoint:1",
+            "kind": "locate",
+            "prompt": "Which function handles `GET /`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Search for the route path `/`."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:endpoint:28",
+            "origin": "graph",
+            "question": "Which endpoint is handled by `examples.celery.src.task_app.create_app.index`?",
+            "options": [
+              {
+                "id": "endpoint:66",
+                "text": "GET /setdefault"
+              },
+              {
+                "id": "endpoint:303",
+                "text": "GET /generator"
+              },
+              {
+                "id": "endpoint:82",
+                "text": "GET /"
+              },
+              {
+                "id": "endpoint:1",
+                "text": "GET /"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "start_line": 19,
+                "end_line": 19,
+                "symbol": "examples.celery.src.task_app.create_app.index",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:endpoint:36",
+            "origin": "graph",
+            "question": "Which endpoint is handled by `examples.celery.src.task_app.views.result`?",
+            "options": [
+              {
+                "id": "endpoint:100",
+                "text": "GET /"
+              },
+              {
+                "id": "endpoint:60",
+                "text": "GET /"
+              },
+              {
+                "id": "endpoint:218",
+                "text": "GET /test"
+              },
+              {
+                "id": "endpoint:2",
+                "text": "GET /result/<id>"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/celery/src/task_app/views.py",
+                "start_line": 10,
+                "end_line": 10,
+                "symbol": "examples.celery.src.task_app.views.result",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:major_components",
+        "key": "major_components",
+        "order": 4,
+        "title": "Major components",
+        "objectives": [
+          "Name the main subsystems and what each is responsible for.",
+          "Describe which subsystems depend on which."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "examples/tutorial/flaskr/db.py",
+            "reason": "most central file of subsystem examples/tutorial",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 2,
+            "path": "examples/javascript/js_example/__init__.py",
+            "reason": "most central file of subsystem examples/javascript",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 3,
+            "path": "src/flask/__init__.py",
+            "reason": "most central file of subsystem src/flask",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 4,
+            "path": "docs/conf.py",
+            "reason": "most central file of subsystem docs",
+            "subsystem": "docs"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 63,
+            "name": "get_db",
+            "qualified_name": "examples.tutorial.flaskr.db.get_db",
+            "kind": "function",
+            "path": "examples/tutorial/flaskr/db.py",
+            "start_line": 9,
+            "end_line": 20
+          },
+          {
+            "id": 65,
+            "name": "init_db",
+            "qualified_name": "examples.tutorial.flaskr.db.init_db",
+            "kind": "function",
+            "path": "examples/tutorial/flaskr/db.py",
+            "start_line": 33,
+            "end_line": 38
+          },
+          {
+            "id": 67,
+            "name": "init_app",
+            "qualified_name": "examples.tutorial.flaskr.db.init_app",
+            "kind": "function",
+            "path": "examples/tutorial/flaskr/db.py",
+            "start_line": 51,
+            "end_line": 56
+          },
+          {
+            "id": 23,
+            "name": "github_link",
+            "qualified_name": "docs.conf.github_link",
+            "kind": "function",
+            "path": "docs/conf.py",
+            "start_line": 72,
+            "end_line": 97
+          },
+          {
+            "id": 24,
+            "name": "setup",
+            "qualified_name": "docs.conf.setup",
+            "kind": "function",
+            "path": "docs/conf.py",
+            "start_line": 100,
+            "end_line": 101
+          },
+          {
+            "id": 64,
+            "name": "close_db",
+            "qualified_name": "examples.tutorial.flaskr.db.close_db",
+            "kind": "function",
+            "path": "examples/tutorial/flaskr/db.py",
+            "start_line": 23,
+            "end_line": 30
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:impact:130",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `examples/tutorial/flaskr/db.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:130",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:65",
+            "origin": "graph",
+            "question": "What does `examples.tutorial.flaskr.db.init_db` call?",
+            "options": [
+              {
+                "id": "symbol:656",
+                "text": "flask.views.MethodView.__init_subclass__"
+              },
+              {
+                "id": "symbol:457",
+                "text": "flask.sansio.blueprints.Blueprint._merge_blueprint_funcs.extend"
+              },
+              {
+                "id": "symbol:523",
+                "text": "flask.sansio.scaffold.Scaffold.errorhandler"
+              },
+              {
+                "id": "symbol:63",
+                "text": "examples.tutorial.flaskr.db.get_db"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/tutorial/flaskr/db.py",
+                "start_line": 35,
+                "end_line": 35,
+                "symbol": "examples.tutorial.flaskr.db.init_db",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:67",
+            "origin": "graph",
+            "question": "What does `examples.tutorial.flaskr.db.init_app` call?",
+            "options": [
+              {
+                "id": "symbol:233",
+                "text": "flask.ctx.AppContext.push"
+              },
+              {
+                "id": "symbol:208",
+                "text": "flask.config.Config.from_pyfile"
+              },
+              {
+                "id": "symbol:202",
+                "text": "flask.config.ConfigAttribute.__get__"
+              },
+              {
+                "id": "symbol:424",
+                "text": "flask.sansio.app.App.teardown_appcontext"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/tutorial/flaskr/db.py",
+                "start_line": 55,
+                "end_line": 55,
+                "symbol": "examples.tutorial.flaskr.db.init_app",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:core_domain",
+        "key": "core_domain",
+        "order": 5,
+        "title": "Core domain logic",
+        "objectives": [
+          "Identify the central types and functions of the problem domain.",
+          "Explain the main rules the domain code enforces."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/flask/__init__.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 2,
+            "path": "src/flask/globals.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 3,
+            "path": "src/flask/wrappers.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 4,
+            "path": "src/flask/app.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 5,
+            "path": "src/flask/helpers.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 6,
+            "path": "src/flask/sansio/app.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 7,
+            "path": "src/flask/json/__init__.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 8,
+            "path": "src/flask/signals.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/flask"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 108,
+            "name": "__init__",
+            "qualified_name": "flask.app.Flask.__init__",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 226,
+            "end_line": 279
+          },
+          {
+            "id": 116,
+            "name": "update_template_context",
+            "qualified_name": "flask.app.Flask.update_template_context",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 506,
+            "end_line": 532
+          },
+          {
+            "id": 129,
+            "name": "ensure_sync",
+            "qualified_name": "flask.app.Flask.ensure_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 966,
+            "end_line": 978
+          },
+          {
+            "id": 130,
+            "name": "async_to_sync",
+            "qualified_name": "flask.app.Flask.async_to_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 980,
+            "end_line": 1001
+          },
+          {
+            "id": 114,
+            "name": "create_url_adapter",
+            "qualified_name": "flask.app.Flask.create_url_adapter",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 425,
+            "end_line": 476
+          },
+          {
+            "id": 275,
+            "name": "url_for",
+            "qualified_name": "flask.helpers.url_for",
+            "kind": "function",
+            "path": "src/flask/helpers.py",
+            "start_line": 195,
+            "end_line": 246
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:108",
+            "kind": "locate",
+            "prompt": "Which file defines `flask.app.Flask.__init__`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          },
+          {
+            "id": "ex:impact:155",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `src/flask/globals.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:155",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:108",
+            "origin": "graph",
+            "question": "Which of these does `flask.app.Flask.__init__` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:177",
+                "text": "flask.cli.FlaskGroup.get_command"
+              },
+              {
+                "id": "symbol:406",
+                "text": "flask.sansio.app.App.make_aborter"
+              },
+              {
+                "id": "symbol:414",
+                "text": "flask.sansio.app.App.add_url_rule"
+              },
+              {
+                "id": "symbol:164",
+                "text": "flask.cli.AppGroup"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 256,
+                "end_line": 256,
+                "symbol": "flask.app.Flask.__init__",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "src/flask/app.py",
+                "start_line": 274,
+                "end_line": 274,
+                "symbol": "flask.app.Flask.__init__",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:116",
+            "origin": "graph",
+            "question": "Which of these does `flask.app.Flask.update_template_context` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:518",
+                "text": "flask.sansio.scaffold.Scaffold.after_request"
+              },
+              {
+                "id": "symbol:609",
+                "text": "flask.testing.EnvironBuilder.__init__"
+              },
+              {
+                "id": "symbol:129",
+                "text": "flask.app.Flask.ensure_sync"
+              },
+              {
+                "id": "symbol:239",
+                "text": "flask.ctx.RequestContext.copy"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 530,
+                "end_line": 530,
+                "symbol": "flask.app.Flask.update_template_context",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "src/flask/app.py",
+                "start_line": 525,
+                "end_line": 525,
+                "symbol": "flask.app.Flask.update_template_context",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:execution_paths",
+        "key": "execution_paths",
+        "order": 6,
+        "title": "Key execution paths",
+        "objectives": [
+          "Trace a request or command from its entry point through the static call graph.",
+          "Point out calls the static analysis could not resolve."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "examples/tutorial/flaskr/__init__.py",
+            "reason": "endpoint handler",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 2,
+            "path": "examples/javascript/js_example/views.py",
+            "reason": "on a key call path",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 3,
+            "path": "examples/celery/src/task_app/__init__.py",
+            "reason": "on a key call path",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 4,
+            "path": "tests/test_apps/helloworld/hello.py",
+            "reason": "endpoint handler",
+            "subsystem": "tests/test_apps"
+          },
+          {
+            "order": 5,
+            "path": "examples/tutorial/flaskr/auth.py",
+            "reason": "endpoint handler",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 6,
+            "path": "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+            "reason": "endpoint handler",
+            "subsystem": "tests/test_apps"
+          },
+          {
+            "order": 7,
+            "path": "tests/test_apps/blueprintapp/apps/frontend/__init__.py",
+            "reason": "endpoint handler",
+            "subsystem": "tests/test_apps"
+          },
+          {
+            "order": 8,
+            "path": "examples/celery/src/task_app/views.py",
+            "reason": "endpoint handler",
+            "subsystem": "examples/celery"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 48,
+            "name": "create_app",
+            "qualified_name": "examples.tutorial.flaskr.create_app",
+            "kind": "function",
+            "path": "examples/tutorial/flaskr/__init__.py",
+            "start_line": 6,
+            "end_line": 51
+          },
+          {
+            "id": 29,
+            "name": "celery_init_app",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 29,
+            "end_line": 39
+          },
+          {
+            "id": 30,
+            "name": "FlaskTask",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app.FlaskTask",
+            "kind": "class",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 30,
+            "end_line": 33
+          },
+          {
+            "id": 31,
+            "name": "__call__",
+            "qualified_name": "examples.celery.src.task_app.celery_init_app.FlaskTask.__call__",
+            "kind": "method",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 31,
+            "end_line": 33
+          },
+          {
+            "id": 27,
+            "name": "create_app",
+            "qualified_name": "examples.celery.src.task_app.create_app",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 7,
+            "end_line": 26
+          },
+          {
+            "id": 28,
+            "name": "index",
+            "qualified_name": "examples.celery.src.task_app.create_app.index",
+            "kind": "function",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 19,
+            "end_line": 21
+          }
+        ],
+        "call_paths": [
+          {
+            "edges": [
+              {
+                "source": "symbol:28",
+                "target": "symbol:602",
+                "source_label": "examples.celery.src.task_app.create_app.index",
+                "target_label": "flask.templating.render_template",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "line": 21
+              },
+              {
+                "source": "symbol:602",
+                "target": "symbol:601",
+                "source_label": "flask.templating.render_template",
+                "target_label": "flask.templating._render",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "src/flask/templating.py",
+                "line": 150
+              },
+              {
+                "source": "symbol:601",
+                "target": "symbol:116",
+                "source_label": "flask.templating._render",
+                "target_label": "flask.app.Flask.update_template_context",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "src/flask/templating.py",
+                "line": 127
+              },
+              {
+                "source": "symbol:116",
+                "target": "symbol:129",
+                "source_label": "flask.app.Flask.update_template_context",
+                "target_label": "flask.app.Flask.ensure_sync",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "src/flask/app.py",
+                "line": 530
+              }
+            ],
+            "confidence": "inferred",
+            "length": 4
+          },
+          {
+            "edges": [
+              {
+                "source": "symbol:41",
+                "target": "symbol:602",
+                "source_label": "examples.javascript.js_example.views.index",
+                "target_label": "flask.templating.render_template",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "examples/javascript/js_example/views.py",
+                "line": 11
+              },
+              {
+                "source": "symbol:602",
+                "target": "symbol:601",
+                "source_label": "flask.templating.render_template",
+                "target_label": "flask.templating._render",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "src/flask/templating.py",
+                "line": 150
+              },
+              {
+                "source": "symbol:601",
+                "target": "symbol:116",
+                "source_label": "flask.templating._render",
+                "target_label": "flask.app.Flask.update_template_context",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "src/flask/templating.py",
+                "line": 127
+              },
+              {
+                "source": "symbol:116",
+                "target": "symbol:129",
+                "source_label": "flask.app.Flask.update_template_context",
+                "target_label": "flask.app.Flask.ensure_sync",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "src/flask/app.py",
+                "line": 530
+              }
+            ],
+            "confidence": "inferred",
+            "length": 4
+          },
+          {
+            "edges": [
+              {
+                "source": "symbol:42",
+                "target": "symbol:290",
+                "source_label": "examples.javascript.js_example.views.add",
+                "target_label": "flask.json.jsonify",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "examples/javascript/js_example/views.py",
+                "line": 18
+              }
+            ],
+            "confidence": "confirmed",
+            "length": 1
+          }
+        ],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:trace:28:129",
+            "kind": "trace",
+            "prompt": "Trace a static call path from `examples.celery.src.task_app.create_app.index` to `flask.app.Flask.ensure_sync`. List each function in order.",
+            "target": "symbol:28",
+            "answer_format": "path",
+            "deterministic_check": true,
+            "hint": "The shortest path has 4 call(s). Follow the calls inside each function."
+          },
+          {
+            "id": "ex:trace:41:129",
+            "kind": "trace",
+            "prompt": "Trace a static call path from `examples.javascript.js_example.views.index` to `flask.app.Flask.ensure_sync`. List each function in order.",
+            "target": "symbol:41",
+            "answer_format": "path",
+            "deterministic_check": true,
+            "hint": "The shortest path has 4 call(s). Follow the calls inside each function."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:48",
+            "origin": "graph",
+            "question": "Which of these does `examples.tutorial.flaskr.create_app` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:422",
+                "text": "flask.sansio.app.App.template_global.decorator"
+              },
+              {
+                "id": "symbol:109",
+                "text": "flask.app.Flask.get_send_file_max_age"
+              },
+              {
+                "id": "symbol:108",
+                "text": "flask.app.Flask.__init__"
+              },
+              {
+                "id": "symbol:512",
+                "text": "flask.sansio.scaffold.Scaffold.route"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/tutorial/flaskr/__init__.py",
+                "start_line": 29,
+                "end_line": 29,
+                "symbol": "examples.tutorial.flaskr.create_app",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "examples/tutorial/flaskr/__init__.py",
+                "start_line": 8,
+                "end_line": 8,
+                "symbol": "examples.tutorial.flaskr.create_app",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:28",
+            "origin": "graph",
+            "question": "What does `examples.celery.src.task_app.create_app.index` call?",
+            "options": [
+              {
+                "id": "symbol:236",
+                "text": "flask.ctx.AppContext.__exit__"
+              },
+              {
+                "id": "symbol:277",
+                "text": "flask.helpers.abort"
+              },
+              {
+                "id": "symbol:193",
+                "text": "flask.cli.shell_command"
+              },
+              {
+                "id": "symbol:602",
+                "text": "flask.templating.render_template"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/celery/src/task_app/__init__.py",
+                "start_line": 21,
+                "end_line": 21,
+                "symbol": "examples.celery.src.task_app.create_app.index",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:persistence_integrations",
+        "key": "persistence_integrations",
+        "order": 7,
+        "title": "Persistence and integrations",
+        "objectives": [
+          "Find where data is stored and loaded.",
+          "List the external services and libraries the code talks to."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "examples/celery/src/task_app/__init__.py",
+            "reason": "uses celery (queue)",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 2,
+            "path": "examples/celery/src/task_app/views.py",
+            "reason": "uses celery (queue)",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 3,
+            "path": "examples/tutorial/flaskr/db.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "examples/tutorial"
+          },
+          {
+            "order": 4,
+            "path": "examples/celery/src/task_app/tasks.py",
+            "reason": "uses celery (queue)",
+            "subsystem": "examples/celery"
+          },
+          {
+            "order": 5,
+            "path": "src/flask/app.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 6,
+            "path": "src/flask/testing.py",
+            "reason": "uses urllib (http-client)",
+            "subsystem": "src/flask"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 108,
+            "name": "__init__",
+            "qualified_name": "flask.app.Flask.__init__",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 226,
+            "end_line": 279
+          },
+          {
+            "id": 116,
+            "name": "update_template_context",
+            "qualified_name": "flask.app.Flask.update_template_context",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 506,
+            "end_line": 532
+          },
+          {
+            "id": 129,
+            "name": "ensure_sync",
+            "qualified_name": "flask.app.Flask.ensure_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 966,
+            "end_line": 978
+          },
+          {
+            "id": 130,
+            "name": "async_to_sync",
+            "qualified_name": "flask.app.Flask.async_to_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 980,
+            "end_line": 1001
+          },
+          {
+            "id": 114,
+            "name": "create_url_adapter",
+            "qualified_name": "flask.app.Flask.create_url_adapter",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 425,
+            "end_line": 476
+          },
+          {
+            "id": 119,
+            "name": "test_client",
+            "qualified_name": "flask.app.Flask.test_client",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 669,
+            "end_line": 725
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Background job queues",
+            "description": "Work is put on a queue and processed later by separate worker processes.",
+            "triggered_by": [
+              "queue"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:calls:129",
+            "origin": "graph",
+            "question": "What does `flask.app.Flask.ensure_sync` call?",
+            "options": [
+              {
+                "id": "symbol:299",
+                "text": "flask.json.provider._default"
+              },
+              {
+                "id": "symbol:419",
+                "text": "flask.sansio.app.App.template_test.decorator"
+              },
+              {
+                "id": "symbol:596",
+                "text": "flask.templating.DispatchingJinjaLoader.get_source"
+              },
+              {
+                "id": "symbol:130",
+                "text": "flask.app.Flask.async_to_sync"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 976,
+                "end_line": 976,
+                "symbol": "flask.app.Flask.ensure_sync",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:119",
+            "origin": "graph",
+            "question": "What does `flask.app.Flask.test_client` call?",
+            "options": [
+              {
+                "id": "symbol:419",
+                "text": "flask.sansio.app.App.template_test.decorator"
+              },
+              {
+                "id": "symbol:568",
+                "text": "flask.sessions.SessionInterface.save_session"
+              },
+              {
+                "id": "symbol:504",
+                "text": "flask.sansio.scaffold.Scaffold.static_url_path"
+              },
+              {
+                "id": "symbol:615",
+                "text": "flask.testing.FlaskClient.__init__"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 723,
+                "end_line": 723,
+                "symbol": "flask.app.Flask.test_client",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:testing_errors",
+        "key": "testing_errors",
+        "order": 8,
+        "title": "Testing and error handling",
+        "objectives": [
+          "Find the tests and what they cover.",
+          "Explain how errors are represented and reported."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/flask/cli.py",
+            "reason": "defines NoAppException",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 2,
+            "path": "tests/test_async.py",
+            "reason": "defines AppError",
+            "subsystem": "tests"
+          },
+          {
+            "order": 3,
+            "path": "tests/test_basic.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 4,
+            "path": "tests/test_blueprints.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 5,
+            "path": "tests/test_testing.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 6,
+            "path": "tests/type_check/typing_route.py",
+            "reason": "test file",
+            "subsystem": "tests/type_check"
+          },
+          {
+            "order": 7,
+            "path": "src/flask/debughelpers.py",
+            "reason": "defines UnexpectedUnicodeError",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 8,
+            "path": "tests/test_cli.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 147,
+            "name": "NoAppException",
+            "qualified_name": "flask.cli.NoAppException",
+            "kind": "class",
+            "path": "src/flask/cli.py",
+            "start_line": 37,
+            "end_line": 38
+          },
+          {
+            "id": 246,
+            "name": "UnexpectedUnicodeError",
+            "qualified_name": "flask.debughelpers.UnexpectedUnicodeError",
+            "kind": "class",
+            "path": "src/flask/debughelpers.py",
+            "start_line": 17,
+            "end_line": 20
+          },
+          {
+            "id": 247,
+            "name": "DebugFilesKeyError",
+            "qualified_name": "flask.debughelpers.DebugFilesKeyError",
+            "kind": "class",
+            "path": "src/flask/debughelpers.py",
+            "start_line": 23,
+            "end_line": 47
+          },
+          {
+            "id": 744,
+            "name": "AppError",
+            "qualified_name": "tests.test_async.AppError",
+            "kind": "class",
+            "path": "tests/test_async.py",
+            "start_line": 14,
+            "end_line": 15
+          },
+          {
+            "id": 745,
+            "name": "BlueprintError",
+            "qualified_name": "tests.test_async.BlueprintError",
+            "kind": "class",
+            "path": "tests/test_async.py",
+            "start_line": 18,
+            "end_line": 19
+          },
+          {
+            "id": 897,
+            "name": "MyException",
+            "qualified_name": "tests.test_basic.test_user_error_handling.MyException",
+            "kind": "class",
+            "path": "tests/test_basic.py",
+            "start_line": 952,
+            "end_line": 953
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:147",
+            "kind": "locate",
+            "prompt": "Which file defines `flask.cli.NoAppException`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:151",
+            "origin": "graph",
+            "question": "Which files import `src/flask/cli.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:150",
+                "text": "src/flask/blueprints.py"
+              },
+              {
+                "id": "file:154",
+                "text": "src/flask/debughelpers.py"
+              },
+              {
+                "id": "file:214",
+                "text": "tests/test_config.py"
+              },
+              {
+                "id": "file:149",
+                "text": "src/flask/app.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 29,
+                "end_line": 29,
+                "symbol": null,
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "src/flask/blueprints.py",
+                "start_line": 7,
+                "end_line": 7,
+                "symbol": null,
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:algorithms",
+        "key": "algorithms",
+        "order": 9,
+        "title": "Important algorithms",
+        "objectives": [
+          "Read the largest and most central functions closely.",
+          "Explain the algorithm each one implements and its cost."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/flask/app.py",
+            "reason": "contains url_for (large and central)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 2,
+            "path": "src/flask/sansio/app.py",
+            "reason": "contains __init__ (large and central)",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 3,
+            "path": "src/flask/sansio/scaffold.py",
+            "reason": "contains __init__ (large and central)",
+            "subsystem": "src/flask"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 131,
+            "name": "url_for",
+            "qualified_name": "flask.app.Flask.url_for",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 1003,
+            "end_line": 1127
+          },
+          {
+            "id": 497,
+            "name": "__init__",
+            "qualified_name": "flask.sansio.scaffold.Scaffold.__init__",
+            "kind": "method",
+            "path": "src/flask/sansio/scaffold.py",
+            "start_line": 75,
+            "end_line": 215
+          },
+          {
+            "id": 399,
+            "name": "__init__",
+            "qualified_name": "flask.sansio.app.App.__init__",
+            "kind": "method",
+            "path": "src/flask/sansio/app.py",
+            "start_line": 282,
+            "end_line": 411
+          },
+          {
+            "id": 132,
+            "name": "make_response",
+            "qualified_name": "flask.app.Flask.make_response",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 1129,
+            "end_line": 1269
+          },
+          {
+            "id": 118,
+            "name": "run",
+            "qualified_name": "flask.app.Flask.run",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 546,
+            "end_line": 667
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:131",
+            "kind": "locate",
+            "prompt": "Which file defines `flask.app.Flask.url_for`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:131",
+            "origin": "graph",
+            "question": "Which of these does `flask.app.Flask.url_for` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:430",
+                "text": "flask.sansio.app.App.inject_url_defaults"
+              },
+              {
+                "id": "symbol:52",
+                "text": "examples.tutorial.flaskr.auth.login_required.wrapped_view"
+              },
+              {
+                "id": "symbol:321",
+                "text": "flask.json.tag.TagDict.to_json"
+              },
+              {
+                "id": "symbol:114",
+                "text": "flask.app.Flask.create_url_adapter"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/app.py",
+                "start_line": 1087,
+                "end_line": 1087,
+                "symbol": "flask.app.Flask.url_for",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "src/flask/app.py",
+                "start_line": 1107,
+                "end_line": 1107,
+                "symbol": "flask.app.Flask.url_for",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:497",
+            "origin": "graph",
+            "question": "What does `flask.sansio.scaffold.Scaffold.__init__` call?",
+            "options": [
+              {
+                "id": "symbol:597",
+                "text": "flask.templating.DispatchingJinjaLoader._get_source_explained"
+              },
+              {
+                "id": "symbol:529",
+                "text": "flask.sansio.scaffold.find_package"
+              },
+              {
+                "id": "symbol:654",
+                "text": "flask.views.View.as_view.view"
+              },
+              {
+                "id": "symbol:284",
+                "text": "flask.helpers.get_root_path"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/flask/sansio/scaffold.py",
+                "start_line": 96,
+                "end_line": 96,
+                "symbol": "flask.sansio.scaffold.Scaffold.__init__",
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:tradeoffs",
+        "key": "tradeoffs",
+        "order": 10,
+        "title": "Trade-offs",
+        "objectives": [
+          "Spot dependency cycles, layer crossings and highly coupled files.",
+          "Discuss what these choices make easy and what they make hard."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/flask/cli.py",
+            "reason": "in an import cycle of 19 files",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 2,
+            "path": "examples/javascript/js_example/views.py",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 3,
+            "path": "examples/javascript/js_example/__init__.py",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "examples/javascript"
+          },
+          {
+            "order": 4,
+            "path": "src/flask/__init__.py",
+            "reason": "in an import cycle of 19 files",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 5,
+            "path": "src/flask/app.py",
+            "reason": "in an import cycle of 19 files",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 6,
+            "path": "src/flask/sansio/app.py",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "src/flask"
+          },
+          {
+            "order": 7,
+            "path": "src/flask/blueprints.py",
+            "reason": "in an import cycle of 19 files",
+            "subsystem": "src/flask"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 108,
+            "name": "__init__",
+            "qualified_name": "flask.app.Flask.__init__",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 226,
+            "end_line": 279
+          },
+          {
+            "id": 116,
+            "name": "update_template_context",
+            "qualified_name": "flask.app.Flask.update_template_context",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 506,
+            "end_line": 532
+          },
+          {
+            "id": 129,
+            "name": "ensure_sync",
+            "qualified_name": "flask.app.Flask.ensure_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 966,
+            "end_line": 978
+          },
+          {
+            "id": 130,
+            "name": "async_to_sync",
+            "qualified_name": "flask.app.Flask.async_to_sync",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 980,
+            "end_line": 1001
+          },
+          {
+            "id": 114,
+            "name": "create_url_adapter",
+            "qualified_name": "flask.app.Flask.create_url_adapter",
+            "kind": "method",
+            "path": "src/flask/app.py",
+            "start_line": 425,
+            "end_line": 476
+          },
+          {
+            "id": 164,
+            "name": "AppGroup",
+            "qualified_name": "flask.cli.AppGroup",
+            "kind": "class",
+            "path": "src/flask/cli.py",
+            "start_line": 405,
+            "end_line": 437
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Background job queues",
+            "description": "Work is put on a queue and processed later by separate worker processes.",
+            "triggered_by": [
+              "queue"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:151",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `src/flask/cli.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:151",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:120",
+            "origin": "graph",
+            "question": "Which file imports `examples/javascript/js_example/views.py`?",
+            "options": [
+              {
+                "id": "file:115",
+                "text": "examples/javascript/js_example/__init__.py"
+              },
+              {
+                "id": "file:217",
+                "text": "tests/test_instance_config.py"
+              },
+              {
+                "id": "file:202",
+                "text": "tests/test_apps/cliapp/inner1/inner2/__init__.py"
+              },
+              {
+                "id": "file:229",
+                "text": "tests/test_user_error_handler.py"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/javascript/js_example/__init__.py",
+                "start_line": 5,
+                "end_line": 5,
+                "symbol": null,
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:115",
+            "origin": "graph",
+            "question": "Which files import `examples/javascript/js_example/__init__.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:191",
+                "text": "tests/test_apps/blueprintapp/apps/admin/__init__.py"
+              },
+              {
+                "id": "file:160",
+                "text": "src/flask/logging.py"
+              },
+              {
+                "id": "file:120",
+                "text": "examples/javascript/js_example/views.py"
+              },
+              {
+                "id": "file:122",
+                "text": "examples/javascript/tests/conftest.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "examples/javascript/js_example/views.py",
+                "start_line": 5,
+                "end_line": 5,
+                "symbol": null,
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              },
+              {
+                "id": "G2",
+                "path": "examples/javascript/tests/conftest.py",
+                "start_line": 3,
+                "end_line": 3,
+                "symbol": null,
+                "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      }
+    ],
+    "completed_items": 0,
+    "total_items": 39,
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "item_progress": {}
+  }
+}

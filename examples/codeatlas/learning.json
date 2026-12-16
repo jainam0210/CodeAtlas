@@ -1,0 +1,2504 @@
+{
+  "kind": "learning",
+  "schema_version": 1,
+  "repo_id": "codeatlas-3775458f",
+  "repo_name": "codeatlas",
+  "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+  "generated_at": "2026-12-16T17:57:18.364123Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "codeatlas-3775458f",
+    "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+    "level": "beginner",
+    "stages": [
+      {
+        "id": "stage:purpose",
+        "key": "purpose",
+        "order": 1,
+        "title": "Purpose",
+        "objectives": [
+          "Explain in one or two sentences what this repository is for.",
+          "Name the places where a user or another program starts using it."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "README.md",
+            "reason": "README: the project's own description",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "codeatlas/server/app.py",
+            "reason": "entry point",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/server/routers/ai.py",
+            "reason": "entry point",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/server/routers/export.py",
+            "reason": "entry point",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 5,
+            "path": "frontend/src/api/types.ts",
+            "reason": "one of the most central files",
+            "subsystem": "frontend/src"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/server/models/common.py",
+            "reason": "one of the most central files",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/config.py",
+            "reason": "one of the most central files",
+            "subsystem": "codeatlas"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2347,
+            "name": "ApiModel",
+            "qualified_name": "codeatlas.server.models.common.ApiModel",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 93,
+            "end_line": 96
+          },
+          {
+            "id": 517,
+            "name": "AppConfig",
+            "qualified_name": "codeatlas.config.AppConfig",
+            "kind": "class",
+            "path": "codeatlas/config.py",
+            "start_line": 28,
+            "end_line": 126
+          },
+          {
+            "id": 2247,
+            "name": "create_app",
+            "qualified_name": "codeatlas.server.app.create_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 63,
+            "end_line": 134
+          },
+          {
+            "id": 550,
+            "name": "repo_dir",
+            "qualified_name": "codeatlas.config.AppConfig.repo_dir",
+            "kind": "method",
+            "path": "codeatlas/config.py",
+            "start_line": 116,
+            "end_line": 119
+          },
+          {
+            "id": 2369,
+            "name": "Citation",
+            "qualified_name": "codeatlas.server.models.common.Citation",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 139,
+            "end_line": 147
+          },
+          {
+            "id": 2405,
+            "name": "PageInfo",
+            "qualified_name": "codeatlas.server.models.common.PageInfo",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 196,
+            "end_line": 199
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:calls:2247",
+            "origin": "graph",
+            "question": "Which of these does `codeatlas.server.app.create_app` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:500",
+                "text": "codeatlas.cli._version"
+              },
+              {
+                "id": "symbol:1649",
+                "text": "codeatlas.parsing.modules.go_package_path"
+              },
+              {
+                "id": "symbol:517",
+                "text": "codeatlas.config.AppConfig"
+              },
+              {
+                "id": "symbol:910",
+                "text": "codeatlas.indexing.jobs.JobManager.__init__"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 74,
+                "end_line": 74,
+                "symbol": "codeatlas.server.app.create_app",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/server/app.py",
+                "start_line": 75,
+                "end_line": 75,
+                "symbol": "codeatlas.server.app.create_app",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:157",
+            "origin": "graph",
+            "question": "Which files import `codeatlas/server/app.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:89",
+                "text": "codeatlas/overview/__init__.py"
+              },
+              {
+                "id": "file:49",
+                "text": "codeatlas/ai/providers/groq.py"
+              },
+              {
+                "id": "file:387",
+                "text": "tests/conftest.py"
+              },
+              {
+                "id": "file:215",
+                "text": "e2e/support/serve.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "tests/conftest.py",
+                "start_line": 15,
+                "end_line": 15,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "e2e/support/serve.py",
+                "start_line": 8,
+                "end_line": 8,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:stack",
+        "key": "stack",
+        "order": 2,
+        "title": "Technology stack",
+        "objectives": [
+          "List the languages and main frameworks, and where each one is declared.",
+          "Know which manifest or configuration file to open for each tool."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "codeatlas/server/app.py",
+            "reason": "uses the main frameworks",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 2,
+            "path": "pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "tests/fixtures/repos/pyshop/pyproject.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "tests/fixtures"
+          },
+          {
+            "order": 4,
+            "path": "evals/fixtures/go/go.mod",
+            "reason": "manifest or configuration file",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 5,
+            "path": "evals/fixtures/javascript/package.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 6,
+            "path": "evals/fixtures/rust/Cargo.toml",
+            "reason": "manifest or configuration file",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 7,
+            "path": "frontend/vite.config.ts",
+            "reason": "manifest or configuration file",
+            "subsystem": "frontend"
+          },
+          {
+            "order": 8,
+            "path": "frontend/package.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "frontend"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2247,
+            "name": "create_app",
+            "qualified_name": "codeatlas.server.app.create_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 63,
+            "end_line": 134
+          },
+          {
+            "id": 2251,
+            "name": "_install_spa",
+            "qualified_name": "codeatlas.server.app._install_spa",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 137,
+            "end_line": 182
+          },
+          {
+            "id": 2252,
+            "name": "index",
+            "qualified_name": "codeatlas.server.app._install_spa.index",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 145,
+            "end_line": 152
+          },
+          {
+            "id": 2256,
+            "name": "dev_app",
+            "qualified_name": "codeatlas.server.app.dev_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 208,
+            "end_line": 220
+          },
+          {
+            "id": 2255,
+            "name": "postprocess_openapi",
+            "qualified_name": "codeatlas.server.app.postprocess_openapi",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 185,
+            "end_line": 205
+          },
+          {
+            "id": 2253,
+            "name": "home",
+            "qualified_name": "codeatlas.server.app._install_spa.home",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 154,
+            "end_line": 172
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Data validation with schemas",
+            "description": "Declared schemas check and convert incoming data before the program uses it.",
+            "triggered_by": [
+              "validation"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Asynchronous programming",
+            "description": "async/await lets one thread interleave many I/O-bound tasks instead of blocking on each one.",
+            "triggered_by": [
+              "fastapi",
+              "starlette"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Component-based user interfaces",
+            "description": "The UI is built from reusable components that render from their inputs and state.",
+            "triggered_by": [
+              "ui",
+              "react"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Client-side state management",
+            "description": "A store keeps shared application state in one place and notifies the views that depend on it.",
+            "triggered_by": [
+              "state"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "HTTP clients",
+            "description": "Programs call other services over HTTP, handling timeouts, retries and errors.",
+            "triggered_by": [
+              "http-client"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Containers",
+            "description": "A container image packages the program with its runtime so it runs the same way everywhere.",
+            "triggered_by": [
+              "docker"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "TypeScript types",
+            "description": "TypeScript adds static types to JavaScript; the compiler checks them and emits plain JavaScript.",
+            "triggered_by": [
+              "typescript"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Ownership and borrowing",
+            "description": "Rust tracks which part of the code owns each value, so memory is freed without a garbage collector.",
+            "triggered_by": [
+              "rust"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Classes and interfaces on the JVM",
+            "description": "Java and Kotlin organise code in packages of classes; interfaces define contracts that classes implement.",
+            "triggered_by": [
+              "java",
+              "kotlin"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Headers and translation units",
+            "description": "C and C++ declare interfaces in headers that are included into separately compiled source files.",
+            "triggered_by": [
+              "c",
+              "cpp"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Dependency injection",
+            "description": "Components receive their dependencies from outside instead of creating them, which makes them easier to replace in tests.",
+            "triggered_by": [
+              "fastapi",
+              "spring"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:157",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `codeatlas/server/app.py` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:157",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:2251",
+            "origin": "graph",
+            "question": "What does `codeatlas.server.app._install_spa` call?",
+            "options": [
+              {
+                "id": "symbol:4172",
+                "text": "frontend/src/features/graphs.CallScope"
+              },
+              {
+                "id": "symbol:823",
+                "text": "codeatlas.graph.model.RepoGraph.memo"
+              },
+              {
+                "id": "symbol:3969",
+                "text": "evals.run_retrieval.main"
+              },
+              {
+                "id": "symbol:1985",
+                "text": "codeatlas.resolve.python.PythonModules.resolve"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 143,
+                "end_line": 143,
+                "symbol": "codeatlas.server.app._install_spa",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:2256",
+            "origin": "graph",
+            "question": "What does `codeatlas.server.app.dev_app` call?",
+            "options": [
+              {
+                "id": "symbol:3685",
+                "text": "codeatlas.store.index_store.delete_files"
+              },
+              {
+                "id": "symbol:4038",
+                "text": "frontend/src/App.Palette"
+              },
+              {
+                "id": "symbol:245",
+                "text": "codeatlas.ai.grounded.cache_identity"
+              },
+              {
+                "id": "symbol:2247",
+                "text": "codeatlas.server.app.create_app"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 220,
+                "end_line": 220,
+                "symbol": "codeatlas.server.app.dev_app",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:entry_points",
+        "key": "entry_points",
+        "order": 3,
+        "title": "Entry points",
+        "objectives": [
+          "Find every entry point: scripts, main functions, servers and endpoints.",
+          "Explain what happens first when each entry point starts."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "codeatlas/server/app.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 2,
+            "path": "codeatlas/server/routers/ai.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/server/routers/export.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/server/routers/graph.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/server/routers/learning.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/server/routers/meta.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/server/routers/overview.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 8,
+            "path": "codeatlas/server/routers/repos.py",
+            "reason": "defines endpoints",
+            "subsystem": "codeatlas/server"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2253,
+            "name": "home",
+            "qualified_name": "codeatlas.server.app._install_spa.home",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 154,
+            "end_line": 172
+          },
+          {
+            "id": 2254,
+            "name": "spa",
+            "qualified_name": "codeatlas.server.app._install_spa.spa",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 174,
+            "end_line": 182
+          },
+          {
+            "id": 3390,
+            "name": "ask",
+            "qualified_name": "codeatlas.server.routers.ai.ask",
+            "kind": "function",
+            "path": "codeatlas/server/routers/ai.py",
+            "start_line": 61,
+            "end_line": 98
+          },
+          {
+            "id": 3392,
+            "name": "set_consent",
+            "qualified_name": "codeatlas.server.routers.ai.set_consent",
+            "kind": "function",
+            "path": "codeatlas/server/routers/ai.py",
+            "start_line": 101,
+            "end_line": 147
+          },
+          {
+            "id": 3393,
+            "name": "explain",
+            "qualified_name": "codeatlas.server.routers.ai.explain",
+            "kind": "function",
+            "path": "codeatlas/server/routers/ai.py",
+            "start_line": 150,
+            "end_line": 161
+          },
+          {
+            "id": 3394,
+            "name": "create_saved_answer",
+            "qualified_name": "codeatlas.server.routers.ai.create_saved_answer",
+            "kind": "function",
+            "path": "codeatlas/server/routers/ai.py",
+            "start_line": 164,
+            "end_line": 191
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Command-line interfaces",
+            "description": "A CLI parses arguments and options from the command line and dispatches to subcommands.",
+            "triggered_by": [
+              "cli"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:endpoint:1",
+            "kind": "locate",
+            "prompt": "Which function handles `GET /`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Search for the route path `/`."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:endpoint:2253",
+            "origin": "graph",
+            "question": "Which endpoint is handled by `codeatlas.server.app._install_spa.home`?",
+            "options": [
+              {
+                "id": "endpoint:16",
+                "text": "POST /repos/{repo_id}/learning/progress"
+              },
+              {
+                "id": "endpoint:25",
+                "text": "GET /repos/{repo_id}/overview"
+              },
+              {
+                "id": "endpoint:4",
+                "text": "POST /repos/{repo_id}/consent"
+              },
+              {
+                "id": "endpoint:1",
+                "text": "GET /"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 154,
+                "end_line": 154,
+                "symbol": "codeatlas.server.app._install_spa.home",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:endpoint:2254",
+            "origin": "graph",
+            "question": "Which endpoint is handled by `codeatlas.server.app._install_spa.spa`?",
+            "options": [
+              {
+                "id": "endpoint:35",
+                "text": "POST /repos/{repo_id}/refresh"
+              },
+              {
+                "id": "endpoint:32",
+                "text": "GET /repos"
+              },
+              {
+                "id": "endpoint:38",
+                "text": "GET /repos/{repo_id}/search"
+              },
+              {
+                "id": "endpoint:2",
+                "text": "GET /{path:path}"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 174,
+                "end_line": 174,
+                "symbol": "codeatlas.server.app._install_spa.spa",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:major_components",
+        "key": "major_components",
+        "order": 4,
+        "title": "Major components",
+        "objectives": [
+          "Name the main subsystems and what each is responsible for.",
+          "Describe which subsystems depend on which."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "frontend/src/api/types.ts",
+            "reason": "most central file of subsystem frontend/src",
+            "subsystem": "frontend/src"
+          },
+          {
+            "order": 2,
+            "path": "evals/fixtures/c/include/left.h",
+            "reason": "most central file of subsystem evals/fixtures",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/server/models/common.py",
+            "reason": "most central file of subsystem codeatlas/server",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/parsing/facts.py",
+            "reason": "most central file of subsystem codeatlas/parsing",
+            "subsystem": "codeatlas/parsing"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/config.py",
+            "reason": "most central file of subsystem codeatlas",
+            "subsystem": "codeatlas"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/ai/redaction.py",
+            "reason": "most central file of subsystem codeatlas/ai",
+            "subsystem": "codeatlas/ai"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2347,
+            "name": "ApiModel",
+            "qualified_name": "codeatlas.server.models.common.ApiModel",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 93,
+            "end_line": 96
+          },
+          {
+            "id": 517,
+            "name": "AppConfig",
+            "qualified_name": "codeatlas.config.AppConfig",
+            "kind": "class",
+            "path": "codeatlas/config.py",
+            "start_line": 28,
+            "end_line": 126
+          },
+          {
+            "id": 399,
+            "name": "redact",
+            "qualified_name": "codeatlas.ai.redaction.redact",
+            "kind": "function",
+            "path": "codeatlas/ai/redaction.py",
+            "start_line": 53,
+            "end_line": 71
+          },
+          {
+            "id": 550,
+            "name": "repo_dir",
+            "qualified_name": "codeatlas.config.AppConfig.repo_dir",
+            "kind": "method",
+            "path": "codeatlas/config.py",
+            "start_line": 116,
+            "end_line": 119
+          },
+          {
+            "id": 2369,
+            "name": "Citation",
+            "qualified_name": "codeatlas.server.models.common.Citation",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 139,
+            "end_line": 147
+          },
+          {
+            "id": 2405,
+            "name": "PageInfo",
+            "qualified_name": "codeatlas.server.models.common.PageInfo",
+            "kind": "class",
+            "path": "codeatlas/server/models/common.py",
+            "start_line": 196,
+            "end_line": 199
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Component-based user interfaces",
+            "description": "The UI is built from reusable components that render from their inputs and state.",
+            "triggered_by": [
+              "ui",
+              "react"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Headers and translation units",
+            "description": "C and C++ declare interfaces in headers that are included into separately compiled source files.",
+            "triggered_by": [
+              "c",
+              "cpp"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Dependency injection",
+            "description": "Components receive their dependencies from outside instead of creating them, which makes them easier to replace in tests.",
+            "triggered_by": [
+              "fastapi",
+              "spring"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:326",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `frontend/src/api/types.ts` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:326",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:326",
+            "origin": "graph",
+            "question": "Which files import `frontend/src/api/types.ts`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:333",
+                "text": "frontend/src/features/common.ts"
+              },
+              {
+                "id": "file:443",
+                "text": "tests/fixtures/repos/tsweb/src/index.ts"
+              },
+              {
+                "id": "file:360",
+                "text": "frontend/src/mocks/fixtures/base.ts"
+              },
+              {
+                "id": "file:320",
+                "text": "frontend/src/api/client.ts"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "frontend/src/mocks/fixtures/base.ts",
+                "start_line": 6,
+                "end_line": 6,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "frontend/src/api/client.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:231",
+            "origin": "graph",
+            "question": "Which files import `evals/fixtures/c/include/left.h`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:229",
+                "text": "evals/fixtures/c/include/api.h"
+              },
+              {
+                "id": "file:234",
+                "text": "evals/fixtures/c/src/leaf.c"
+              },
+              {
+                "id": "file:406",
+                "text": "tests/fixtures/repos/cutil/src/main.c"
+              },
+              {
+                "id": "file:233",
+                "text": "evals/fixtures/c/include/right.h"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "evals/fixtures/c/include/right.h",
+                "start_line": 3,
+                "end_line": 3,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "evals/fixtures/c/src/leaf.c",
+                "start_line": 2,
+                "end_line": 2,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:core_domain",
+        "key": "core_domain",
+        "order": 5,
+        "title": "Core domain logic",
+        "objectives": [
+          "Identify the central types and functions of the problem domain.",
+          "Explain the main rules the domain code enforces."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "frontend/src/api/types.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "frontend/src"
+          },
+          {
+            "order": 2,
+            "path": "frontend/src/api/schema.d.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "frontend/src"
+          },
+          {
+            "order": 3,
+            "path": "evals/fixtures/c/include/left.h",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 4,
+            "path": "evals/fixtures/c/include/right.h",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/parsing/facts.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "codeatlas/parsing"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/config.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "codeatlas"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/ai/redaction.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 8,
+            "path": "codeatlas/resolve/context.py",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "codeatlas/resolve"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 1900,
+            "name": "add",
+            "qualified_name": "codeatlas.resolve.context.Tracker.add",
+            "kind": "method",
+            "path": "codeatlas/resolve/context.py",
+            "start_line": 130,
+            "end_line": 131
+          },
+          {
+            "id": 517,
+            "name": "AppConfig",
+            "qualified_name": "codeatlas.config.AppConfig",
+            "kind": "class",
+            "path": "codeatlas/config.py",
+            "start_line": 28,
+            "end_line": 126
+          },
+          {
+            "id": 399,
+            "name": "redact",
+            "qualified_name": "codeatlas.ai.redaction.redact",
+            "kind": "function",
+            "path": "codeatlas/ai/redaction.py",
+            "start_line": 53,
+            "end_line": 71
+          },
+          {
+            "id": 1908,
+            "name": "file",
+            "qualified_name": "codeatlas.resolve.context.Lookup.file",
+            "kind": "method",
+            "path": "codeatlas/resolve/context.py",
+            "start_line": 224,
+            "end_line": 226
+          },
+          {
+            "id": 1867,
+            "name": "dirname",
+            "qualified_name": "codeatlas.resolve.context.dirname",
+            "kind": "function",
+            "path": "codeatlas/resolve/context.py",
+            "start_line": 47,
+            "end_line": 48
+          },
+          {
+            "id": 1910,
+            "name": "path_exists",
+            "qualified_name": "codeatlas.resolve.context.Lookup.path_exists",
+            "kind": "method",
+            "path": "codeatlas/resolve/context.py",
+            "start_line": 232,
+            "end_line": 234
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Data validation with schemas",
+            "description": "Declared schemas check and convert incoming data before the program uses it.",
+            "triggered_by": [
+              "validation"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Client-side state management",
+            "description": "A store keeps shared application state in one place and notifies the views that depend on it.",
+            "triggered_by": [
+              "state"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Static typing in Python",
+            "description": "Type hints document the expected types and let tools check them before running.",
+            "triggered_by": [
+              "python"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "TypeScript types",
+            "description": "TypeScript adds static types to JavaScript; the compiler checks them and emits plain JavaScript.",
+            "triggered_by": [
+              "typescript"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Ownership and borrowing",
+            "description": "Rust tracks which part of the code owns each value, so memory is freed without a garbage collector.",
+            "triggered_by": [
+              "rust"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Classes and interfaces on the JVM",
+            "description": "Java and Kotlin organise code in packages of classes; interfaces define contracts that classes implement.",
+            "triggered_by": [
+              "java",
+              "kotlin"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:1900",
+            "kind": "locate",
+            "prompt": "Which file defines `codeatlas.resolve.context.Tracker.add`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          },
+          {
+            "id": "ex:impact:323",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `frontend/src/api/schema.d.ts` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:323",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:1908",
+            "origin": "graph",
+            "question": "What does `codeatlas.resolve.context.Lookup.file` call?",
+            "options": [
+              {
+                "id": "symbol:23",
+                "text": "benchmarks.run_indexing.index_path"
+              },
+              {
+                "id": "symbol:1521",
+                "text": "codeatlas.parsing.lang_std.JavaAdapter.imports"
+              },
+              {
+                "id": "symbol:4118",
+                "text": "frontend/src/features/ai.Settings"
+              },
+              {
+                "id": "symbol:1900",
+                "text": "codeatlas.resolve.context.Tracker.add"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/resolve/context.py",
+                "start_line": 225,
+                "end_line": 225,
+                "symbol": "codeatlas.resolve.context.Lookup.file",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:1910",
+            "origin": "graph",
+            "question": "What does `codeatlas.resolve.context.Lookup.path_exists` call?",
+            "options": [
+              {
+                "id": "symbol:2080",
+                "text": "codeatlas.resolve.typescript.TsResolver.module_export"
+              },
+              {
+                "id": "symbol:2127",
+                "text": "codeatlas.search.embeddings.FastEmbedEmbedder.embed_query"
+              },
+              {
+                "id": "symbol:2094",
+                "text": "codeatlas.resolve.typescript.TsResolver.resolve_file"
+              },
+              {
+                "id": "symbol:1900",
+                "text": "codeatlas.resolve.context.Tracker.add"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/resolve/context.py",
+                "start_line": 233,
+                "end_line": 233,
+                "symbol": "codeatlas.resolve.context.Lookup.path_exists",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:execution_paths",
+        "key": "execution_paths",
+        "order": 6,
+        "title": "Key execution paths",
+        "objectives": [
+          "Trace a request or command from its entry point through the static call graph.",
+          "Point out calls the static analysis could not resolve."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "codeatlas/server/app.py",
+            "reason": "on a key call path",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 2,
+            "path": "codeatlas/server/routers/ai.py",
+            "reason": "on a key call path",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/server/routers/export.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/server/routers/graph.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/server/routers/learning.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/server/routers/meta.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/server/routers/overview.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 8,
+            "path": "codeatlas/server/routers/repos.py",
+            "reason": "endpoint handler",
+            "subsystem": "codeatlas/server"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2247,
+            "name": "create_app",
+            "qualified_name": "codeatlas.server.app.create_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 63,
+            "end_line": 134
+          },
+          {
+            "id": 2251,
+            "name": "_install_spa",
+            "qualified_name": "codeatlas.server.app._install_spa",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 137,
+            "end_line": 182
+          },
+          {
+            "id": 2252,
+            "name": "index",
+            "qualified_name": "codeatlas.server.app._install_spa.index",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 145,
+            "end_line": 152
+          },
+          {
+            "id": 2256,
+            "name": "dev_app",
+            "qualified_name": "codeatlas.server.app.dev_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 208,
+            "end_line": 220
+          },
+          {
+            "id": 2255,
+            "name": "postprocess_openapi",
+            "qualified_name": "codeatlas.server.app.postprocess_openapi",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 185,
+            "end_line": 205
+          },
+          {
+            "id": 3406,
+            "name": "_depth",
+            "qualified_name": "codeatlas.server.routers.learning._depth",
+            "kind": "function",
+            "path": "codeatlas/server/routers/learning.py",
+            "start_line": 38,
+            "end_line": 39
+          }
+        ],
+        "call_paths": [
+          {
+            "edges": [
+              {
+                "source": "symbol:2253",
+                "target": "symbol:2252",
+                "source_label": "codeatlas.server.app._install_spa.home",
+                "target_label": "codeatlas.server.app._install_spa.index",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "codeatlas/server/app.py",
+                "line": 157
+              }
+            ],
+            "confidence": "confirmed",
+            "length": 1
+          },
+          {
+            "edges": [
+              {
+                "source": "symbol:2254",
+                "target": "symbol:1985",
+                "source_label": "codeatlas.server.app._install_spa.spa",
+                "target_label": "codeatlas.resolve.python.PythonModules.resolve",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "codeatlas/server/app.py",
+                "line": 178
+              },
+              {
+                "source": "symbol:1985",
+                "target": "symbol:1982",
+                "source_label": "codeatlas.resolve.python.PythonModules.resolve",
+                "target_label": "codeatlas.resolve.python.PythonModules.importable",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "codeatlas/resolve/python.py",
+                "line": 160
+              },
+              {
+                "source": "symbol:1982",
+                "target": "symbol:1919",
+                "source_label": "codeatlas.resolve.python.PythonModules.importable",
+                "target_label": "codeatlas.resolve.context.Lookup.python_modules",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "codeatlas/resolve/python.py",
+                "line": 101
+              },
+              {
+                "source": "symbol:1919",
+                "target": "symbol:1900",
+                "source_label": "codeatlas.resolve.context.Lookup.python_modules",
+                "target_label": "codeatlas.resolve.context.Tracker.add",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "codeatlas/resolve/context.py",
+                "line": 275
+              }
+            ],
+            "confidence": "inferred",
+            "length": 4
+          },
+          {
+            "edges": [
+              {
+                "source": "symbol:3390",
+                "target": "symbol:3494",
+                "source_label": "codeatlas.server.routers.ai.ask",
+                "target_label": "codeatlas.server.services.open_search_env",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "codeatlas/server/routers/ai.py",
+                "line": 73
+              },
+              {
+                "source": "symbol:3494",
+                "target": "symbol:3659",
+                "source_label": "codeatlas.server.services.open_search_env",
+                "target_label": "codeatlas.store.index_store.open_index",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "codeatlas/server/services.py",
+                "line": 89
+              },
+              {
+                "source": "symbol:3659",
+                "target": "symbol:3605",
+                "source_label": "codeatlas.store.index_store.open_index",
+                "target_label": "codeatlas.store.db.connect",
+                "type": "calls",
+                "confidence": "confirmed",
+                "path": "codeatlas/store/index_store.py",
+                "line": 33
+              },
+              {
+                "source": "symbol:3605",
+                "target": "symbol:1985",
+                "source_label": "codeatlas.store.db.connect",
+                "target_label": "codeatlas.resolve.python.PythonModules.resolve",
+                "type": "calls",
+                "confidence": "inferred",
+                "path": "codeatlas/store/db.py",
+                "line": 20
+              }
+            ],
+            "confidence": "inferred",
+            "length": 4
+          }
+        ],
+        "prerequisites": [
+          {
+            "name": "HTTP request handling",
+            "description": "A web framework maps an HTTP method and path to a handler function that builds the response.",
+            "triggered_by": [
+              "web",
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Asynchronous programming",
+            "description": "async/await lets one thread interleave many I/O-bound tasks instead of blocking on each one.",
+            "triggered_by": [
+              "fastapi",
+              "starlette"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:trace:2253:2252",
+            "kind": "trace",
+            "prompt": "Trace a static call path from `codeatlas.server.app._install_spa.home` to `codeatlas.server.app._install_spa.index`. List each function in order.",
+            "target": "symbol:2253",
+            "answer_format": "path",
+            "deterministic_check": true,
+            "hint": "The shortest path has 1 call(s). Follow the calls inside each function."
+          },
+          {
+            "id": "ex:trace:2254:1900",
+            "kind": "trace",
+            "prompt": "Trace a static call path from `codeatlas.server.app._install_spa.spa` to `codeatlas.resolve.context.Tracker.add`. List each function in order.",
+            "target": "symbol:2254",
+            "answer_format": "path",
+            "deterministic_check": true,
+            "hint": "The shortest path has 4 call(s). Follow the calls inside each function."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:176",
+            "origin": "graph",
+            "question": "Which files import `codeatlas/server/routers/ai.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:87",
+                "text": "codeatlas/learning/progress.py"
+              },
+              {
+                "id": "file:50",
+                "text": "codeatlas/ai/providers/mock.py"
+              },
+              {
+                "id": "file:157",
+                "text": "codeatlas/server/app.py"
+              },
+              {
+                "id": "file:179",
+                "text": "codeatlas/server/routers/learning.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 27,
+                "end_line": 27,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/server/routers/learning.py",
+                "start_line": 31,
+                "end_line": 31,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:177",
+            "origin": "graph",
+            "question": "Which file imports `codeatlas/server/routers/export.py`?",
+            "options": [
+              {
+                "id": "file:393",
+                "text": "tests/fixtures/import_cycles/python/flasklike/stars.py"
+              },
+              {
+                "id": "file:46",
+                "text": "codeatlas/ai/providers/__init__.py"
+              },
+              {
+                "id": "file:158",
+                "text": "codeatlas/server/git_service.py"
+              },
+              {
+                "id": "file:157",
+                "text": "codeatlas/server/app.py"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/app.py",
+                "start_line": 27,
+                "end_line": 27,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:persistence_integrations",
+        "key": "persistence_integrations",
+        "order": 7,
+        "title": "Persistence and integrations",
+        "objectives": [
+          "Find where data is stored and loaded.",
+          "List the external services and libraries the code talks to."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "benchmarks/run_indexing.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "benchmarks"
+          },
+          {
+            "order": 2,
+            "path": "evals/run_ai.py",
+            "reason": "uses openai (ai-sdk)",
+            "subsystem": "evals"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/server/services.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/server/source_service.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/server/git_service.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/ai/client.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/ai/context.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 8,
+            "path": "codeatlas/ai/cache.py",
+            "reason": "uses sqlite3 (db-driver)",
+            "subsystem": "codeatlas/ai"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 3492,
+            "name": "index_db",
+            "qualified_name": "codeatlas.server.services.index_db",
+            "kind": "function",
+            "path": "codeatlas/server/services.py",
+            "start_line": 52,
+            "end_line": 64
+          },
+          {
+            "id": 3489,
+            "name": "services",
+            "qualified_name": "codeatlas.server.services.services",
+            "kind": "function",
+            "path": "codeatlas/server/services.py",
+            "start_line": 31,
+            "end_line": 33
+          },
+          {
+            "id": 3490,
+            "name": "app_db",
+            "qualified_name": "codeatlas.server.services.app_db",
+            "kind": "function",
+            "path": "codeatlas/server/services.py",
+            "start_line": 36,
+            "end_line": 42
+          },
+          {
+            "id": 176,
+            "name": "file_context",
+            "qualified_name": "codeatlas.ai.context.file_context",
+            "kind": "function",
+            "path": "codeatlas/ai/context.py",
+            "start_line": 393,
+            "end_line": 414
+          },
+          {
+            "id": 3506,
+            "name": "_read",
+            "qualified_name": "codeatlas.server.source_service._read",
+            "kind": "function",
+            "path": "codeatlas/server/source_service.py",
+            "start_line": 51,
+            "end_line": 59
+          },
+          {
+            "id": 129,
+            "name": "generate_json",
+            "qualified_name": "codeatlas.ai.client.AiClient.generate_json",
+            "kind": "method",
+            "path": "codeatlas/ai/client.py",
+            "start_line": 306,
+            "end_line": 331
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "HTTP clients",
+            "description": "Programs call other services over HTTP, handling timeouts, retries and errors.",
+            "triggered_by": [
+              "http-client"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:3492",
+            "kind": "locate",
+            "prompt": "Which file defines `codeatlas.server.services.index_db`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:3492",
+            "origin": "graph",
+            "question": "Which of these does `codeatlas.server.services.index_db` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:821",
+                "text": "codeatlas.graph.model.RepoGraph.unresolved_count"
+              },
+              {
+                "id": "symbol:4314",
+                "text": "frontend/src/mocks/fixtures/base.citation"
+              },
+              {
+                "id": "symbol:3659",
+                "text": "codeatlas.store.index_store.open_index"
+              },
+              {
+                "id": "symbol:3489",
+                "text": "codeatlas.server.services.services"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/services.py",
+                "start_line": 60,
+                "end_line": 60,
+                "symbol": "codeatlas.server.services.index_db",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/server/services.py",
+                "start_line": 59,
+                "end_line": 59,
+                "symbol": "codeatlas.server.services.index_db",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:3490",
+            "origin": "graph",
+            "question": "Which of these does `codeatlas.server.services.app_db` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:177",
+                "text": "codeatlas.ai.context.symbol_context"
+              },
+              {
+                "id": "symbol:3420",
+                "text": "codeatlas.server.routers.meta.get_usage"
+              },
+              {
+                "id": "symbol:3527",
+                "text": "codeatlas.store.app_store.open_app"
+              },
+              {
+                "id": "symbol:3489",
+                "text": "codeatlas.server.services.services"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/server/services.py",
+                "start_line": 38,
+                "end_line": 38,
+                "symbol": "codeatlas.server.services.app_db",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/server/services.py",
+                "start_line": 38,
+                "end_line": 38,
+                "symbol": "codeatlas.server.services.app_db",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:testing_errors",
+        "key": "testing_errors",
+        "order": 8,
+        "title": "Testing and error handling",
+        "objectives": [
+          "Find the tests and what they cover.",
+          "Explain how errors are represented and reported."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "codeatlas/ai/errors.py",
+            "reason": "defines AiError",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 2,
+            "path": "e2e/tests/real-backend.spec.ts",
+            "reason": "test file",
+            "subsystem": "e2e/tests"
+          },
+          {
+            "order": 3,
+            "path": "tests/test_ai_providers.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 4,
+            "path": "tests/test_git.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 5,
+            "path": "tests/test_security.py",
+            "reason": "test file",
+            "subsystem": "tests"
+          },
+          {
+            "order": 6,
+            "path": "evals/test_evals.py",
+            "reason": "test file",
+            "subsystem": "evals"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 190,
+            "name": "AiError",
+            "qualified_name": "codeatlas.ai.errors.AiError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 16,
+            "end_line": 39
+          },
+          {
+            "id": 199,
+            "name": "NoProviderError",
+            "qualified_name": "codeatlas.ai.errors.NoProviderError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 42,
+            "end_line": 45
+          },
+          {
+            "id": 203,
+            "name": "NoConsentError",
+            "qualified_name": "codeatlas.ai.errors.NoConsentError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 48,
+            "end_line": 51
+          },
+          {
+            "id": 207,
+            "name": "RateLimitedError",
+            "qualified_name": "codeatlas.ai.errors.RateLimitedError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 54,
+            "end_line": 71
+          },
+          {
+            "id": 213,
+            "name": "ProviderTimeoutError",
+            "qualified_name": "codeatlas.ai.errors.ProviderTimeoutError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 74,
+            "end_line": 77
+          },
+          {
+            "id": 217,
+            "name": "UpstreamError",
+            "qualified_name": "codeatlas.ai.errors.UpstreamError",
+            "kind": "class",
+            "path": "codeatlas/ai/errors.py",
+            "start_line": 80,
+            "end_line": 83
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:190",
+            "kind": "locate",
+            "prompt": "Which file defines `codeatlas.ai.errors.AiError`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:41",
+            "origin": "graph",
+            "question": "Which files import `codeatlas/ai/errors.py`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:193",
+                "text": "codeatlas/store/index_store.py"
+              },
+              {
+                "id": "file:475",
+                "text": "tests/test_redaction.py"
+              },
+              {
+                "id": "file:37",
+                "text": "codeatlas/ai/client.py"
+              },
+              {
+                "id": "file:34",
+                "text": "codeatlas/ai/budget.py"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/ai/budget.py",
+                "start_line": 19,
+                "end_line": 19,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/ai/client.py",
+                "start_line": 33,
+                "end_line": 33,
+                "symbol": null,
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:algorithms",
+        "key": "algorithms",
+        "order": 9,
+        "title": "Important algorithms",
+        "objectives": [
+          "Read the largest and most central functions closely.",
+          "Explain the algorithm each one implements and its cost."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "frontend/src/App.tsx",
+            "reason": "contains Workspace (large and central)",
+            "subsystem": "frontend/src"
+          },
+          {
+            "order": 2,
+            "path": "codeatlas/resolve/rustlang.py",
+            "reason": "contains resolve_file (large and central)",
+            "subsystem": "codeatlas/resolve"
+          },
+          {
+            "order": 3,
+            "path": "codeatlas/learning/path.py",
+            "reason": "contains build_skeleton (large and central)",
+            "subsystem": "codeatlas/learning"
+          },
+          {
+            "order": 4,
+            "path": "codeatlas/graph/impact.py",
+            "reason": "contains impact (large and central)",
+            "subsystem": "codeatlas/graph"
+          },
+          {
+            "order": 5,
+            "path": "codeatlas/indexing/jobs.py",
+            "reason": "contains _run_sampled (large and central)",
+            "subsystem": "codeatlas/indexing"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 743,
+            "name": "impact",
+            "qualified_name": "codeatlas.graph.impact.impact",
+            "kind": "function",
+            "path": "codeatlas/graph/impact.py",
+            "start_line": 123,
+            "end_line": 330
+          },
+          {
+            "id": 1262,
+            "name": "build_skeleton",
+            "qualified_name": "codeatlas.learning.path.build_skeleton",
+            "kind": "function",
+            "path": "codeatlas/learning/path.py",
+            "start_line": 316,
+            "end_line": 519
+          },
+          {
+            "id": 903,
+            "name": "_run_sampled",
+            "qualified_name": "codeatlas.indexing.jobs._run_sampled",
+            "kind": "function",
+            "path": "codeatlas/indexing/jobs.py",
+            "start_line": 304,
+            "end_line": 479
+          },
+          {
+            "id": 2052,
+            "name": "resolve_file",
+            "qualified_name": "codeatlas.resolve.rustlang.RustResolver.resolve_file",
+            "kind": "method",
+            "path": "codeatlas/resolve/rustlang.py",
+            "start_line": 243,
+            "end_line": 416
+          },
+          {
+            "id": 4048,
+            "name": "Workspace",
+            "qualified_name": "frontend/src/App.Workspace",
+            "kind": "function",
+            "path": "frontend/src/App.tsx",
+            "start_line": 182,
+            "end_line": 350
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Asynchronous programming",
+            "description": "async/await lets one thread interleave many I/O-bound tasks instead of blocking on each one.",
+            "triggered_by": [
+              "fastapi",
+              "starlette"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:743",
+            "kind": "locate",
+            "prompt": "Which file defines `codeatlas.graph.impact.impact`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:743",
+            "origin": "graph",
+            "question": "Which of these does `codeatlas.graph.impact.impact` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:1327",
+                "text": "codeatlas.overview.facts.languages"
+              },
+              {
+                "id": "symbol:843",
+                "text": "codeatlas.graph.views.Aggregate.model"
+              },
+              {
+                "id": "symbol:913",
+                "text": "codeatlas.indexing.jobs.JobManager.join"
+              },
+              {
+                "id": "symbol:800",
+                "text": "codeatlas.graph.model.RepoGraph.in_edges"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/graph/impact.py",
+                "start_line": 203,
+                "end_line": 203,
+                "symbol": "codeatlas.graph.impact.impact",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/graph/impact.py",
+                "start_line": 137,
+                "end_line": 137,
+                "symbol": "codeatlas.graph.impact.impact",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:1262",
+            "origin": "graph",
+            "question": "Which of these does `codeatlas.learning.path.build_skeleton` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:504",
+                "text": "codeatlas.cli.import_repo"
+              },
+              {
+                "id": "symbol:3881",
+                "text": "evals.fixtures.python.pkg.rival.shared"
+              },
+              {
+                "id": "symbol:810",
+                "text": "codeatlas.graph.model.RepoGraph.pagerank"
+              },
+              {
+                "id": "symbol:814",
+                "text": "codeatlas.graph.model.RepoGraph.sccs"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/learning/path.py",
+                "start_line": 328,
+                "end_line": 328,
+                "symbol": "codeatlas.learning.path.build_skeleton",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              },
+              {
+                "id": "G2",
+                "path": "codeatlas/learning/path.py",
+                "start_line": 482,
+                "end_line": 482,
+                "symbol": "codeatlas.learning.path.build_skeleton",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:tradeoffs",
+        "key": "tradeoffs",
+        "order": 10,
+        "title": "Trade-offs",
+        "objectives": [
+          "Spot dependency cycles, layer crossings and highly coupled files.",
+          "Discuss what these choices make easy and what they make hard."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "codeatlas/server/app.py",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "codeatlas/server"
+          },
+          {
+            "order": 2,
+            "path": "evals/fixtures/c/include/left.h",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 3,
+            "path": "evals/fixtures/c/include/right.h",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 4,
+            "path": "evals/fixtures/rust/src/lib.rs",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 5,
+            "path": "evals/fixtures/rust/src/leaf.rs",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "evals/fixtures"
+          },
+          {
+            "order": 6,
+            "path": "codeatlas/ai/budget.py",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 7,
+            "path": "codeatlas/ai/context.py",
+            "reason": "in an import cycle of 2 files",
+            "subsystem": "codeatlas/ai"
+          },
+          {
+            "order": 8,
+            "path": "codeatlas/indexing/pipeline.py",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "codeatlas/indexing"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 2247,
+            "name": "create_app",
+            "qualified_name": "codeatlas.server.app.create_app",
+            "kind": "function",
+            "path": "codeatlas/server/app.py",
+            "start_line": 63,
+            "end_line": 134
+          },
+          {
+            "id": 994,
+            "name": "index_repository",
+            "qualified_name": "codeatlas.indexing.pipeline.index_repository",
+            "kind": "function",
+            "path": "codeatlas/indexing/pipeline.py",
+            "start_line": 888,
+            "end_line": 915
+          },
+          {
+            "id": 974,
+            "name": "__init__",
+            "qualified_name": "codeatlas.indexing.pipeline.Indexer.__init__",
+            "kind": "method",
+            "path": "codeatlas/indexing/pipeline.py",
+            "start_line": 216,
+            "end_line": 237
+          },
+          {
+            "id": 3895,
+            "name": "cycle_a",
+            "qualified_name": "fixture_rust::leaf::Leaf::cycle_a",
+            "kind": "method",
+            "path": "evals/fixtures/rust/src/leaf.rs",
+            "start_line": 12,
+            "end_line": 14
+          },
+          {
+            "id": 3896,
+            "name": "cycle_b",
+            "qualified_name": "fixture_rust::leaf::Leaf::cycle_b",
+            "kind": "method",
+            "path": "evals/fixtures/rust/src/leaf.rs",
+            "start_line": 16,
+            "end_line": 18
+          },
+          {
+            "id": 176,
+            "name": "file_context",
+            "qualified_name": "codeatlas.ai.context.file_context",
+            "kind": "function",
+            "path": "codeatlas/ai/context.py",
+            "start_line": 393,
+            "end_line": 414
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "REST API design",
+            "description": "Resources are addressed by URL paths and manipulated with HTTP methods such as GET and POST; status codes report the outcome.",
+            "triggered_by": [
+              "endpoints"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Goroutines and channels",
+            "description": "Go runs functions concurrently as goroutines and passes values between them over channels.",
+            "triggered_by": [
+              "go"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:231",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `evals/fixtures/c/include/left.h` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:231",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:994",
+            "origin": "graph",
+            "question": "What does `codeatlas.indexing.pipeline.index_repository` call?",
+            "options": [
+              {
+                "id": "symbol:637",
+                "text": "codeatlas.gitinfo.history.history_limited"
+              },
+              {
+                "id": "symbol:1285",
+                "text": "codeatlas.learning.path.to_stage"
+              },
+              {
+                "id": "symbol:635",
+                "text": "codeatlas.gitinfo.history.clear_history"
+              },
+              {
+                "id": "symbol:974",
+                "text": "codeatlas.indexing.pipeline.Indexer.__init__"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "codeatlas/indexing/pipeline.py",
+                "start_line": 905,
+                "end_line": 905,
+                "symbol": "codeatlas.indexing.pipeline.index_repository",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:3895",
+            "origin": "graph",
+            "question": "What does `fixture_rust::leaf::Leaf::cycle_a` call?",
+            "options": [
+              {
+                "id": "symbol:4205",
+                "text": "frontend/src/features/queries.repoQuery"
+              },
+              {
+                "id": "symbol:2239",
+                "text": "codeatlas.search.vectors.VectorCache.invalidate"
+              },
+              {
+                "id": "symbol:4458",
+                "text": "scripts.measure_index_rss.Sampler.__enter__"
+              },
+              {
+                "id": "symbol:3896",
+                "text": "fixture_rust::leaf::Leaf::cycle_b"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "evals/fixtures/rust/src/leaf.rs",
+                "start_line": 13,
+                "end_line": 13,
+                "symbol": "fixture_rust::leaf::Leaf::cycle_a",
+                "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      }
+    ],
+    "completed_items": 0,
+    "total_items": 40,
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "item_progress": {}
+  }
+}

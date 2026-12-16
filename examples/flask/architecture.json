@@ -1,0 +1,329 @@
+{
+  "kind": "architecture",
+  "schema_version": 1,
+  "repo_id": "flask-74b64fbf",
+  "repo_name": "flask",
+  "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+  "generated_at": "2026-12-16T17:56:19.212952Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "flask-74b64fbf",
+    "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "group_depth": 2,
+    "subsystems": [
+      {
+        "id": "subsystem:.",
+        "name": ".",
+        "path": ".",
+        "files": 12,
+        "loc": 1762,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.022448,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:.github/ISSUE_TEMPLATE",
+        "name": ".github/ISSUE_TEMPLATE",
+        "path": ".github/ISSUE_TEMPLATE",
+        "files": 3,
+        "loc": 44,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.005612,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:.github/workflows",
+        "name": ".github/workflows",
+        "path": ".github/workflows",
+        "files": 4,
+        "loc": 158,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.007483,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs",
+        "name": "docs",
+        "path": "docs",
+        "files": 30,
+        "loc": 5303,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.05612,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/_static",
+        "name": "docs/_static",
+        "path": "docs/_static",
+        "files": 5,
+        "loc": 55,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.009353,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/deploying",
+        "name": "docs/deploying",
+        "path": "docs/deploying",
+        "files": 11,
+        "loc": 624,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.020577,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/patterns",
+        "name": "docs/patterns",
+        "path": "docs/patterns",
+        "files": 25,
+        "loc": 2036,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.046766,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:docs/tutorial",
+        "name": "docs/tutorial",
+        "path": "docs/tutorial",
+        "files": 15,
+        "loc": 1680,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.02806,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:examples/celery",
+        "name": "examples/celery",
+        "path": "examples/celery",
+        "files": 8,
+        "loc": 207,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.017615,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "id": "subsystem:examples/javascript",
+        "name": "examples/javascript",
+        "path": "examples/javascript",
+        "files": 12,
+        "loc": 250,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.027978,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "id": "subsystem:examples/tutorial",
+        "name": "examples/tutorial",
+        "path": "examples/tutorial",
+        "files": 22,
+        "loc": 805,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.05039,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "id": "subsystem:src/flask",
+        "name": "src/flask",
+        "path": "src/flask",
+        "files": 26,
+        "loc": 7357,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.590838,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:tests",
+        "name": "tests",
+        "path": "tests",
+        "files": 23,
+        "loc": 5579,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.043025,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "id": "subsystem:tests/static",
+        "name": "tests/static",
+        "path": "tests/static",
+        "files": 3,
+        "loc": 7,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.005612,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:tests/templates",
+        "name": "tests/templates",
+        "path": "tests/templates",
+        "files": 9,
+        "loc": 23,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.016836,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:tests/test_apps",
+        "name": "tests/test_apps",
+        "path": "tests/test_apps",
+        "files": 23,
+        "loc": 71,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.045675,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "id": "subsystem:tests/type_check",
+        "name": "tests/type_check",
+        "path": "tests/type_check",
+        "files": 3,
+        "loc": 110,
+        "layer": "tests",
+        "layer_evidence": "100% of its files are tests",
+        "pagerank": 0.005612,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:src/flask"
+        ]
+      }
+    ],
+    "layers": [
+      {
+        "name": "other",
+        "order": 0,
+        "subsystems": [
+          "subsystem:.",
+          "subsystem:.github/ISSUE_TEMPLATE",
+          "subsystem:.github/workflows",
+          "subsystem:docs",
+          "subsystem:docs/_static",
+          "subsystem:docs/deploying",
+          "subsystem:docs/patterns",
+          "subsystem:docs/tutorial",
+          "subsystem:examples/celery",
+          "subsystem:examples/javascript",
+          "subsystem:examples/tutorial",
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "name": "tests",
+        "order": 1,
+        "subsystems": [
+          "subsystem:tests",
+          "subsystem:tests/static",
+          "subsystem:tests/templates",
+          "subsystem:tests/test_apps",
+          "subsystem:tests/type_check"
+        ]
+      }
+    ],
+    "violations": [],
+    "integrations": [
+      {
+        "category": "db-driver",
+        "externals": [
+          "sqlite3"
+        ],
+        "used_by": [
+          "subsystem:examples/tutorial"
+        ]
+      },
+      {
+        "category": "http-client",
+        "externals": [
+          "urllib"
+        ],
+        "used_by": [
+          "subsystem:src/flask"
+        ]
+      },
+      {
+        "category": "queue",
+        "externals": [
+          "celery"
+        ],
+        "used_by": [
+          "subsystem:examples/celery"
+        ]
+      }
+    ],
+    "cycles": [
+      {
+        "size": 19,
+        "members": [
+          "src/flask/__init__.py",
+          "src/flask/app.py",
+          "src/flask/blueprints.py",
+          "src/flask/cli.py",
+          "src/flask/config.py",
+          "src/flask/ctx.py",
+          "src/flask/globals.py",
+          "src/flask/helpers.py",
+          "src/flask/json/__init__.py",
+          "src/flask/json/provider.py",
+          "src/flask/json/tag.py",
+          "src/flask/logging.py",
+          "src/flask/sansio/app.py",
+          "src/flask/sansio/blueprints.py",
+          "src/flask/sansio/scaffold.py",
+          "src/flask/sessions.py",
+          "src/flask/templating.py",
+          "src/flask/testing.py",
+          "src/flask/wrappers.py"
+        ]
+      },
+      {
+        "size": 2,
+        "members": [
+          "examples/javascript/js_example/__init__.py",
+          "examples/javascript/js_example/views.py"
+        ]
+      }
+    ],
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

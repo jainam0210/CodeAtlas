@@ -1,0 +1,5972 @@
+{
+  "kind": "overview",
+  "schema_version": 1,
+  "repo_id": "flask-74b64fbf",
+  "repo_name": "flask",
+  "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+  "generated_at": "2026-12-16T17:56:17.593660Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "flask-74b64fbf",
+    "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "extracted": {
+      "description": "Flask is a lightweight [WSGI] web application framework. It is designed to make getting started quick and easy, with the ability to scale up to complex applications. It began as a simple wrapper around [Werkzeug] and [Jinja], and has become one of the most popular Python web application frameworks.",
+      "description_evidence": {
+        "path": "README.md",
+        "line": 5,
+        "end_line": 9,
+        "excerpt": null
+      },
+      "languages": [
+        {
+          "language": "python",
+          "tier": "deep",
+          "files": 83,
+          "loc": 13762,
+          "bytes": 572670,
+          "share": 0.529
+        },
+        {
+          "language": "restructuredtext",
+          "tier": "basic",
+          "files": 78,
+          "loc": 10953,
+          "bytes": 527952,
+          "share": 0.4211
+        },
+        {
+          "language": "html",
+          "tier": "basic",
+          "files": 20,
+          "loc": 326,
+          "bytes": 10474,
+          "share": 0.0125
+        },
+        {
+          "language": "toml",
+          "tier": "basic",
+          "files": 5,
+          "loc": 320,
+          "bytes": 8489,
+          "share": 0.0123
+        },
+        {
+          "language": "yaml",
+          "tier": "basic",
+          "files": 7,
+          "loc": 197,
+          "bytes": 6958,
+          "share": 0.0076
+        },
+        {
+          "language": "markdown",
+          "tier": "basic",
+          "files": 6,
+          "loc": 117,
+          "bytes": 4670,
+          "share": 0.0045
+        },
+        {
+          "language": "css",
+          "tier": "basic",
+          "files": 2,
+          "loc": 110,
+          "bytes": 1714,
+          "share": 0.0042
+        },
+        {
+          "language": "text",
+          "tier": "basic",
+          "files": 9,
+          "loc": 82,
+          "bytes": 4684,
+          "share": 0.0032
+        },
+        {
+          "language": "gitignore",
+          "tier": "basic",
+          "files": 3,
+          "loc": 36,
+          "bytes": 312,
+          "share": 0.0014
+        },
+        {
+          "language": "batch",
+          "tier": "basic",
+          "files": 1,
+          "loc": 27,
+          "bytes": 760,
+          "share": 0.001
+        },
+        {
+          "language": "sql",
+          "tier": "basic",
+          "files": 2,
+          "loc": 24,
+          "bytes": 892,
+          "share": 0.0009
+        },
+        {
+          "language": "json",
+          "tier": "basic",
+          "files": 2,
+          "loc": 21,
+          "bytes": 488,
+          "share": 0.0008
+        },
+        {
+          "language": "makefile",
+          "tier": "basic",
+          "files": 1,
+          "loc": 16,
+          "bytes": 634,
+          "share": 0.0006
+        },
+        {
+          "language": "ini",
+          "tier": "basic",
+          "files": 1,
+          "loc": 11,
+          "bytes": 233,
+          "share": 0.0004
+        },
+        {
+          "language": "shell",
+          "tier": "basic",
+          "files": 1,
+          "loc": 7,
+          "bytes": 165,
+          "share": 0.0003
+        },
+        {
+          "language": "env",
+          "tier": "basic",
+          "files": 1,
+          "loc": 4,
+          "bytes": 33,
+          "share": 0.0002
+        }
+      ],
+      "frameworks": [
+        {
+          "name": "Click",
+          "category": "cli",
+          "version_spec": ">=8.1.3",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Celery",
+          "category": "queue",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "examples/celery/pyproject.toml",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pytest",
+          "category": "testing",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "examples/javascript/pyproject.toml",
+              "line": 15,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/tutorial/pyproject.toml",
+              "line": 17,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Flask",
+          "category": "web",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "examples/celery/pyproject.toml",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/javascript/pyproject.toml",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/tutorial/pyproject.toml",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "structure": [
+        {
+          "path": ".devcontainer",
+          "kind": "dir",
+          "files": 2,
+          "children": [
+            {
+              "path": ".devcontainer/devcontainer.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".devcontainer/on-create-command.sh",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".github",
+          "kind": "dir",
+          "files": 8,
+          "children": [
+            {
+              "path": ".github/ISSUE_TEMPLATE",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": ".github/workflows",
+              "kind": "dir",
+              "files": 4,
+              "children": []
+            },
+            {
+              "path": ".github/pull_request_template.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "docs",
+          "kind": "dir",
+          "files": 86,
+          "children": [
+            {
+              "path": "docs/_static",
+              "kind": "dir",
+              "files": 5,
+              "children": []
+            },
+            {
+              "path": "docs/deploying",
+              "kind": "dir",
+              "files": 11,
+              "children": []
+            },
+            {
+              "path": "docs/patterns",
+              "kind": "dir",
+              "files": 25,
+              "children": []
+            },
+            {
+              "path": "docs/tutorial",
+              "kind": "dir",
+              "files": 15,
+              "children": []
+            },
+            {
+              "path": "docs/Makefile",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/api.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/appcontext.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/async-await.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/blueprints.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/changes.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/cli.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/conf.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/config.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/contributing.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/debugging.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/design.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/errorhandling.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/extensiondev.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/extensions.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/index.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/installation.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/license.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/lifecycle.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/logging.rst",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/make.bat",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "examples",
+          "kind": "dir",
+          "files": 42,
+          "children": [
+            {
+              "path": "examples/celery",
+              "kind": "dir",
+              "files": 8,
+              "children": []
+            },
+            {
+              "path": "examples/javascript",
+              "kind": "dir",
+              "files": 12,
+              "children": []
+            },
+            {
+              "path": "examples/tutorial",
+              "kind": "dir",
+              "files": 22,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "src",
+          "kind": "dir",
+          "files": 26,
+          "children": [
+            {
+              "path": "src/flask",
+              "kind": "dir",
+              "files": 26,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "tests",
+          "kind": "dir",
+          "files": 60,
+          "children": [
+            {
+              "path": "tests/static",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": "tests/templates",
+              "kind": "dir",
+              "files": 9,
+              "children": []
+            },
+            {
+              "path": "tests/test_apps",
+              "kind": "dir",
+              "files": 22,
+              "children": []
+            },
+            {
+              "path": "tests/type_check",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": "tests/conftest.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_appctx.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_async.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_basic.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_blueprints.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_cli.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_converters.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_helpers.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_instance_config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_json.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_json_tag.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_logging.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_regression.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_reqctx.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_request.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_session_interface.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_signals.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_subclassing.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_templating.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_testing.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".editorconfig",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".gitignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".pre-commit-config.yaml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".readthedocs.yaml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CHANGES.rst",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "LICENSE.txt",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "pyproject.toml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "uv.lock",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        }
+      ],
+      "major_modules": [
+        {
+          "id": "subsystem:src/flask",
+          "name": "src/flask",
+          "files": 26,
+          "pagerank": 0.591945,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:docs",
+          "name": "docs",
+          "files": 30,
+          "pagerank": 0.056225,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:examples/tutorial",
+          "name": "examples/tutorial",
+          "files": 22,
+          "pagerank": 0.050484,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:docs/patterns",
+          "name": "docs/patterns",
+          "files": 25,
+          "pagerank": 0.046854,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests/test_apps",
+          "name": "tests/test_apps",
+          "files": 22,
+          "pagerank": 0.043887,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:tests",
+          "name": "tests",
+          "files": 23,
+          "pagerank": 0.043106,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:docs/tutorial",
+          "name": "docs/tutorial",
+          "files": 15,
+          "pagerank": 0.028112,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:examples/javascript",
+          "name": "examples/javascript",
+          "files": 12,
+          "pagerank": 0.028031,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:.",
+          "name": ".",
+          "files": 12,
+          "pagerank": 0.02249,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:docs/deploying",
+          "name": "docs/deploying",
+          "files": 11,
+          "pagerank": 0.020616,
+          "layer": "other"
+        }
+      ],
+      "important_files": [
+        {
+          "path": "src/flask/__init__.py",
+          "reasons": [
+            "high PageRank (#1)",
+            "imported by 51 files"
+          ],
+          "pagerank": 0.096188
+        },
+        {
+          "path": "src/flask/globals.py",
+          "reasons": [
+            "high PageRank (#2)",
+            "imported by 17 files"
+          ],
+          "pagerank": 0.063771
+        },
+        {
+          "path": "src/flask/wrappers.py",
+          "reasons": [
+            "high PageRank (#3)",
+            "imported by 10 files"
+          ],
+          "pagerank": 0.059493
+        },
+        {
+          "path": "src/flask/app.py",
+          "reasons": [
+            "high PageRank (#4)",
+            "imported by 7 files"
+          ],
+          "pagerank": 0.04247
+        },
+        {
+          "path": "src/flask/helpers.py",
+          "reasons": [
+            "high PageRank (#5)",
+            "imported by 9 files"
+          ],
+          "pagerank": 0.038983
+        },
+        {
+          "path": "src/flask/sansio/app.py",
+          "reasons": [
+            "high PageRank (#6)",
+            "imported by 7 files"
+          ],
+          "pagerank": 0.034445
+        },
+        {
+          "path": "src/flask/json/__init__.py",
+          "reasons": [
+            "high PageRank (#7)",
+            "imported by 5 files"
+          ],
+          "pagerank": 0.032553
+        },
+        {
+          "path": "src/flask/signals.py",
+          "reasons": [
+            "high PageRank (#8)",
+            "imported by 5 files"
+          ],
+          "pagerank": 0.030041
+        },
+        {
+          "path": "src/flask/ctx.py",
+          "reasons": [
+            "high PageRank (#9)",
+            "imported by 4 files"
+          ],
+          "pagerank": 0.02904
+        },
+        {
+          "path": "src/flask/sessions.py",
+          "reasons": [
+            "high PageRank (#10)",
+            "imported by 6 files"
+          ],
+          "pagerank": 0.025179
+        },
+        {
+          "path": "src/flask/cli.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 6 files"
+          ],
+          "pagerank": 0.011216
+        },
+        {
+          "path": "examples/celery/src/task_app/__init__.py",
+          "reasons": [
+            "defines 1 endpoint",
+            "imported by 2 files"
+          ],
+          "pagerank": 0.003998
+        },
+        {
+          "path": "examples/celery/src/task_app/views.py",
+          "reasons": [
+            "defines 4 endpoints"
+          ],
+          "pagerank": 0.001874
+        },
+        {
+          "path": "examples/javascript/js_example/views.py",
+          "reasons": [
+            "defines 3 endpoints",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.004086
+        },
+        {
+          "path": "examples/tutorial/flaskr/__init__.py",
+          "reasons": [
+            "defines 1 endpoint",
+            "imported by 2 files"
+          ],
+          "pagerank": 0.004264
+        }
+      ],
+      "entry_points": [
+        {
+          "kind": "project_script",
+          "label": "flask",
+          "command": "flask.cli:main",
+          "evidence": {
+            "path": "pyproject.toml",
+            "line": 84,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": null
+        },
+        {
+          "kind": "python_main",
+          "label": "flask.cli (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "src/flask/cli.py",
+            "line": 1134,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "src/flask/cli.py",
+            "line": 1134,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "endpoints": [
+        {
+          "id": 1,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:28",
+          "handler_label": "examples.celery.src.task_app.create_app.index",
+          "evidence": {
+            "path": "examples/celery/src/task_app/__init__.py",
+            "line": 19,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 2,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/result/<id>",
+          "handler": "symbol:36",
+          "handler_label": "examples.celery.src.task_app.views.result",
+          "evidence": {
+            "path": "examples/celery/src/task_app/views.py",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 3,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/add",
+          "handler": "symbol:37",
+          "handler_label": "examples.celery.src.task_app.views.add",
+          "evidence": {
+            "path": "examples/celery/src/task_app/views.py",
+            "line": 21,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 4,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/block",
+          "handler": "symbol:38",
+          "handler_label": "examples.celery.src.task_app.views.block",
+          "evidence": {
+            "path": "examples/celery/src/task_app/views.py",
+            "line": 29,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 5,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/process",
+          "handler": "symbol:39",
+          "handler_label": "examples.celery.src.task_app.views.process",
+          "evidence": {
+            "path": "examples/celery/src/task_app/views.py",
+            "line": 35,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 6,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:41",
+          "handler_label": "examples.javascript.js_example.views.index",
+          "evidence": {
+            "path": "examples/javascript/js_example/views.py",
+            "line": 8,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 7,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<any(xhr, jquery, fetch):js>",
+          "handler": "symbol:41",
+          "handler_label": "examples.javascript.js_example.views.index",
+          "evidence": {
+            "path": "examples/javascript/js_example/views.py",
+            "line": 9,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 8,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/add",
+          "handler": "symbol:42",
+          "handler_label": "examples.javascript.js_example.views.add",
+          "evidence": {
+            "path": "examples/javascript/js_example/views.py",
+            "line": 14,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 9,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/hello",
+          "handler": "symbol:49",
+          "handler_label": "examples.tutorial.flaskr.create_app.hello",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/__init__.py",
+            "line": 29,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 10,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/register",
+          "handler": "symbol:54",
+          "handler_label": "examples.tutorial.flaskr.auth.register",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/auth.py",
+            "line": 46,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 11,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/register",
+          "handler": "symbol:54",
+          "handler_label": "examples.tutorial.flaskr.auth.register",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/auth.py",
+            "line": 46,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 12,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/login",
+          "handler": "symbol:55",
+          "handler_label": "examples.tutorial.flaskr.auth.login",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/auth.py",
+            "line": 84,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 13,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/login",
+          "handler": "symbol:55",
+          "handler_label": "examples.tutorial.flaskr.auth.login",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/auth.py",
+            "line": 84,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 14,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/logout",
+          "handler": "symbol:56",
+          "handler_label": "examples.tutorial.flaskr.auth.logout",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/auth.py",
+            "line": 112,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 15,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:58",
+          "handler_label": "examples.tutorial.flaskr.blog.index",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 16,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/create",
+          "handler": "symbol:60",
+          "handler_label": "examples.tutorial.flaskr.blog.create",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 60,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 17,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/create",
+          "handler": "symbol:60",
+          "handler_label": "examples.tutorial.flaskr.blog.create",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 60,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 18,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<int:id>/update",
+          "handler": "symbol:61",
+          "handler_label": "examples.tutorial.flaskr.blog.update",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 86,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 19,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/<int:id>/update",
+          "handler": "symbol:61",
+          "handler_label": "examples.tutorial.flaskr.blog.update",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 86,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 20,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/<int:id>/delete",
+          "handler": "symbol:62",
+          "handler_label": "examples.tutorial.flaskr.blog.delete",
+          "evidence": {
+            "path": "examples/tutorial/flaskr/blog.py",
+            "line": 113,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 21,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:696",
+          "handler_label": "tests.test_appctx.test_basic_url_generation.index",
+          "evidence": {
+            "path": "tests/test_appctx.py",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 22,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:709",
+          "handler_label": "tests.test_appctx.test_app_tearing_down_with_handled_exception_by_app_handler.index",
+          "evidence": {
+            "path": "tests/test_appctx.py",
+            "line": 99,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 23,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:713",
+          "handler_label": "tests.test_appctx.test_app_tearing_down_with_unhandled_exception.index",
+          "evidence": {
+            "path": "tests/test_appctx.py",
+            "line": 121,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 24,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:721",
+          "handler_label": "tests.test_appctx.test_context_refcounts.index",
+          "evidence": {
+            "path": "tests/test_appctx.py",
+            "line": 178,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 25,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:727",
+          "handler_label": "tests.test_apps.blueprintapp.apps.admin.index",
+          "evidence": {
+            "path": "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+            "line": 13,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 26,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/index2",
+          "handler": "symbol:728",
+          "handler_label": "tests.test_apps.blueprintapp.apps.admin.index2",
+          "evidence": {
+            "path": "tests/test_apps/blueprintapp/apps/admin/__init__.py",
+            "line": 18,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 27,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:730",
+          "handler_label": "tests.test_apps.blueprintapp.apps.frontend.index",
+          "evidence": {
+            "path": "tests/test_apps/blueprintapp/apps/frontend/__init__.py",
+            "line": 7,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 28,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/missing",
+          "handler": "symbol:731",
+          "handler_label": "tests.test_apps.blueprintapp.apps.frontend.missing_template",
+          "evidence": {
+            "path": "tests/test_apps/blueprintapp/apps/frontend/__init__.py",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 29,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:742",
+          "handler_label": "tests.test_apps.helloworld.hello.hello",
+          "evidence": {
+            "path": "tests/test_apps/helloworld/hello.py",
+            "line": 6,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 30,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:753",
+          "handler_label": "tests.test_async._async_app.index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 44,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 31,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:753",
+          "handler_label": "tests.test_async._async_app.index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 44,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 32,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/home",
+          "handler": "symbol:753",
+          "handler_label": "tests.test_async._async_app.index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 33,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/home",
+          "handler": "symbol:753",
+          "handler_label": "tests.test_async._async_app.index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 34,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:755",
+          "handler_label": "tests.test_async._async_app.error",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 54,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 35,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:756",
+          "handler_label": "tests.test_async._async_app.bp_index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 60,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 36,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:756",
+          "handler_label": "tests.test_async._async_app.bp_index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 60,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 37,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:758",
+          "handler_label": "tests.test_async._async_app.bp_error",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 69,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 38,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:762",
+          "handler_label": "tests.test_async.test_async_before_after_request.index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 105,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 39,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:765",
+          "handler_label": "tests.test_async.test_async_before_after_request.bp_index",
+          "evidence": {
+            "path": "tests/test_async.py",
+            "line": 122,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 40,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:770",
+          "handler_label": "tests.test_basic.test_options_work.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 31,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 41,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:770",
+          "handler_label": "tests.test_basic.test_options_work.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 31,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 42,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:772",
+          "handler_label": "tests.test_basic.test_options_on_multiple_rules.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 41,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 43,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:772",
+          "handler_label": "tests.test_basic.test_options_on_multiple_rules.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 41,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 44,
+          "framework": "flask",
+          "method": "PUT",
+          "path": "/",
+          "handler": "symbol:773",
+          "handler_label": "tests.test_basic.test_options_on_multiple_rules.index_put",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 45,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:784",
+          "handler_label": "tests.test_basic.test_request_dispatching.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 130,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 46,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/more",
+          "handler": "symbol:785",
+          "handler_label": "tests.test_basic.test_request_dispatching.more",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 134,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 47,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/more",
+          "handler": "symbol:785",
+          "handler_label": "tests.test_basic.test_request_dispatching.more",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 134,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 48,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/set",
+          "handler": "symbol:798",
+          "handler_label": "tests.test_basic.test_session.set",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 235,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 49,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/get",
+          "handler": "symbol:799",
+          "handler_label": "tests.test_basic.test_session.get",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 244,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 50,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:801",
+          "handler_label": "tests.test_basic.test_session_path.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 260,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 51,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:806",
+          "handler_label": "tests.test_basic.test_session_using_application_root.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 282,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 52,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:808",
+          "handler_label": "tests.test_basic.test_session_using_session_settings.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 303,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 53,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/clear",
+          "handler": "symbol:809",
+          "handler_label": "tests.test_basic.test_session_using_session_settings.clear",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 308,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 54,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:811",
+          "handler_label": "tests.test_basic.test_session_using_samesite_attribute.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 335,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 55,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:815",
+          "handler_label": "tests.test_basic.test_session_secret_key_fallbacks.set_session",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 375,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 56,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:816",
+          "handler_label": "tests.test_basic.test_session_secret_key_fallbacks.get_session",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 380,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 57,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:818",
+          "handler_label": "tests.test_basic.test_session_expiration.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 405,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 58,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test",
+          "handler": "symbol:819",
+          "handler_label": "tests.test_basic.test_session_expiration.test",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 411,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 59,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:822",
+          "handler_label": "tests.test_basic.test_session_stored_last.dump_session_contents",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 440,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 60,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:824",
+          "handler_label": "tests.test_basic.test_session_special_types.dump_session_contents",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 452,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 61,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bump",
+          "handler": "symbol:826",
+          "handler_label": "tests.test_basic.test_session_cookie_setting.bump",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 482,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 62,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/read",
+          "handler": "symbol:827",
+          "handler_label": "tests.test_basic.test_session_cookie_setting.read",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 488,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 63,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/set",
+          "handler": "symbol:830",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.set_session",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 521,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 64,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/get",
+          "handler": "symbol:831",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.get",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 526,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 65,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/getitem",
+          "handler": "symbol:832",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.getitem",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 530,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 66,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/setdefault",
+          "handler": "symbol:833",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.setdefault",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 534,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 67,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/clear",
+          "handler": "symbol:834",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.clear",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 538,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 68,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/vary-cookie-header-set",
+          "handler": "symbol:835",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.vary_cookie_header_set",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 543,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 69,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/vary-header-set",
+          "handler": "symbol:836",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.vary_header_set",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 550,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 70,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/no-vary-header",
+          "handler": "symbol:837",
+          "handler_label": "tests.test_basic.test_session_vary_cookie.no_vary_header",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 557,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 71,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/login",
+          "handler": "symbol:840",
+          "handler_label": "tests.test_basic.test_session_refresh_vary.login",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 582,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 72,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/ignored",
+          "handler": "symbol:841",
+          "handler_label": "tests.test_basic.test_session_refresh_vary.ignored",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 588,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 73,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:844",
+          "handler_label": "tests.test_basic.test_extended_flashing.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 614,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 74,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test/",
+          "handler": "symbol:845",
+          "handler_label": "tests.test_basic.test_extended_flashing.test",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 621,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 75,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test_with_categories/",
+          "handler": "symbol:846",
+          "handler_label": "tests.test_basic.test_extended_flashing.test_with_categories",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 631,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 76,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test_filter/",
+          "handler": "symbol:847",
+          "handler_label": "tests.test_basic.test_extended_flashing.test_filter",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 642,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 77,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test_filters/",
+          "handler": "symbol:848",
+          "handler_label": "tests.test_basic.test_extended_flashing.test_filters",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 650,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 78,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test_filters_without_returning_categories/",
+          "handler": "symbol:849",
+          "handler_label": "tests.test_basic.test_extended_flashing.test_filters2",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 661,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 79,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:853",
+          "handler_label": "tests.test_basic.test_request_processing.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 701,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 80,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:858",
+          "handler_label": "tests.test_basic.test_request_preprocessing_early_return.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 730,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 81,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:860",
+          "handler_label": "tests.test_basic.test_after_request_processing.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 741,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 82,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:864",
+          "handler_label": "tests.test_basic.test_teardown_request_handler.root",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 763,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 83,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:867",
+          "handler_label": "tests.test_basic.test_teardown_request_handler_debug_mode.root",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 781,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 84,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:871",
+          "handler_label": "tests.test_basic.test_teardown_request_handler_error.fails",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 819,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 85,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:879",
+          "handler_label": "tests.test_basic.test_before_after_request_order.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 858,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 86,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:884",
+          "handler_label": "tests.test_basic.test_error_handling.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 882,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 87,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:885",
+          "handler_label": "tests.test_basic.test_error_handling.error",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 886,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 88,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden",
+          "handler": "symbol:886",
+          "handler_label": "tests.test_basic.test_error_handling.error2",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 890,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 89,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:889",
+          "handler_label": "tests.test_basic.test_error_handling_processing.broken_func",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 912,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 90,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:892",
+          "handler_label": "tests.test_basic.test_baseexception_error_handling.broken_func",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 929,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 91,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:899",
+          "handler_label": "tests.test_basic.test_user_error_handling.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 960,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 92,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/1",
+          "handler": "symbol:904",
+          "handler_label": "tests.test_basic.test_http_error_subclass_handling.index1",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 982,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 93,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/2",
+          "handler": "symbol:905",
+          "handler_label": "tests.test_basic.test_http_error_subclass_handling.index2",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 986,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 94,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/3",
+          "handler": "symbol:906",
+          "handler_label": "tests.test_basic.test_http_error_subclass_handling.index3",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 990,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 95,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/E1",
+          "handler": "symbol:913",
+          "handler_label": "tests.test_basic.test_errorhandler_precedence.raise_e1",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1017,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 96,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/E3",
+          "handler": "symbol:914",
+          "handler_label": "tests.test_basic.test_errorhandler_precedence.raise_e3",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1021,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 97,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/key",
+          "handler": "symbol:916",
+          "handler_label": "tests.test_basic.test_trap_bad_request_key_error.fail",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1040,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 98,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/abort",
+          "handler": "symbol:917",
+          "handler_label": "tests.test_basic.test_trap_bad_request_key_error.allow_abort",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1044,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 99,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/fail",
+          "handler": "symbol:919",
+          "handler_label": "tests.test_basic.test_trapping_of_all_http_exceptions.fail",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1070,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 100,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:923",
+          "handler_label": "tests.test_basic.test_error_handler_after_processor_error.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1093,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 101,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/fail",
+          "handler": "symbol:926",
+          "handler_label": "tests.test_basic.test_enctype_debug_helper.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1112,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 102,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/text",
+          "handler": "symbol:928",
+          "handler_label": "tests.test_basic.test_response_types.from_text",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1123,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 103,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bytes",
+          "handler": "symbol:929",
+          "handler_label": "tests.test_basic.test_response_types.from_bytes",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1127,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 104,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/full_tuple",
+          "handler": "symbol:930",
+          "handler_label": "tests.test_basic.test_response_types.from_full_tuple",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1131,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 105,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/text_headers",
+          "handler": "symbol:931",
+          "handler_label": "tests.test_basic.test_response_types.from_text_headers",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1139,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 106,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/text_status",
+          "handler": "symbol:932",
+          "handler_label": "tests.test_basic.test_response_types.from_text_status",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1143,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 107,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/response_headers",
+          "handler": "symbol:933",
+          "handler_label": "tests.test_basic.test_response_types.from_response_headers",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1147,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 108,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/response_status",
+          "handler": "symbol:934",
+          "handler_label": "tests.test_basic.test_response_types.from_response_status",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1156,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 109,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/wsgi",
+          "handler": "symbol:935",
+          "handler_label": "tests.test_basic.test_response_types.from_wsgi",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1160,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 110,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/dict",
+          "handler": "symbol:936",
+          "handler_label": "tests.test_basic.test_response_types.from_dict",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1164,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 111,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/list",
+          "handler": "symbol:937",
+          "handler_label": "tests.test_basic.test_response_types.from_list",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1168,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 112,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/none",
+          "handler": "symbol:939",
+          "handler_label": "tests.test_basic.test_response_type_errors.from_none",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1220,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 113,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/small_tuple",
+          "handler": "symbol:940",
+          "handler_label": "tests.test_basic.test_response_type_errors.from_small_tuple",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1224,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 114,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/large_tuple",
+          "handler": "symbol:941",
+          "handler_label": "tests.test_basic.test_response_type_errors.from_large_tuple",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1228,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 115,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bad_type",
+          "handler": "symbol:942",
+          "handler_label": "tests.test_basic.test_response_type_errors.from_bad_type",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1232,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 116,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bad_wsgi",
+          "handler": "symbol:943",
+          "handler_label": "tests.test_basic.test_response_type_errors.from_bad_wsgi",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1236,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 117,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/hello/<name>",
+          "handler": "symbol:951",
+          "handler_label": "tests.test_basic.test_url_generation.hello",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1340,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 118,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<path:path>",
+          "handler": "symbol:965",
+          "handler_label": "tests.test_basic.test_static_folder_with_ending_slash.catch_all",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1460,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 119,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:969",
+          "handler_label": "tests.test_basic.test_server_name_matching.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1517,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 120,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:969",
+          "handler_label": "tests.test_basic.test_server_name_matching.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1518,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 121,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:971",
+          "handler_label": "tests.test_basic.test_server_name_subdomain.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1540,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 122,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:972",
+          "handler_label": "tests.test_basic.test_server_name_subdomain.subdomain",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1544,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 123,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:974",
+          "handler_label": "tests.test_basic.test_exception_propagation.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1585,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 124,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<lang_code>/",
+          "handler": "symbol:980",
+          "handler_label": "tests.test_basic.test_url_processors.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1628,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 125,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<lang_code>/about",
+          "handler": "symbol:981",
+          "handler_label": "tests.test_basic.test_url_processors.about",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1632,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 126,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/foo",
+          "handler": "symbol:982",
+          "handler_label": "tests.test_basic.test_url_processors.something_else",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1636,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 127,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<page>",
+          "handler": "symbol:985",
+          "handler_label": "tests.test_basic.test_inject_blueprint_url_defaults.view",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1652,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 128,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/киртест",
+          "handler": "symbol:987",
+          "handler_label": "tests.test_basic.test_nonascii_pathinfo.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1670,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 129,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:989",
+          "handler_label": "tests.test_basic.test_no_setup_after_first_request.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1681,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 130,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/user/",
+          "handler": "symbol:991",
+          "handler_label": "tests.test_basic.test_routing_redirect_debugging.user",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1696,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 131,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/user/",
+          "handler": "symbol:991",
+          "handler_label": "tests.test_basic.test_routing_redirect_debugging.user",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1696,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 132,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/foo/",
+          "handler": "symbol:993",
+          "handler_label": "tests.test_basic.test_route_decorator_custom_endpoint.foo",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1716,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 133,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar/",
+          "handler": "symbol:994",
+          "handler_label": "tests.test_basic.test_route_decorator_custom_endpoint.for_bar",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1720,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 134,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar/123",
+          "handler": "symbol:995",
+          "handler_label": "tests.test_basic.test_route_decorator_custom_endpoint.for_bar_foo",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1724,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 135,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:999",
+          "handler_label": "tests.test_basic.test_subdomain_basic_support.normal_index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1759,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 136,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1000",
+          "handler_label": "tests.test_basic.test_subdomain_basic_support.test_index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1763,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 137,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1002",
+          "handler_label": "tests.test_basic.test_subdomain_matching.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1779,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 138,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1004",
+          "handler_label": "tests.test_basic.test_subdomain_matching_with_ports.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1792,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 139,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1006",
+          "handler_label": "tests.test_basic.test_subdomain_matching_other_name.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1806,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 140,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1008",
+          "handler_label": "tests.test_basic.test_multi_route_rules.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1825,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 141,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<test>/",
+          "handler": "symbol:1008",
+          "handler_label": "tests.test_basic.test_multi_route_rules.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1826,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 142,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1020",
+          "handler_label": "tests.test_basic.test_max_cookie_size.index",
+          "evidence": {
+            "path": "tests/test_basic.py",
+            "line": 1914,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 143,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/frontend-no",
+          "handler": "symbol:1024",
+          "handler_label": "tests.test_blueprints.test_blueprint_specific_error_handling.frontend_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 17,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 144,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/backend-no",
+          "handler": "symbol:1026",
+          "handler_label": "tests.test_blueprints.test_blueprint_specific_error_handling.backend_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 25,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 145,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/what-is-a-sideend",
+          "handler": "symbol:1027",
+          "handler_label": "tests.test_blueprints.test_blueprint_specific_error_handling.sideend_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 29,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 146,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/decorator",
+          "handler": "symbol:1034",
+          "handler_label": "tests.test_blueprints.test_blueprint_specific_user_error_handling.blue_deco_test",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 66,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 147,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/function",
+          "handler": "symbol:1035",
+          "handler_label": "tests.test_blueprints.test_blueprint_specific_user_error_handling.blue_func_test",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 70,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 148,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden",
+          "handler": "symbol:1038",
+          "handler_label": "tests.test_blueprints.test_blueprint_app_error_handling.app_forbidden",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 87,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 149,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/nope",
+          "handler": "symbol:1039",
+          "handler_label": "tests.test_blueprints.test_blueprint_app_error_handling.bp_forbidden",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 93,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 150,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/foo",
+          "handler": "symbol:1043",
+          "handler_label": "tests.test_blueprints.test_blueprint_url_defaults.foo",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 134,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 151,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar",
+          "handler": "symbol:1044",
+          "handler_label": "tests.test_blueprints.test_blueprint_url_defaults.bar",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 138,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 152,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1048",
+          "handler_label": "tests.test_blueprints.test_blueprint_url_processors.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 162,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 153,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/about",
+          "handler": "symbol:1049",
+          "handler_label": "tests.test_blueprints.test_blueprint_url_processors.about",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 166,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 154,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1058",
+          "handler_label": "tests.test_blueprints.test_dotted_names_from_app.app_index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 267,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 155,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test/",
+          "handler": "symbol:1059",
+          "handler_label": "tests.test_blueprints.test_dotted_names_from_app.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 271,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 156,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1061",
+          "handler_label": "tests.test_blueprints.test_empty_url_defaults.something",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 284,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 157,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/page/<int:page>",
+          "handler": "symbol:1061",
+          "handler_label": "tests.test_blueprints.test_empty_url_defaults.something",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 285,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 158,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/foo",
+          "handler": "symbol:1063",
+          "handler_label": "tests.test_blueprints.test_route_decorator_custom_endpoint.foo",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 298,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 159,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar",
+          "handler": "symbol:1064",
+          "handler_label": "tests.test_blueprints.test_route_decorator_custom_endpoint.foo_bar",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 302,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 160,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar/123",
+          "handler": "symbol:1065",
+          "handler_label": "tests.test_blueprints.test_route_decorator_custom_endpoint.foo_bar_foo",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 306,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 161,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bar/foo",
+          "handler": "symbol:1066",
+          "handler_label": "tests.test_blueprints.test_route_decorator_custom_endpoint.bar_foo",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 310,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 162,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1067",
+          "handler_label": "tests.test_blueprints.test_route_decorator_custom_endpoint.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 316,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 163,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1082",
+          "handler_label": "tests.test_blueprints.test_template_filter_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 423,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 164,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1084",
+          "handler_label": "tests.test_blueprints.test_template_filter_after_route_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 432,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 165,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1088",
+          "handler_label": "tests.test_blueprints.test_add_template_filter_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 456,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 166,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1091",
+          "handler_label": "tests.test_blueprints.test_template_filter_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 473,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 167,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1094",
+          "handler_label": "tests.test_blueprints.test_add_template_filter_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 490,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 168,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1105",
+          "handler_label": "tests.test_blueprints.test_template_test_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 559,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 169,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1107",
+          "handler_label": "tests.test_blueprints.test_template_test_after_route_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 568,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 170,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1111",
+          "handler_label": "tests.test_blueprints.test_add_template_test_with_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 592,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 171,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1114",
+          "handler_label": "tests.test_blueprints.test_template_test_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 609,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 172,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1117",
+          "handler_label": "tests.test_blueprints.test_add_template_test_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 626,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 173,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bp",
+          "handler": "symbol:1122",
+          "handler_label": "tests.test_blueprints.test_context_processing.bp_page",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 654,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 174,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1123",
+          "handler_label": "tests.test_blueprints.test_context_processing.app_page",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 658,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 175,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bp",
+          "handler": "symbol:1130",
+          "handler_label": "tests.test_blueprints.test_request_processing.bp_endpoint",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 715,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 176,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1135",
+          "handler_label": "tests.test_blueprints.test_app_request_processing.bp_endpoint",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 748,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 177,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<lang_code>/",
+          "handler": "symbol:1139",
+          "handler_label": "tests.test_blueprints.test_app_url_processors.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 779,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 178,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<lang_code>/about",
+          "handler": "symbol:1140",
+          "handler_label": "tests.test_blueprints.test_app_url_processors.about",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 783,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 179,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1143",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.parent_index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 802,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 180,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/no",
+          "handler": "symbol:1144",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.parent_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 806,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 181,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1145",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.child_index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 810,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 182,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/no",
+          "handler": "symbol:1146",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.child_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 814,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 183,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1148",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.grandchild_index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 822,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 184,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/no",
+          "handler": "symbol:1149",
+          "handler_label": "tests.test_blueprints.test_nested_blueprint.grandchild_no",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 826,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 185,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/a",
+          "handler": "symbol:1166",
+          "handler_label": "tests.test_blueprints.test_nested_callback_order.a",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 906,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 186,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/b",
+          "handler": "symbol:1167",
+          "handler_label": "tests.test_blueprints.test_nested_callback_order.b",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 910,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 187,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1169",
+          "handler_label": "tests.test_blueprints.test_nesting_url_prefixes.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 942,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 188,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/child/",
+          "handler": "symbol:1171",
+          "handler_label": "tests.test_blueprints.test_nesting_subdomains.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 961,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 189,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1173",
+          "handler_label": "tests.test_blueprints.test_child_and_parent_subdomain.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 980,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 190,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1177",
+          "handler_label": "tests.test_blueprints.test_blueprint_renaming.index",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 1021,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 191,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:1178",
+          "handler_label": "tests.test_blueprints.test_blueprint_renaming.error",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 1025,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 192,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1180",
+          "handler_label": "tests.test_blueprints.test_blueprint_renaming.index2",
+          "evidence": {
+            "path": "tests/test_blueprints.py",
+            "line": 1033,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 193,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<list:args>",
+          "handler": "symbol:1294",
+          "handler_label": "tests.test_converters.test_custom_converters.index",
+          "evidence": {
+            "path": "tests/test_converters.py",
+            "line": 19,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 194,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<ctx:name>",
+          "handler": "symbol:1298",
+          "handler_label": "tests.test_converters.test_context_available.index",
+          "evidence": {
+            "path": "tests/test_converters.py",
+            "line": 38,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 195,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1313",
+          "handler_label": "tests.test_helpers.TestUrlFor.test_url_for_with_anchor.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 104,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 196,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1315",
+          "handler_label": "tests.test_helpers.TestUrlFor.test_url_for_with_scheme.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 111,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 197,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1318",
+          "handler_label": "tests.test_helpers.TestUrlFor.test_url_for_with_alternating_schemes.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 132,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 198,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<self>",
+          "handler": "symbol:1324",
+          "handler_label": "tests.test_helpers.TestUrlFor.test_url_for_with_self.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 165,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 199,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1338",
+          "handler_label": "tests.test_helpers.TestStreaming.test_streaming_with_context.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 238,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 200,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1341",
+          "handler_label": "tests.test_helpers.TestStreaming.test_streaming_with_context_as_decorator.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 251,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 201,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1349",
+          "handler_label": "tests.test_helpers.TestStreaming.test_streaming_with_context_and_custom_close.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 282,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 202,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1352",
+          "handler_label": "tests.test_helpers.TestStreaming.test_stream_keeps_session.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 296,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 203,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1355",
+          "handler_label": "tests.test_helpers.TestStreaming.test_async_view.index",
+          "evidence": {
+            "path": "tests/test_helpers.py",
+            "line": 310,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 204,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/json",
+          "handler": "symbol:1372",
+          "handler_label": "tests.test_json.test_bad_request_debug_message.post_json",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 19,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 205,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/json",
+          "handler": "symbol:1374",
+          "handler_label": "tests.test_json.test_json_bad_requests.return_json",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 31,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 206,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/json",
+          "handler": "symbol:1376",
+          "handler_label": "tests.test_json.test_json_custom_mimetypes.return_json",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 40,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 207,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/kw",
+          "handler": "symbol:1381",
+          "handler_label": "tests.test_json.test_jsonify_dicts.return_kwargs",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 91,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 208,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/dict",
+          "handler": "symbol:1382",
+          "handler_label": "tests.test_json.test_jsonify_dicts.return_dict",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 95,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 209,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/args_unpack",
+          "handler": "symbol:1384",
+          "handler_label": "tests.test_json.test_jsonify_arrays.return_args_unpack",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 119,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 210,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/array",
+          "handler": "symbol:1385",
+          "handler_label": "tests.test_json.test_jsonify_arrays.return_array",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 123,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 211,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1387",
+          "handler_label": "tests.test_json.test_jsonify_datetime.index",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 137,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 212,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/add",
+          "handler": "symbol:1397",
+          "handler_label": "tests.test_json.test_json_attr.add",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 197,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 213,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:1406",
+          "handler_label": "tests.test_json.test_json_customization.index",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 248,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 214,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1409",
+          "handler_label": "tests.test_json.test_json_key_sorting.index",
+          "evidence": {
+            "path": "tests/test_json.py",
+            "line": 275,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 215,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1432",
+          "handler_label": "tests.test_logging.test_wsgi_errors_stream.index",
+          "evidence": {
+            "path": "tests/test_logging.py",
+            "line": 55,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 216,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1435",
+          "handler_label": "tests.test_logging.test_log_view_exception.index",
+          "evidence": {
+            "path": "tests/test_logging.py",
+            "line": 87,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 217,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1439",
+          "handler_label": "tests.test_regression.test_aborting.index",
+          "evidence": {
+            "path": "tests/test_regression.py",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 218,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/test",
+          "handler": "symbol:1440",
+          "handler_label": "tests.test_regression.test_aborting.test",
+          "evidence": {
+            "path": "tests/test_regression.py",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 219,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1449",
+          "handler_label": "tests.test_reqctx.test_proper_test_request_context.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 66,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 220,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1450",
+          "handler_label": "tests.test_reqctx.test_proper_test_request_context.sub",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 70,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 221,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1452",
+          "handler_label": "tests.test_reqctx.test_context_binding.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 108,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 222,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/meh",
+          "handler": "symbol:1453",
+          "handler_label": "tests.test_reqctx.test_context_binding.meh",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 112,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 223,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1456",
+          "handler_label": "tests.test_reqctx.test_manual_context_binding.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 136,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 224,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1459",
+          "handler_label": "tests.test_reqctx.TestGreenletContextCopying.test_greenlet_context_copying.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 153,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 225,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1462",
+          "handler_label": "tests.test_reqctx.TestGreenletContextCopying.test_greenlet_context_copying_api.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 182,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 226,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1469",
+          "handler_label": "tests.test_reqctx.test_session_error_pops_context.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 218,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 227,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/set",
+          "handler": "symbol:1474",
+          "handler_label": "tests.test_reqctx.test_session_dynamic_cookie_name.set",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 245,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 228,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/get",
+          "handler": "symbol:1475",
+          "handler_label": "tests.test_reqctx.test_session_dynamic_cookie_name.get",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 250,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 229,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/set_dynamic_cookie",
+          "handler": "symbol:1476",
+          "handler_label": "tests.test_reqctx.test_session_dynamic_cookie_name.set_dynamic_cookie",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 255,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 230,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/get_dynamic_cookie",
+          "handler": "symbol:1477",
+          "handler_label": "tests.test_reqctx.test_session_dynamic_cookie_name.get_dynamic_cookie",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 260,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 231,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1480",
+          "handler_label": "tests.test_reqctx.test_environ_for_valid_idna_completes.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 299,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 232,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1482",
+          "handler_label": "tests.test_reqctx.test_normal_environ_completes.index",
+          "evidence": {
+            "path": "tests/test_reqctx.py",
+            "line": 320,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 233,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/",
+          "handler": "symbol:1484",
+          "handler_label": "tests.test_request.test_max_content_length.index",
+          "evidence": {
+            "path": "tests/test_request.py",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 234,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1488",
+          "handler_label": "tests.test_request.test_trusted_hosts_config.index",
+          "evidence": {
+            "path": "tests/test_request.py",
+            "line": 60,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 235,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1493",
+          "handler_label": "tests.test_session_interface.test_open_session_with_endpoint.index",
+          "evidence": {
+            "path": "tests/test_session_interface.py",
+            "line": 23,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 236,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1495",
+          "handler_label": "tests.test_signals.test_template_rendered.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 5,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 237,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1498",
+          "handler_label": "tests.test_signals.test_before_render_template.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 28,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 238,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1505",
+          "handler_label": "tests.test_signals.test_request_signals.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 71,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 239,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1507",
+          "handler_label": "tests.test_signals.test_request_exception_signal.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 99,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 240,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1512",
+          "handler_label": "tests.test_signals.test_appcontext_signals.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 124,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 241,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1514",
+          "handler_label": "tests.test_signals.test_flash_signal.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 140,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 242,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1518",
+          "handler_label": "tests.test_signals.test_appcontext_tearing_down_signal.index",
+          "evidence": {
+            "path": "tests/test_signals.py",
+            "line": 170,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 243,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1522",
+          "handler_label": "tests.test_subclassing.test_suppressed_exception_logging.index",
+          "evidence": {
+            "path": "tests/test_subclassing.py",
+            "line": 14,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 244,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1525",
+          "handler_label": "tests.test_templating.test_context_processing.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 245,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1527",
+          "handler_label": "tests.test_templating.test_original_win.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 25,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 246,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1529",
+          "handler_label": "tests.test_templating.test_simple_stream.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 34,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 247,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1533",
+          "handler_label": "tests.test_templating.test_standard_context.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 54,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 248,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1535",
+          "handler_label": "tests.test_templating.test_escaping.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 74,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 249,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1537",
+          "handler_label": "tests.test_templating.test_no_escaping.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 94,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 250,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1550",
+          "handler_label": "tests.test_templating.test_template_filter_with_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 168,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 251,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1553",
+          "handler_label": "tests.test_templating.test_add_template_filter_with_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 182,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 252,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1556",
+          "handler_label": "tests.test_templating.test_template_filter_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 195,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 253,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1559",
+          "handler_label": "tests.test_templating.test_add_template_filter_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 209,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 254,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1570",
+          "handler_label": "tests.test_templating.test_template_test_with_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 262,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 255,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1573",
+          "handler_label": "tests.test_templating.test_add_template_test_with_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 276,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 256,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1576",
+          "handler_label": "tests.test_templating.test_template_test_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 289,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 257,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1579",
+          "handler_label": "tests.test_templating.test_add_template_test_with_name_and_template.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 303,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 258,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1585",
+          "handler_label": "tests.test_templating.test_custom_template_loader.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 333,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 259,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1588",
+          "handler_label": "tests.test_templating.test_iterable_loader.index",
+          "evidence": {
+            "path": "tests/test_templating.py",
+            "line": 347,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 260,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1599",
+          "handler_label": "tests.test_testing.test_environ_defaults_from_config.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 19,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 261,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1601",
+          "handler_label": "tests.test_testing.test_environ_defaults.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 31,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 262,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1603",
+          "handler_label": "tests.test_testing.test_environ_base_default.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 43,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 263,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1605",
+          "handler_label": "tests.test_testing.test_environ_base_modified.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 58,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 264,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/index",
+          "handler": "symbol:1607",
+          "handler_label": "tests.test_testing.test_client_open_environ.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 74,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 265,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1609",
+          "handler_label": "tests.test_testing.test_specify_url_scheme.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 91,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 266,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1613",
+          "handler_label": "tests.test_testing.test_blueprint_with_subdomain.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 125,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 267,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/redirect",
+          "handler": "symbol:1615",
+          "handler_label": "tests.test_testing.test_redirect_session.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 142,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 268,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/target",
+          "handler": "symbol:1616",
+          "handler_label": "tests.test_testing.test_redirect_session.get_session",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 147,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 269,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1618",
+          "handler_label": "tests.test_testing.test_session_transactions.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 159,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 270,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1623",
+          "handler_label": "tests.test_testing.test_test_client_context_binding.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 204,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 271,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/other",
+          "handler": "symbol:1624",
+          "handler_label": "tests.test_testing.test_test_client_context_binding.other",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 209,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 272,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/action",
+          "handler": "symbol:1627",
+          "handler_label": "tests.test_testing.test_full_url_request.action",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 241,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 273,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/echo",
+          "handler": "symbol:1629",
+          "handler_label": "tests.test_testing.test_json_request_and_response.echo",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 253,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 274,
+          "framework": "flask",
+          "method": "POST",
+          "path": "/hello",
+          "handler": "symbol:1631",
+          "handler_label": "tests.test_testing.test_client_json_no_app_context.hello",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 272,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 275,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1635",
+          "handler_label": "tests.test_testing.test_subdomain.view",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 296,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 276,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/<company_id>",
+          "handler": "symbol:1637",
+          "handler_label": "tests.test_testing.test_nosubdomain.view",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 313,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 277,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:1647",
+          "handler_label": "tests.test_testing.test_client_pop_all_preserved.index",
+          "evidence": {
+            "path": "tests/test_testing.py",
+            "line": 372,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 278,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/custom",
+          "handler": "symbol:1652",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_no_match.custom_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 43,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 279,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/keyerror",
+          "handler": "symbol:1653",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_no_match.key_error",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 47,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 280,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/abort",
+          "handler": "symbol:1654",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_no_match.do_abort",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 51,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 281,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/parent",
+          "handler": "symbol:1661",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_subclass.parent_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 81,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 282,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/child-unregistered",
+          "handler": "symbol:1662",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_subclass.unregistered_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 85,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 283,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/child-registered",
+          "handler": "symbol:1663",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_subclass.registered_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 89,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 284,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden",
+          "handler": "symbol:1669",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_http_subclass.forbidden_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 117,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 285,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden-registered",
+          "handler": "symbol:1670",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_http_subclass.registered_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 121,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 286,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden-unregistered",
+          "handler": "symbol:1671",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_http_subclass.unregistered_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 125,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 287,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:1674",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_blueprint.bp_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 143,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 288,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:1676",
+          "handler_label": "tests.test_user_error_handler.test_error_handler_blueprint.app_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 151,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 289,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/undefined",
+          "handler": "symbol:1680",
+          "handler_label": "tests.test_user_error_handler.test_default_error_handler.bp_registered_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 177,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 290,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden",
+          "handler": "symbol:1681",
+          "handler_label": "tests.test_user_error_handler.test_default_error_handler.bp_forbidden_test",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 181,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 291,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/forbidden",
+          "handler": "symbol:1684",
+          "handler_label": "tests.test_user_error_handler.test_default_error_handler.forbidden",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 198,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 292,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/slash/",
+          "handler": "symbol:1685",
+          "handler_label": "tests.test_user_error_handler.test_default_error_handler.slash",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 202,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 293,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/custom",
+          "handler": "symbol:1689",
+          "handler_label": "tests.test_user_error_handler.TestGenericHandlers.app.do_custom",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 225,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 294,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/error",
+          "handler": "symbol:1690",
+          "handler_label": "tests.test_user_error_handler.TestGenericHandlers.app.do_error",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 229,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 295,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/abort",
+          "handler": "symbol:1691",
+          "handler_label": "tests.test_user_error_handler.TestGenericHandlers.app.do_abort",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 233,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 296,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/raise",
+          "handler": "symbol:1692",
+          "handler_label": "tests.test_user_error_handler.TestGenericHandlers.app.do_raise",
+          "evidence": {
+            "path": "tests/test_user_error_handler.py",
+            "line": 237,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 297,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/str",
+          "handler": "symbol:1777",
+          "handler_label": "tests.type_check.typing_route.hello_str",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 298,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/bytes",
+          "handler": "symbol:1778",
+          "handler_label": "tests.type_check.typing_route.hello_bytes",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 21,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 299,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/json",
+          "handler": "symbol:1779",
+          "handler_label": "tests.type_check.typing_route.hello_json",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 26,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 300,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/json/dict",
+          "handler": "symbol:1780",
+          "handler_label": "tests.type_check.typing_route.hello_json_dict",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 31,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 301,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/json/dict",
+          "handler": "symbol:1781",
+          "handler_label": "tests.type_check.typing_route.hello_json_list",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 36,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 302,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/typed-dict",
+          "handler": "symbol:1784",
+          "handler_label": "tests.type_check.typing_route.typed_dict",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 303,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/generator",
+          "handler": "symbol:1785",
+          "handler_label": "tests.type_check.typing_route.hello_generator",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 50,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 304,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/generator-expression",
+          "handler": "symbol:1787",
+          "handler_label": "tests.type_check.typing_route.hello_generator_expression",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 59,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 305,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/iterator",
+          "handler": "symbol:1788",
+          "handler_label": "tests.type_check.typing_route.hello_iterator",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 64,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 306,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/status",
+          "handler": "symbol:1789",
+          "handler_label": "tests.type_check.typing_route.tuple_status",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 69,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 307,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/status/<int:code>",
+          "handler": "symbol:1789",
+          "handler_label": "tests.type_check.typing_route.tuple_status",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 70,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 308,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/status-enum",
+          "handler": "symbol:1790",
+          "handler_label": "tests.type_check.typing_route.tuple_status_enum",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 75,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 309,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/headers",
+          "handler": "symbol:1791",
+          "handler_label": "tests.type_check.typing_route.tuple_headers",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 80,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 310,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/template",
+          "handler": "symbol:1792",
+          "handler_label": "tests.type_check.typing_route.return_template",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 85,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 311,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/template/<name>",
+          "handler": "symbol:1792",
+          "handler_label": "tests.type_check.typing_route.return_template",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 86,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 312,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/template",
+          "handler": "symbol:1793",
+          "handler_label": "tests.type_check.typing_route.return_template_stream",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 91,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 313,
+          "framework": "flask",
+          "method": "GET",
+          "path": "/async",
+          "handler": "symbol:1794",
+          "handler_label": "tests.type_check.typing_route.async_route",
+          "evidence": {
+            "path": "tests/type_check/typing_route.py",
+            "line": 96,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "config_files": [
+        ".devcontainer/devcontainer.json",
+        ".devcontainer/on-create-command.sh",
+        ".editorconfig",
+        ".github/workflows/lock.yaml",
+        ".github/workflows/pre-commit.yaml",
+        ".github/workflows/publish.yaml",
+        ".github/workflows/tests.yaml",
+        ".pre-commit-config.yaml",
+        "docs/Makefile",
+        "examples/celery/pyproject.toml",
+        "examples/celery/requirements.txt",
+        "examples/javascript/pyproject.toml",
+        "examples/tutorial/pyproject.toml",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "external_dependencies": [
+        {
+          "name": "werkzeug",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3.1.0",
+          "importers": 27,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "examples/tutorial/flaskr/auth.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/tutorial/flaskr/auth.py",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/tutorial/flaskr/blog.py",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pytest",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 23,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "examples/javascript/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/javascript/tests/conftest.py",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/javascript/tests/test_js_example.py",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "click",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=8.1.3",
+          "importers": 7,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "examples/tutorial/flaskr/db.py",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/app.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "_typeshed",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 5,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "src/flask/app.py",
+              "line": 58,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/app.py",
+              "line": 59,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/cli.py",
+              "line": 30,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "jinja2",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3.1.2",
+          "importers": 5,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/debughelpers.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/sansio/scaffold.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "markupsafe",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=2.1.1",
+          "importers": 4,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/json/tag.py",
+              "line": 52,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_basic.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "celery",
+          "ecosystem": "pypi",
+          "category": "queue",
+          "version_spec": null,
+          "importers": 3,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "examples/celery/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/celery/src/task_app/__init__.py",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/celery/src/task_app/__init__.py",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "_pytest",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/conftest.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_cli.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "dotenv",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "src/flask/cli.py",
+              "line": 497,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/cli.py",
+              "line": 741,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_cli.py",
+              "line": 523,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "typing_extensions",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "src/flask/config.py",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/sessions.py",
+              "line": 17,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "asgiref",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3.2",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/app.py",
+              "line": 995,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "blinker",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=1.9.0",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/signals.py",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "config_module_app",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "config_package_app",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 41,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cryptography",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "src/flask/cli.py",
+              "line": 818,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "docutils",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "docs/conf.py",
+              "line": 91,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "docs/conf.py",
+              "line": 92,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "greenlet",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_reqctx.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "importlib_metadata",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "src/flask/cli.py",
+              "line": 610,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "installed_package",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 92,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "itsdangerous",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=2.2.0",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/sessions.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "src/flask/sessions.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "namespace",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 60,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "packaging",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "docs/conf.py",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pallets_sphinx_themes",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "docs/conf.py",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "docs/conf.py",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "site_app",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 73,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "site_package",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_instance_config.py",
+              "line": 107,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "flask",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "examples/celery/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/javascript/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "examples/tutorial/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "importlib-metadata",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3.6.0",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "python-dotenv",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "test_directories": [
+        "examples/javascript/tests",
+        "examples/tutorial/tests",
+        "tests"
+      ],
+      "build_instructions": [],
+      "cycles": [
+        {
+          "size": 19,
+          "members": [
+            "src/flask/__init__.py",
+            "src/flask/app.py",
+            "src/flask/blueprints.py",
+            "src/flask/cli.py",
+            "src/flask/config.py",
+            "src/flask/ctx.py",
+            "src/flask/globals.py",
+            "src/flask/helpers.py",
+            "src/flask/json/__init__.py",
+            "src/flask/json/provider.py",
+            "src/flask/json/tag.py",
+            "src/flask/logging.py",
+            "src/flask/sansio/app.py",
+            "src/flask/sansio/blueprints.py",
+            "src/flask/sansio/scaffold.py",
+            "src/flask/sessions.py",
+            "src/flask/templating.py",
+            "src/flask/testing.py",
+            "src/flask/wrappers.py"
+          ]
+        },
+        {
+          "size": 2,
+          "members": [
+            "examples/javascript/js_example/__init__.py",
+            "examples/javascript/js_example/views.py"
+          ]
+        }
+      ],
+      "starting_points": [
+        {
+          "path": "src/flask/cli.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "examples/tutorial/flaskr/__init__.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "examples/javascript/js_example/views.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "examples/celery/src/task_app/__init__.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "examples/tutorial/flaskr/auth.py",
+          "reason": "Static entry-point candidate"
+        }
+      ],
+      "changed_evidence_files": null
+    },
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

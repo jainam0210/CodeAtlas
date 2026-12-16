@@ -28,11 +28,11 @@ The sections below distinguish observed results from consequences inferred by fo
 
 [Checks that held up](#what-i-checked-and-found-sound) · [Scope, commands and exclusions](#scope-and-verification)
 
-## Status after Step 8
+## Status after Steps 7 and 8
 
-Added after the review; the findings below are unchanged and describe `442ee86`. **73 of 76 are fixed**: 29 in lane A (core), 35 in lane B (AI, server, frontend) and 9 in lane C (resolvers). 3 concern the evaluation runners and are open until Step 7.
+Added after the review; the findings below are unchanged and describe `442ee86`. **All 76 are fixed**: 73 in Step 8, of which 29 in lane A (core), 35 in lane B (AI, server, frontend) and 9 in lane C (resolvers), and the 3 about the evaluation runners in Step 7.
 
-The last column names the regression tests. Python tests are in `tests/`. What the fixes still do not cover is in `docs/DESIGN_DECISIONS.md`, "Known limitations after review".
+The last column names the regression tests. Python tests are in `tests/`. What the fixes still do not cover is in [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md#known-limitations-after-review). File and line references in the findings belong to `442ee86`; `docs/DESIGN_DECISIONS.md` was rewritten since, and this file and `ISSUES.md` were then in the repository root.
 
 | Finding | Severity | Status | Lane | Test |
 | --- | --- | --- | --- | --- |

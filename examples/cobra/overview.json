@@ -1,0 +1,774 @@
+{
+  "kind": "overview",
+  "schema_version": 1,
+  "repo_id": "cobra-198cce6b",
+  "repo_name": "cobra",
+  "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+  "generated_at": "2026-12-16T17:57:03.026030Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "cobra-198cce6b",
+    "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+    "extracted": {
+      "description": "Cobra is a library for creating powerful modern CLI applications.",
+      "description_evidence": {
+        "path": "README.md",
+        "line": 4,
+        "end_line": 4,
+        "excerpt": null
+      },
+      "languages": [
+        {
+          "language": "go",
+          "tier": "standard",
+          "files": 36,
+          "loc": 14216,
+          "bytes": 505298,
+          "share": 0.8623
+        },
+        {
+          "language": "markdown",
+          "tier": "basic",
+          "files": 16,
+          "loc": 1836,
+          "bytes": 90654,
+          "share": 0.1114
+        },
+        {
+          "language": "yaml",
+          "tier": "basic",
+          "files": 6,
+          "loc": 228,
+          "bytes": 6054,
+          "share": 0.0138
+        },
+        {
+          "language": "text",
+          "tier": "basic",
+          "files": 1,
+          "loc": 149,
+          "bytes": 10140,
+          "share": 0.009
+        },
+        {
+          "language": "gitignore",
+          "tier": "basic",
+          "files": 1,
+          "loc": 32,
+          "bytes": 484,
+          "share": 0.0019
+        },
+        {
+          "language": "makefile",
+          "tier": "basic",
+          "files": 1,
+          "loc": 25,
+          "bytes": 907,
+          "share": 0.0015
+        }
+      ],
+      "frameworks": [],
+      "structure": [
+        {
+          "path": ".github",
+          "kind": "dir",
+          "files": 5,
+          "children": [
+            {
+              "path": ".github/workflows",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": ".github/dependabot.yml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": ".github/labeler.yml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "assets",
+          "kind": "dir",
+          "files": 1,
+          "children": [
+            {
+              "path": "assets/CobraMain.png",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "doc",
+          "kind": "dir",
+          "files": 11,
+          "children": [
+            {
+              "path": "doc/cmd_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/man_docs.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/man_docs_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/man_examples_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/md_docs.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/md_docs_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/rest_docs.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/rest_docs_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/util.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/yaml_docs.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "doc/yaml_docs_test.go",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "site",
+          "kind": "dir",
+          "files": 13,
+          "children": [
+            {
+              "path": "site/content",
+              "kind": "dir",
+              "files": 13,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".gitignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".golangci.yml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".mailmap",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CONDUCT.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "LICENSE.txt",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "MAINTAINERS",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "Makefile",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "active_help.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "active_help_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "args.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "args_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "bash_completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "bash_completionsV2.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "bash_completionsV2_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "bash_completions_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "cobra.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "cobra_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "command.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "command_notwin.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "command_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "command_win.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "completions_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "fish_completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "fish_completions_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "flag_groups.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "flag_groups_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "go.mod",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "go.sum",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "powershell_completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "powershell_completions_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "shell_completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "zsh_completions.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "zsh_completions_test.go",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        }
+      ],
+      "major_modules": [
+        {
+          "id": "subsystem:.",
+          "name": ".",
+          "files": 39,
+          "pagerank": 0.639613,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:site/content",
+          "name": "site/content",
+          "files": 13,
+          "pagerank": 0.172094,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:doc",
+          "name": "doc",
+          "files": 11,
+          "pagerank": 0.148579,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:.github/workflows",
+          "name": ".github/workflows",
+          "files": 3,
+          "pagerank": 0.039714,
+          "layer": "other"
+        }
+      ],
+      "important_files": [
+        {
+          "path": "active_help.go",
+          "reasons": [
+            "high PageRank (#1)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "args.go",
+          "reasons": [
+            "high PageRank (#2)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "bash_completions.go",
+          "reasons": [
+            "high PageRank (#3)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "bash_completionsV2.go",
+          "reasons": [
+            "high PageRank (#4)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "cobra.go",
+          "reasons": [
+            "high PageRank (#5)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "command.go",
+          "reasons": [
+            "high PageRank (#6)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "command_notwin.go",
+          "reasons": [
+            "high PageRank (#7)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "command_win.go",
+          "reasons": [
+            "high PageRank (#8)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "completions.go",
+          "reasons": [
+            "high PageRank (#9)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        },
+        {
+          "path": "fish_completions.go",
+          "reasons": [
+            "high PageRank (#10)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.022047
+        }
+      ],
+      "entry_points": [],
+      "endpoints": [],
+      "config_files": [
+        ".github/workflows/labeler.yml",
+        ".github/workflows/size-labeler.yml",
+        ".github/workflows/test.yml",
+        "Makefile",
+        "go.mod",
+        "go.sum"
+      ],
+      "external_dependencies": [
+        {
+          "name": "github.com/spf13/pflag",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": "v1.0.6",
+          "importers": 8,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "bash_completions.go",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "command.go",
+              "line": 30,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "command_test.go",
+              "line": 27,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "github.com/cpuguy83/go-md2man/v2/md2man",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "doc/man_docs.go",
+              "line": 28,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "github.com/inconshreveable/mousetrap",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": "v1.1.0",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "command_win.go",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "go.mod",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "gopkg.in/yaml.v3",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": "v3.0.1",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "doc/yaml_docs.go",
+              "line": 27,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "go.mod",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "github.com/cpuguy83/go-md2man/v2",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": "v2.0.6",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "go.mod",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "test_directories": [
+        "doc"
+      ],
+      "build_instructions": [
+        {
+          "source": "readme",
+          "title": "Usage",
+          "text": "go install github.com/spf13/cobra-cli@latest",
+          "evidence": {
+            "path": "README.md",
+            "line": 96,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make default",
+          "text": "default: all",
+          "evidence": {
+            "path": "Makefile",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make all",
+          "text": "all: fmt test",
+          "evidence": {
+            "path": "Makefile",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make fmt",
+          "text": "$(info ******************** checking formatting ********************)\n@test -z $(shell gofmt -l $(SRC)) || (gofmt -d $(SRC); exit 1)",
+          "evidence": {
+            "path": "Makefile",
+            "line": 14,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make lint",
+          "text": "$(info ******************** running lint tools ********************)\ngolangci-lint run -v",
+          "evidence": {
+            "path": "Makefile",
+            "line": 18,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make test",
+          "text": "$(info ******************** running tests ********************)\ngo test -v ./...",
+          "evidence": {
+            "path": "Makefile",
+            "line": 22,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make richtest",
+          "text": "$(info ******************** running tests with kyoh86/richgo ********************)\nrichgo test -v ./...",
+          "evidence": {
+            "path": "Makefile",
+            "line": 26,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make install_deps",
+          "text": "$(info ******************** downloading dependencies ********************)\ngo get -v ./...",
+          "evidence": {
+            "path": "Makefile",
+            "line": 30,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make clean",
+          "text": "rm -rf $(BIN)",
+          "evidence": {
+            "path": "Makefile",
+            "line": 34,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "cycles": [],
+      "starting_points": [
+        {
+          "path": "active_help.go",
+          "reason": "Imported by 11 indexed file(s)"
+        },
+        {
+          "path": "args.go",
+          "reason": "Imported by 11 indexed file(s)"
+        },
+        {
+          "path": "bash_completions.go",
+          "reason": "Imported by 11 indexed file(s)"
+        },
+        {
+          "path": "bash_completionsV2.go",
+          "reason": "Imported by 11 indexed file(s)"
+        },
+        {
+          "path": "cobra.go",
+          "reason": "Imported by 11 indexed file(s)"
+        }
+      ],
+      "changed_evidence_files": null
+    },
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

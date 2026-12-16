@@ -1,0 +1,363 @@
+{
+  "kind": "interview",
+  "schema_version": 1,
+  "repo_id": "cobra-198cce6b",
+  "repo_name": "cobra",
+  "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+  "generated_at": "2026-12-16T17:57:09.137562Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "cobra-198cce6b",
+    "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+    "category": null,
+    "questions": [
+      {
+        "id": "iv:motivation",
+        "category": "motivation",
+        "question": "Why does this project exist, and who is it for?",
+        "probing": "Whether you understand the problem the code solves",
+        "established": true,
+        "deterministic_answer": "The README describes it as: Cobra is a library for creating powerful modern CLI applications.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "README.md",
+            "start_line": 4,
+            "end_line": 4,
+            "symbol": null,
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What alternatives did you consider?"
+        ],
+        "related_stage": "purpose",
+        "last_rating": null
+      },
+      {
+        "id": "iv:architecture",
+        "category": "architecture",
+        "question": "Walk me through the high-level architecture.",
+        "probing": "Whether you can explain how the parts fit together",
+        "established": true,
+        "deterministic_answer": "Static imports group the code into these main subsystems: `.` (other, 39 files), `site/content` (other, 13 files), `doc` (tests, 11 files), `.github/workflows` (other, 3 files).",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which subsystem would you change first to add a feature?",
+          "Where are the boundaries between layers?"
+        ],
+        "related_stage": "major_components",
+        "last_rating": null
+      },
+      {
+        "id": "iv:technology_choices",
+        "category": "technology_choices",
+        "question": "Why were these languages and frameworks chosen?",
+        "probing": "Your reasoning about tools and their trade-offs",
+        "established": true,
+        "deterministic_answer": "Languages: go, markdown, yaml, text.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What would you replace if you started again?"
+        ],
+        "related_stage": "stack",
+        "last_rating": null
+      },
+      {
+        "id": "iv:data_structures",
+        "category": "data_structures",
+        "question": "What are the core data structures and why?",
+        "probing": "Whether you know the central types and their invariants",
+        "established": true,
+        "deterministic_answer": "The most central types are `github.com/spf13/cobra.commandSorterByName`, `github.com/spf13/cobra/doc.byName`, `github.com/spf13/cobra.Completion`, `github.com/spf13/cobra.PositionalArgs`, `github.com/spf13/cobra.FParseErrWhitelist`, `github.com/spf13/cobra.Group`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "command.go",
+            "start_line": 1320,
+            "end_line": 1320,
+            "symbol": "github.com/spf13/cobra.commandSorterByName",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G2",
+            "path": "doc/util.go",
+            "start_line": 48,
+            "end_line": 48,
+            "symbol": "github.com/spf13/cobra/doc.byName",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G3",
+            "path": "completions.go",
+            "start_line": 129,
+            "end_line": 129,
+            "symbol": "github.com/spf13/cobra.Completion",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G4",
+            "path": "args.go",
+            "start_line": 22,
+            "end_line": 22,
+            "symbol": "github.com/spf13/cobra.PositionalArgs",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are these types validated?"
+        ],
+        "related_stage": "core_domain",
+        "last_rating": null
+      },
+      {
+        "id": "iv:algorithms",
+        "category": "algorithms",
+        "question": "Explain the most important algorithm in the code.",
+        "probing": "Depth of understanding of the core logic and its cost",
+        "established": true,
+        "deterministic_answer": "The largest central functions are `github.com/spf13/cobra.genBashComp`, `github.com/spf13/cobra.writePreamble`, `github.com/spf13/cobra.genPowerShellComp`, `github.com/spf13/cobra.genFishComp`; read them to explain the algorithms involved.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "bash_completionsV2.go",
+            "start_line": 31,
+            "end_line": 467,
+            "symbol": "github.com/spf13/cobra.genBashComp",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G2",
+            "path": "bash_completions.go",
+            "start_line": 36,
+            "end_line": 402,
+            "symbol": "github.com/spf13/cobra.writePreamble",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G3",
+            "path": "powershell_completions.go",
+            "start_line": 28,
+            "end_line": 311,
+            "symbol": "github.com/spf13/cobra.genPowerShellComp",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          },
+          {
+            "id": "G4",
+            "path": "fish_completions.go",
+            "start_line": 25,
+            "end_line": 273,
+            "symbol": "github.com/spf13/cobra.genFishComp",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What is its time complexity?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:database_design",
+        "category": "database_design",
+        "question": "How is data stored and accessed?",
+        "probing": "Understanding of persistence, schemas and queries",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are schema changes handled?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:api_design",
+        "category": "api_design",
+        "question": "How is the API designed?",
+        "probing": "Understanding of the external interface and its conventions",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are errors returned to clients?",
+          "How is the API versioned?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:concurrency",
+        "category": "concurrency",
+        "question": "How does the code handle concurrency?",
+        "probing": "Awareness of shared state, locking and async behaviour",
+        "established": true,
+        "deterministic_answer": "Concurrency-related imports: `sync`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "completions.go",
+            "start_line": 23,
+            "end_line": 23,
+            "symbol": null,
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Where could a race condition occur?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:security",
+        "category": "security",
+        "question": "How does the code handle security?",
+        "probing": "Awareness of authentication, secrets and input validation",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are credentials stored?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:error_handling",
+        "category": "error_handling",
+        "question": "How are errors represented and handled?",
+        "probing": "Whether failures are handled deliberately",
+        "established": true,
+        "deterministic_answer": "Custom error types: `github.com/spf13/cobra.flagCompError`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "completions.go",
+            "start_line": 47,
+            "end_line": 50,
+            "symbol": "github.com/spf13/cobra.flagCompError",
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which errors reach the user?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:testing",
+        "category": "testing",
+        "question": "How is the code tested?",
+        "probing": "Testing strategy and coverage of critical paths",
+        "established": true,
+        "deterministic_answer": "Tests live in `doc`.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which part is hardest to test, and why?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:performance",
+        "category": "performance",
+        "question": "Where are the performance-sensitive parts?",
+        "probing": "Ability to reason about hot paths and caching",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you measure it?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:scalability",
+        "category": "scalability",
+        "question": "How would this scale with more load or data?",
+        "probing": "Thinking about bottlenecks and horizontal scaling",
+        "established": true,
+        "deterministic_answer": "Scaling-related building blocks: `sync`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "completions.go",
+            "start_line": 23,
+            "end_line": 23,
+            "symbol": null,
+            "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What breaks first at ten times the load?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:tradeoffs",
+        "category": "tradeoffs",
+        "question": "What trade-offs does the design make?",
+        "probing": "Ability to weigh alternatives honestly",
+        "established": true,
+        "deterministic_answer": "No import cycles were found between files; dependencies form a DAG.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What would you do differently?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:limitations",
+        "category": "limitations",
+        "question": "What are the known limitations?",
+        "probing": "Honesty about weaknesses",
+        "established": true,
+        "deterministic_answer": "Static analysis limits: 767 call(s) could not be resolved statically. These are analysis limits, not necessarily product limitations.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which limitation matters most to users?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:future_improvements",
+        "category": "future_improvements",
+        "question": "What would you improve next?",
+        "probing": "Prioritisation and ownership",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you sequence the work?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      }
+    ],
+    "weak_areas": [],
+    "ai_status": "not_requested",
+    "ai_error": null
+  }
+}

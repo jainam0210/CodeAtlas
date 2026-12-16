@@ -1,0 +1,1328 @@
+{
+  "kind": "learning",
+  "schema_version": 1,
+  "repo_id": "zod-cdab0979",
+  "repo_name": "zod",
+  "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+  "generated_at": "2026-12-16T17:56:55.548024Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "zod-cdab0979",
+    "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+    "level": "beginner",
+    "stages": [
+      {
+        "id": "stage:purpose",
+        "key": "purpose",
+        "order": 1,
+        "title": "Purpose",
+        "objectives": [
+          "Explain in one or two sentences what this repository is for.",
+          "Name the places where a user or another program starts using it."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "README.md",
+            "reason": "README: the project's own description",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": "package.json",
+            "reason": "entry point",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "deno/lib/index.ts",
+            "reason": "one of the most central files",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 4,
+            "path": "src/index.ts",
+            "reason": "one of the most central files",
+            "subsystem": "src"
+          },
+          {
+            "order": 5,
+            "path": "src/external.ts",
+            "reason": "one of the most central files",
+            "subsystem": "src"
+          }
+        ],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [
+          {
+            "id": "quiz:imports:122",
+            "origin": "graph",
+            "question": "Which files import `deno/lib/index.ts`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:180",
+                "text": "src/__tests__/pipeline.test.ts"
+              },
+              {
+                "id": "file:84",
+                "text": "deno/lib/__tests__/parseUtil.test.ts"
+              },
+              {
+                "id": "file:45",
+                "text": "deno/lib/ZodError.ts"
+              },
+              {
+                "id": "file:58",
+                "text": "deno/lib/__tests__/crazySchema.ts"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "deno/lib/ZodError.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "deno/lib/__tests__/crazySchema.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:214",
+            "origin": "graph",
+            "question": "Which files import `src/index.ts`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:79",
+                "text": "deno/lib/__tests__/nullable.test.ts"
+              },
+              {
+                "id": "file:163",
+                "text": "src/__tests__/language-server.test.ts"
+              },
+              {
+                "id": "file:134",
+                "text": "src/ZodError.ts"
+              },
+              {
+                "id": "file:147",
+                "text": "src/__tests__/crazySchema.ts"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/ZodError.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "src/__tests__/crazySchema.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:stack",
+        "key": "stack",
+        "order": 2,
+        "title": "Technology stack",
+        "objectives": [
+          "List the languages and main frameworks, and where each one is declared.",
+          "Know which manifest or configuration file to open for each tool."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "package.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 2,
+            "path": ".devcontainer/devcontainer.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": ".editorconfig",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 4,
+            "path": "tsconfig.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 5,
+            "path": "yarn.lock",
+            "reason": "manifest or configuration file",
+            "subsystem": "."
+          },
+          {
+            "order": 6,
+            "path": "configs/babel.config.js",
+            "reason": "manifest or configuration file",
+            "subsystem": "configs"
+          },
+          {
+            "order": 7,
+            "path": "configs/tsconfig.base.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "configs"
+          },
+          {
+            "order": 8,
+            "path": "configs/tsconfig.cjs.json",
+            "reason": "manifest or configuration file",
+            "subsystem": "configs"
+          }
+        ],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "TypeScript types",
+            "description": "TypeScript adds static types to JavaScript; the compiler checks them and emits plain JavaScript.",
+            "triggered_by": [
+              "typescript"
+            ],
+            "general_knowledge": true
+          },
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:entry_points",
+        "key": "entry_points",
+        "order": 3,
+        "title": "Entry points",
+        "objectives": [
+          "Find every entry point: scripts, main functions, servers and endpoints.",
+          "Explain what happens first when each entry point starts."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "package.json",
+            "reason": "declared entry point",
+            "subsystem": "."
+          }
+        ],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:major_components",
+        "key": "major_components",
+        "order": 4,
+        "title": "Major components",
+        "objectives": [
+          "Name the main subsystems and what each is responsible for.",
+          "Describe which subsystems depend on which."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/benchmarks/datetime.ts",
+            "reason": "most central file of subsystem src/benchmarks",
+            "subsystem": "src/benchmarks"
+          },
+          {
+            "order": 2,
+            "path": ".dependency-cruiser.js",
+            "reason": "most central file of subsystem .",
+            "subsystem": "."
+          },
+          {
+            "order": 3,
+            "path": "src/index.ts",
+            "reason": "most central file of subsystem src",
+            "subsystem": "src"
+          },
+          {
+            "order": 4,
+            "path": "src/helpers/util.ts",
+            "reason": "most central file of subsystem src/helpers",
+            "subsystem": "src/helpers"
+          },
+          {
+            "order": 5,
+            "path": "configs/rollup.config.js",
+            "reason": "most central file of subsystem configs",
+            "subsystem": "configs"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 1776,
+            "name": "getParsedType",
+            "qualified_name": "src/helpers/util.getParsedType",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 166,
+            "end_line": 220
+          },
+          {
+            "id": 1756,
+            "name": "objectValues",
+            "qualified_name": "src/helpers/util.util.objectValues",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 42,
+            "end_line": 46
+          },
+          {
+            "id": 1749,
+            "name": "assertNever",
+            "qualified_name": "src/helpers/util.util.assertNever",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 11,
+            "end_line": 13
+          },
+          {
+            "id": 1761,
+            "name": "joinValues",
+            "qualified_name": "src/helpers/util.util.joinValues",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 82,
+            "end_line": 89
+          },
+          {
+            "id": 1755,
+            "name": "getValidEnumValues",
+            "qualified_name": "src/helpers/util.util.getValidEnumValues",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 31,
+            "end_line": 40
+          },
+          {
+            "id": 1772,
+            "name": "mergeShapes",
+            "qualified_name": "src/helpers/util.objectUtil.mergeShapes",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 127,
+            "end_line": 132
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:impact:197",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `src/benchmarks/datetime.ts` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:197",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:1755",
+            "origin": "graph",
+            "question": "What does `src/helpers/util.util.getValidEnumValues` call?",
+            "options": [
+              {
+                "id": "symbol:582",
+                "text": "deno/lib/helpers/parseUtil.makeIssue"
+              },
+              {
+                "id": "symbol:2174",
+                "text": "src/types.ZodEnum.enum"
+              },
+              {
+                "id": "symbol:1046",
+                "text": "deno/lib/types.ZodEnum.Values"
+              },
+              {
+                "id": "symbol:1756",
+                "text": "src/helpers/util.util.objectValues"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/helpers/util.ts",
+                "start_line": 39,
+                "end_line": 39,
+                "symbol": "src/helpers/util.util.getValidEnumValues",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:197",
+            "origin": "graph",
+            "question": "Which file imports `src/benchmarks/datetime.ts`?",
+            "options": [
+              {
+                "id": "file:111",
+                "text": "deno/lib/benchmarks/realworld.ts"
+              },
+              {
+                "id": "file:144",
+                "text": "src/__tests__/catch.test.ts"
+              },
+              {
+                "id": "file:98",
+                "text": "deno/lib/__tests__/standard-schema.test.ts"
+              },
+              {
+                "id": "file:199",
+                "text": "src/benchmarks/index.ts"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/benchmarks/index.ts",
+                "start_line": 3,
+                "end_line": 3,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:core_domain",
+        "key": "core_domain",
+        "order": 5,
+        "title": "Core domain logic",
+        "objectives": [
+          "Identify the central types and functions of the problem domain.",
+          "Explain the main rules the domain code enforces."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "src/index.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src"
+          },
+          {
+            "order": 2,
+            "path": "src/external.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src"
+          },
+          {
+            "order": 3,
+            "path": "src/ZodError.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src"
+          },
+          {
+            "order": 4,
+            "path": "src/errors.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src"
+          },
+          {
+            "order": 5,
+            "path": "src/types.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src"
+          },
+          {
+            "order": 6,
+            "path": "src/helpers/util.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/helpers"
+          },
+          {
+            "order": 7,
+            "path": "src/helpers/typeAliases.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/helpers"
+          },
+          {
+            "order": 8,
+            "path": "src/helpers/parseUtil.ts",
+            "reason": "domain logic (by layer hint and PageRank)",
+            "subsystem": "src/helpers"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 1835,
+            "name": "constructor",
+            "qualified_name": "src/types.ZodType.constructor",
+            "kind": "method",
+            "path": "src/types.ts",
+            "start_line": 451,
+            "end_line": 482
+          },
+          {
+            "id": 1809,
+            "name": "ZodType",
+            "qualified_name": "src/types.ZodType",
+            "kind": "class",
+            "path": "src/types.ts",
+            "start_line": 169,
+            "end_line": 577
+          },
+          {
+            "id": 1796,
+            "name": "ZodTypeDef",
+            "qualified_name": "src/types.ZodTypeDef",
+            "kind": "interface",
+            "path": "src/types.ts",
+            "start_line": 57,
+            "end_line": 60
+          },
+          {
+            "id": 1804,
+            "name": "processCreateParams",
+            "qualified_name": "src/types.processCreateParams",
+            "kind": "function",
+            "path": "src/types.ts",
+            "start_line": 130,
+            "end_line": 152
+          },
+          {
+            "id": 1776,
+            "name": "getParsedType",
+            "qualified_name": "src/helpers/util.getParsedType",
+            "kind": "function",
+            "path": "src/helpers/util.ts",
+            "start_line": 166,
+            "end_line": 220
+          },
+          {
+            "id": 1887,
+            "name": "_addCheck",
+            "qualified_name": "src/types.ZodString._addCheck",
+            "kind": "method",
+            "path": "src/types.ts",
+            "start_line": 1095,
+            "end_line": 1100
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "TypeScript types",
+            "description": "TypeScript adds static types to JavaScript; the compiler checks them and emits plain JavaScript.",
+            "triggered_by": [
+              "typescript"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:1835",
+            "kind": "locate",
+            "prompt": "Which file defines `src/types.ZodType.constructor`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          },
+          {
+            "id": "ex:impact:207",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `src/external.ts` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:207",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:1887",
+            "origin": "graph",
+            "question": "What does `src/types.ZodString._addCheck` call?",
+            "options": [
+              {
+                "id": "symbol:1912",
+                "text": "src/types.ZodString.nonempty"
+              },
+              {
+                "id": "symbol:38",
+                "text": "deno/lib/ZodError.ZodError.errors"
+              },
+              {
+                "id": "symbol:2237",
+                "text": "src/types.ZodBranded._parse"
+              },
+              {
+                "id": "symbol:1835",
+                "text": "src/types.ZodType.constructor"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/types.ts",
+                "start_line": 1096,
+                "end_line": 1096,
+                "symbol": "src/types.ZodString._addCheck",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:207",
+            "origin": "graph",
+            "question": "Which file imports `src/external.ts`?",
+            "options": [
+              {
+                "id": "file:211",
+                "text": "src/helpers/partialUtil.ts"
+              },
+              {
+                "id": "file:106",
+                "text": "deno/lib/benchmarks/discriminatedUnion.ts"
+              },
+              {
+                "id": "file:188",
+                "text": "src/__tests__/safeparse.test.ts"
+              },
+              {
+                "id": "file:214",
+                "text": "src/index.ts"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/index.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:execution_paths",
+        "key": "execution_paths",
+        "order": 6,
+        "title": "Key execution paths",
+        "objectives": [
+          "Trace a request or command from its entry point through the static call graph.",
+          "Point out calls the static analysis could not resolve."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:persistence_integrations",
+        "key": "persistence_integrations",
+        "order": 7,
+        "title": "Persistence and integrations",
+        "objectives": [
+          "Find where data is stored and loaded.",
+          "List the external services and libraries the code talks to."
+        ],
+        "reading_order": [],
+        "key_symbols": [],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [],
+        "quizzes": [],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:testing_errors",
+        "key": "testing_errors",
+        "order": 8,
+        "title": "Testing and error handling",
+        "objectives": [
+          "Find the tests and what they cover.",
+          "Explain how errors are represented and reported."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "deno/lib/ZodError.ts",
+            "reason": "defines ZodError",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 2,
+            "path": "src/ZodError.ts",
+            "reason": "defines ZodError",
+            "subsystem": "src"
+          },
+          {
+            "order": 3,
+            "path": "src/__tests__/object.test.ts",
+            "reason": "test file",
+            "subsystem": "src/__tests__"
+          },
+          {
+            "order": 4,
+            "path": "src/__tests__/string.test.ts",
+            "reason": "test file",
+            "subsystem": "src/__tests__"
+          },
+          {
+            "order": 5,
+            "path": "deno/lib/__tests__/object.test.ts",
+            "reason": "test file",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 6,
+            "path": "deno/lib/__tests__/primitive.test.ts",
+            "reason": "test file",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 7,
+            "path": "deno/lib/__tests__/string.test.ts",
+            "reason": "test file",
+            "subsystem": "deno/lib"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 37,
+            "name": "ZodError",
+            "qualified_name": "deno/lib/ZodError.ZodError",
+            "kind": "class",
+            "path": "deno/lib/ZodError.ts",
+            "start_line": 200,
+            "end_line": 323
+          },
+          {
+            "id": 1201,
+            "name": "ZodError",
+            "qualified_name": "src/ZodError.ZodError",
+            "kind": "class",
+            "path": "src/ZodError.ts",
+            "start_line": 200,
+            "end_line": 323
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Automated testing",
+            "description": "Tests call the code with known inputs and assert on the outputs, so regressions are caught automatically.",
+            "triggered_by": [
+              "testing",
+              "tests"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:37",
+            "kind": "locate",
+            "prompt": "Which file defines `deno/lib/ZodError.ZodError`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:imports:45",
+            "origin": "graph",
+            "question": "Which files import `deno/lib/ZodError.ts`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:203",
+                "text": "src/benchmarks/realworld.ts"
+              },
+              {
+                "id": "file:107",
+                "text": "deno/lib/benchmarks/index.ts"
+              },
+              {
+                "id": "file:114",
+                "text": "deno/lib/errors.ts"
+              },
+              {
+                "id": "file:115",
+                "text": "deno/lib/external.ts"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "deno/lib/external.ts",
+                "start_line": 6,
+                "end_line": 6,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "deno/lib/errors.ts",
+                "start_line": 2,
+                "end_line": 2,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:134",
+            "origin": "graph",
+            "question": "Which files import `src/ZodError.ts`? Select all that apply.",
+            "options": [
+              {
+                "id": "file:163",
+                "text": "src/__tests__/language-server.test.ts"
+              },
+              {
+                "id": "file:100",
+                "text": "deno/lib/__tests__/transformer.test.ts"
+              },
+              {
+                "id": "file:207",
+                "text": "src/external.ts"
+              },
+              {
+                "id": "file:206",
+                "text": "src/errors.ts"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/external.ts",
+                "start_line": 6,
+                "end_line": 6,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "src/errors.ts",
+                "start_line": 2,
+                "end_line": 2,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:algorithms",
+        "key": "algorithms",
+        "order": 9,
+        "title": "Important algorithms",
+        "objectives": [
+          "Read the largest and most central functions closely.",
+          "Explain the algorithm each one implements and its cost."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "deno/lib/types.ts",
+            "reason": "contains _parse (large and central)",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 2,
+            "path": "deno/lib/locales/en.ts",
+            "reason": "contains errorMap (large and central)",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 3,
+            "path": "src/types.ts",
+            "reason": "contains _parse (large and central)",
+            "subsystem": "src"
+          },
+          {
+            "order": 4,
+            "path": "src/locales/en.ts",
+            "reason": "contains errorMap (large and central)",
+            "subsystem": "src"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 756,
+            "name": "_parse",
+            "qualified_name": "deno/lib/types.ZodString._parse",
+            "kind": "method",
+            "path": "deno/lib/types.ts",
+            "start_line": 774,
+            "end_line": 1081
+          },
+          {
+            "id": 1885,
+            "name": "_parse",
+            "qualified_name": "src/types.ZodString._parse",
+            "kind": "method",
+            "path": "src/types.ts",
+            "start_line": 774,
+            "end_line": 1081
+          },
+          {
+            "id": 648,
+            "name": "errorMap",
+            "qualified_name": "deno/lib/locales/en.errorMap",
+            "kind": "function",
+            "path": "deno/lib/locales/en.ts",
+            "start_line": 4,
+            "end_line": 148
+          },
+          {
+            "id": 1777,
+            "name": "errorMap",
+            "qualified_name": "src/locales/en.errorMap",
+            "kind": "function",
+            "path": "src/locales/en.ts",
+            "start_line": 4,
+            "end_line": 148
+          },
+          {
+            "id": 1071,
+            "name": "_parse",
+            "qualified_name": "deno/lib/types.ZodEffects._parse",
+            "kind": "method",
+            "path": "deno/lib/types.ts",
+            "start_line": 4628,
+            "end_line": 4751
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [],
+        "exercises": [
+          {
+            "id": "ex:locate:symbol:756",
+            "kind": "locate",
+            "prompt": "Which file defines `deno/lib/types.ZodString._parse`?",
+            "target": null,
+            "answer_format": "node",
+            "deterministic_check": true,
+            "hint": "Use symbol search, then open the definition."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:756",
+            "origin": "graph",
+            "question": "Which of these does `deno/lib/types.ZodString._parse` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:1939",
+                "text": "src/types.ZodNumber._parse"
+              },
+              {
+                "id": "symbol:1203",
+                "text": "src/ZodError.ZodError.constructor"
+              },
+              {
+                "id": "symbol:589",
+                "text": "deno/lib/helpers/parseUtil.addIssueToContext"
+              },
+              {
+                "id": "symbol:684",
+                "text": "deno/lib/types.ZodType._getOrReturnCtx"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "deno/lib/types.ts",
+                "start_line": 782,
+                "end_line": 782,
+                "symbol": "deno/lib/types.ZodString._parse",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "deno/lib/types.ts",
+                "start_line": 781,
+                "end_line": 781,
+                "symbol": "deno/lib/types.ZodString._parse",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:calls:1885",
+            "origin": "graph",
+            "question": "Which of these does `src/types.ZodString._parse` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:2252",
+                "text": "src/types.cleanParams"
+              },
+              {
+                "id": "symbol:1757",
+                "text": "src/helpers/util.util.find"
+              },
+              {
+                "id": "symbol:1718",
+                "text": "src/helpers/parseUtil.addIssueToContext"
+              },
+              {
+                "id": "symbol:1813",
+                "text": "src/types.ZodType._getOrReturnCtx"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "src/types.ts",
+                "start_line": 782,
+                "end_line": 782,
+                "symbol": "src/types.ZodString._parse",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "src/types.ts",
+                "start_line": 781,
+                "end_line": 781,
+                "symbol": "src/types.ZodString._parse",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      },
+      {
+        "id": "stage:tradeoffs",
+        "key": "tradeoffs",
+        "order": 10,
+        "title": "Trade-offs",
+        "objectives": [
+          "Spot dependency cycles, layer crossings and highly coupled files.",
+          "Discuss what these choices make easy and what they make hard."
+        ],
+        "reading_order": [
+          {
+            "order": 1,
+            "path": "deno/lib/index.ts",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 2,
+            "path": "deno/lib/external.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 3,
+            "path": "deno/lib/ZodError.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 4,
+            "path": "deno/lib/errors.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 5,
+            "path": "deno/lib/helpers/parseUtil.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "deno/lib"
+          },
+          {
+            "order": 6,
+            "path": "src/index.ts",
+            "reason": "high betweenness: many dependency paths cross it",
+            "subsystem": "src"
+          },
+          {
+            "order": 7,
+            "path": "src/external.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "src"
+          },
+          {
+            "order": 8,
+            "path": "src/ZodError.ts",
+            "reason": "in an import cycle of 8 files",
+            "subsystem": "src"
+          }
+        ],
+        "key_symbols": [
+          {
+            "id": 589,
+            "name": "addIssueToContext",
+            "qualified_name": "deno/lib/helpers/parseUtil.addIssueToContext",
+            "kind": "function",
+            "path": "deno/lib/helpers/parseUtil.ts",
+            "start_line": 72,
+            "end_line": 89
+          },
+          {
+            "id": 603,
+            "name": "OK",
+            "qualified_name": "deno/lib/helpers/parseUtil.OK",
+            "kind": "function",
+            "path": "deno/lib/helpers/parseUtil.ts",
+            "start_line": 175,
+            "end_line": 175
+          },
+          {
+            "id": 39,
+            "name": "constructor",
+            "qualified_name": "deno/lib/ZodError.ZodError.constructor",
+            "kind": "method",
+            "path": "deno/lib/ZodError.ts",
+            "start_line": 207,
+            "end_line": 219
+          },
+          {
+            "id": 1203,
+            "name": "constructor",
+            "qualified_name": "src/ZodError.ZodError.constructor",
+            "kind": "method",
+            "path": "src/ZodError.ts",
+            "start_line": 207,
+            "end_line": 219
+          },
+          {
+            "id": 571,
+            "name": "getErrorMap",
+            "qualified_name": "deno/lib/errors.getErrorMap",
+            "kind": "function",
+            "path": "deno/lib/errors.ts",
+            "start_line": 11,
+            "end_line": 13
+          },
+          {
+            "id": 582,
+            "name": "makeIssue",
+            "qualified_name": "deno/lib/helpers/parseUtil.makeIssue",
+            "kind": "function",
+            "path": "deno/lib/helpers/parseUtil.ts",
+            "start_line": 6,
+            "end_line": 41
+          }
+        ],
+        "call_paths": [],
+        "prerequisites": [
+          {
+            "name": "Module dependency cycles",
+            "description": "When modules import each other in a cycle, none can be understood or changed alone.",
+            "triggered_by": [
+              "cycles"
+            ],
+            "general_knowledge": true
+          }
+        ],
+        "exercises": [
+          {
+            "id": "ex:impact:115",
+            "kind": "predict_impact",
+            "prompt": "If the public interface of `deno/lib/external.ts` changed, which files would be affected first? List the files that import it directly.",
+            "target": "file:115",
+            "answer_format": "nodes",
+            "deterministic_check": true,
+            "hint": "Look at the incoming import edges of this file in the file graph."
+          }
+        ],
+        "quizzes": [
+          {
+            "id": "quiz:calls:589",
+            "origin": "graph",
+            "question": "Which of these does `deno/lib/helpers/parseUtil.addIssueToContext` call? Select all that apply.",
+            "options": [
+              {
+                "id": "symbol:792",
+                "text": "deno/lib/types.ZodString.isURL"
+              },
+              {
+                "id": "symbol:1683",
+                "text": "src/benchmarks/string.manual"
+              },
+              {
+                "id": "symbol:582",
+                "text": "deno/lib/helpers/parseUtil.makeIssue"
+              },
+              {
+                "id": "symbol:571",
+                "text": "deno/lib/errors.getErrorMap"
+              }
+            ],
+            "multiple": true,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "deno/lib/helpers/parseUtil.ts",
+                "start_line": 76,
+                "end_line": 76,
+                "symbol": "deno/lib/helpers/parseUtil.addIssueToContext",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              },
+              {
+                "id": "G2",
+                "path": "deno/lib/helpers/parseUtil.ts",
+                "start_line": 77,
+                "end_line": 77,
+                "symbol": "deno/lib/helpers/parseUtil.addIssueToContext",
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          },
+          {
+            "id": "quiz:imports:115",
+            "origin": "graph",
+            "question": "Which file imports `deno/lib/external.ts`?",
+            "options": [
+              {
+                "id": "file:80",
+                "text": "deno/lib/__tests__/number.test.ts"
+              },
+              {
+                "id": "file:98",
+                "text": "deno/lib/__tests__/standard-schema.test.ts"
+              },
+              {
+                "id": "file:77",
+                "text": "deno/lib/__tests__/nan.test.ts"
+              },
+              {
+                "id": "file:122",
+                "text": "deno/lib/index.ts"
+              }
+            ],
+            "multiple": false,
+            "evidence": [
+              {
+                "id": "G1",
+                "path": "deno/lib/index.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "symbol": null,
+                "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+              }
+            ]
+          }
+        ],
+        "status": "not_started",
+        "walkthrough_cached": {
+          "beginner": false,
+          "technical": false
+        }
+      }
+    ],
+    "completed_items": 0,
+    "total_items": 28,
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "item_progress": {}
+  }
+}

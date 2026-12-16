@@ -1,0 +1,4542 @@
+{
+  "kind": "overview",
+  "schema_version": 1,
+  "repo_id": "codeatlas-3775458f",
+  "repo_name": "codeatlas",
+  "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+  "generated_at": "2026-12-16T17:57:14.071768Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "codeatlas-3775458f",
+    "commit": "1b218c07dc37bf70f9b999e0569a0f4b76b63674",
+    "extracted": {
+      "description": "CodeAtlas is a local-first, read-only tool for understanding codebases. You import a Git repository, by URL or local path, and browse it through these features:",
+      "description_evidence": {
+        "path": "README.md",
+        "line": 3,
+        "end_line": 3,
+        "excerpt": null
+      },
+      "languages": [
+        {
+          "language": "json",
+          "tier": "basic",
+          "files": 34,
+          "loc": 59939,
+          "bytes": 1751520,
+          "share": 0.508
+        },
+        {
+          "language": "python",
+          "tier": "deep",
+          "files": 193,
+          "loc": 39241,
+          "bytes": 1714148,
+          "share": 0.3326
+        },
+        {
+          "language": "typescript",
+          "tier": "deep",
+          "files": 85,
+          "loc": 14606,
+          "bytes": 678080,
+          "share": 0.1238
+        },
+        {
+          "language": "markdown",
+          "tier": "basic",
+          "files": 22,
+          "loc": 2519,
+          "bytes": 311596,
+          "share": 0.0213
+        },
+        {
+          "language": "css",
+          "tier": "basic",
+          "files": 1,
+          "loc": 592,
+          "bytes": 42738,
+          "share": 0.005
+        },
+        {
+          "language": "sql",
+          "tier": "basic",
+          "files": 10,
+          "loc": 295,
+          "bytes": 15139,
+          "share": 0.0025
+        },
+        {
+          "language": "go",
+          "tier": "standard",
+          "files": 9,
+          "loc": 88,
+          "bytes": 1852,
+          "share": 0.0007
+        },
+        {
+          "language": "toml",
+          "tier": "basic",
+          "files": 5,
+          "loc": 88,
+          "bytes": 2635,
+          "share": 0.0007
+        },
+        {
+          "language": "java",
+          "tier": "standard",
+          "files": 12,
+          "loc": 86,
+          "bytes": 2250,
+          "share": 0.0007
+        },
+        {
+          "language": "cpp",
+          "tier": "standard",
+          "files": 9,
+          "loc": 67,
+          "bytes": 1393,
+          "share": 0.0006
+        },
+        {
+          "language": "yaml",
+          "tier": "basic",
+          "files": 4,
+          "loc": 64,
+          "bytes": 197216,
+          "share": 0.0005
+        },
+        {
+          "language": "shell",
+          "tier": "basic",
+          "files": 3,
+          "loc": 63,
+          "bytes": 3050,
+          "share": 0.0005
+        },
+        {
+          "language": "c",
+          "tier": "standard",
+          "files": 11,
+          "loc": 61,
+          "bytes": 1201,
+          "share": 0.0005
+        },
+        {
+          "language": "rust",
+          "tier": "standard",
+          "files": 10,
+          "loc": 61,
+          "bytes": 1456,
+          "share": 0.0005
+        },
+        {
+          "language": "gitignore",
+          "tier": "basic",
+          "files": 4,
+          "loc": 56,
+          "bytes": 747,
+          "share": 0.0005
+        },
+        {
+          "language": "javascript",
+          "tier": "deep",
+          "files": 8,
+          "loc": 49,
+          "bytes": 1059,
+          "share": 0.0004
+        },
+        {
+          "language": "kotlin",
+          "tier": "standard",
+          "files": 9,
+          "loc": 43,
+          "bytes": 1162,
+          "share": 0.0004
+        },
+        {
+          "language": "makefile",
+          "tier": "basic",
+          "files": 2,
+          "loc": 41,
+          "bytes": 1762,
+          "share": 0.0003
+        },
+        {
+          "language": "html",
+          "tier": "basic",
+          "files": 1,
+          "loc": 13,
+          "bytes": 374,
+          "share": 0.0001
+        },
+        {
+          "language": "xml",
+          "tier": "basic",
+          "files": 1,
+          "loc": 13,
+          "bytes": 354,
+          "share": 0.0001
+        },
+        {
+          "language": "cmake",
+          "tier": "basic",
+          "files": 1,
+          "loc": 2,
+          "bytes": 59,
+          "share": 0.0
+        },
+        {
+          "language": "dockerfile",
+          "tier": "basic",
+          "files": 1,
+          "loc": 2,
+          "bytes": 34,
+          "share": 0.0
+        },
+        {
+          "language": "env",
+          "tier": "basic",
+          "files": 1,
+          "loc": 1,
+          "bytes": 14,
+          "share": 0.0
+        }
+      ],
+      "frameworks": [
+        {
+          "name": "Vite",
+          "category": "build",
+          "version_spec": "^8.4.0",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 7,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Click",
+          "category": "cli",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "tests/conftest.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Typer",
+          "category": "cli",
+          "version_spec": ">=0.15",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "NumPy",
+          "category": "data",
+          "version_spec": ">=2.5.5",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 17,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "HTTPX",
+          "category": "http-client",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "tests/test_ai_client.py",
+              "line": 394,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Requests",
+          "category": "http-client",
+          "version_spec": "==2.32.3",
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/pyshop/pyproject.toml",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Serde",
+          "category": "serialization",
+          "version_spec": "1",
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/rscli/Cargo.toml",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "TanStack Query",
+          "category": "state",
+          "version_spec": "^5.108.7",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 27,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Playwright",
+          "category": "testing",
+          "version_spec": "^1.66.0",
+          "evidence": [
+            {
+              "path": "e2e/package.json",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/package.json",
+              "line": 45,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pytest",
+          "category": "testing",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "evals/test_evals.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Vitest",
+          "category": "testing",
+          "version_spec": "^5.1.2",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 13,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "React",
+          "category": "ui",
+          "version_spec": "^19.3.1",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 19,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "React DOM",
+          "category": "ui",
+          "version_spec": "^19.3.1",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 37,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Tailwind CSS",
+          "category": "ui",
+          "version_spec": "^4.3.5",
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": 26,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Pydantic",
+          "category": "validation",
+          "version_spec": ">=2.9",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "chi",
+          "category": "web",
+          "version_spec": "v5.0.12",
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/goapi/go.mod",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Express",
+          "category": "web",
+          "version_spec": "^4.19.0",
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/tsweb/package.json",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/fixtures/repos/tsweb/src/index.ts",
+              "line": 7,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "FastAPI",
+          "category": "web",
+          "version_spec": ">=0.115",
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/fixtures/repos/pyshop/pyproject.toml",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/server/app.py",
+              "line": 154,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "net/http",
+          "category": "web",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/goapi/main.go",
+              "line": 12,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Spring",
+          "category": "web",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/web/HelloController.java",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/web/HelloController.java",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "Starlette",
+          "category": "web",
+          "version_spec": null,
+          "evidence": [
+            {
+              "path": "codeatlas/server/problems.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "structure": [
+        {
+          "path": ".github",
+          "kind": "dir",
+          "files": 1,
+          "children": [
+            {
+              "path": ".github/workflows",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "benchmarks",
+          "kind": "dir",
+          "files": 20,
+          "children": [
+            {
+              "path": "benchmarks/results",
+              "kind": "dir",
+              "files": 17,
+              "children": []
+            },
+            {
+              "path": "benchmarks/README.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "benchmarks/__init__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "benchmarks/run_indexing.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "codeatlas",
+          "kind": "dir",
+          "files": 174,
+          "children": [
+            {
+              "path": "codeatlas/ai",
+              "kind": "dir",
+              "files": 23,
+              "children": []
+            },
+            {
+              "path": "codeatlas/export",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": "codeatlas/gitinfo",
+              "kind": "dir",
+              "files": 4,
+              "children": []
+            },
+            {
+              "path": "codeatlas/graph",
+              "kind": "dir",
+              "files": 5,
+              "children": []
+            },
+            {
+              "path": "codeatlas/indexing",
+              "kind": "dir",
+              "files": 5,
+              "children": []
+            },
+            {
+              "path": "codeatlas/ingest",
+              "kind": "dir",
+              "files": 6,
+              "children": []
+            },
+            {
+              "path": "codeatlas/learning",
+              "kind": "dir",
+              "files": 8,
+              "children": []
+            },
+            {
+              "path": "codeatlas/overview",
+              "kind": "dir",
+              "files": 4,
+              "children": []
+            },
+            {
+              "path": "codeatlas/parsing",
+              "kind": "dir",
+              "files": 46,
+              "children": []
+            },
+            {
+              "path": "codeatlas/resolve",
+              "kind": "dir",
+              "files": 10,
+              "children": []
+            },
+            {
+              "path": "codeatlas/search",
+              "kind": "dir",
+              "files": 6,
+              "children": []
+            },
+            {
+              "path": "codeatlas/server",
+              "kind": "dir",
+              "files": 33,
+              "children": []
+            },
+            {
+              "path": "codeatlas/store",
+              "kind": "dir",
+              "files": 16,
+              "children": []
+            },
+            {
+              "path": "codeatlas/__init__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "codeatlas/__main__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "codeatlas/cli.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "codeatlas/config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "codeatlas/py.typed",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "docs",
+          "kind": "dir",
+          "files": 3,
+          "children": [
+            {
+              "path": "docs/BENCHMARK_RESULTS.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/DESIGN_DECISIONS.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "docs/TEST_VALIDATION.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "e2e",
+          "kind": "dir",
+          "files": 15,
+          "children": [
+            {
+              "path": "e2e/support",
+              "kind": "dir",
+              "files": 4,
+              "children": []
+            },
+            {
+              "path": "e2e/tests",
+              "kind": "dir",
+              "files": 6,
+              "children": []
+            },
+            {
+              "path": "e2e/.gitignore",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "e2e/package.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "e2e/playwright.config.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "e2e/pnpm-lock.yaml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "e2e/tsconfig.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "evals",
+          "kind": "dir",
+          "files": 85,
+          "children": [
+            {
+              "path": "evals/ai",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/fixtures",
+              "kind": "dir",
+              "files": 72,
+              "children": []
+            },
+            {
+              "path": "evals/retrieval",
+              "kind": "dir",
+              "files": 3,
+              "children": []
+            },
+            {
+              "path": "evals/.gitkeep",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/README.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/__init__.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/common.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/run_ai.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/run_impact.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/run_retrieval.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/run_static.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "evals/test_evals.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "examples",
+          "kind": "dir",
+          "files": 1,
+          "children": [
+            {
+              "path": "examples/.gitkeep",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "frontend",
+          "kind": "dir",
+          "files": 73,
+          "children": [
+            {
+              "path": "frontend/public",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/src",
+              "kind": "dir",
+              "files": 58,
+              "children": []
+            },
+            {
+              "path": "frontend/tests",
+              "kind": "dir",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/.gitignore",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/.oxlintrc.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/API_REQUESTS.md",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/components.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/index.html",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/package.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/playwright.config.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/pnpm-lock.yaml",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/tsconfig.app.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/tsconfig.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/tsconfig.node.json",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/vite.config.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "frontend/vitest.config.ts",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "scripts",
+          "kind": "dir",
+          "files": 4,
+          "children": [
+            {
+              "path": "scripts/dev.sh",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/export_openapi.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/gen_api.sh",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "scripts/measure_index_rss.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": "tests",
+          "kind": "dir",
+          "files": 95,
+          "children": [
+            {
+              "path": "tests/fixtures",
+              "kind": "dir",
+              "files": 60,
+              "children": []
+            },
+            {
+              "path": "tests/conftest.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/helpers.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_ai_client.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_ai_providers.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_ai_source_privacy.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_api.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_api_contract.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_ask.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_chunking.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_citations.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_cli.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_config.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_embedding_consent.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_embeddings.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_export.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_git.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_graph.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_hybrid.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_incremental.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_ingest.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_jobs.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_learning.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_learning_path.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            },
+            {
+              "path": "tests/test_memory_budget.py",
+              "kind": "file",
+              "files": 1,
+              "children": []
+            }
+          ]
+        },
+        {
+          "path": ".gitignore",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": ".python-version",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "AGENTS.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "CLAUDE.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "ISSUES.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "Makefile",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "REVIEW.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "SPEC.md",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "pyproject.toml",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        },
+        {
+          "path": "uv.lock",
+          "kind": "file",
+          "files": 1,
+          "children": []
+        }
+      ],
+      "major_modules": [
+        {
+          "id": "subsystem:frontend/src",
+          "name": "frontend/src",
+          "files": 58,
+          "pagerank": 0.164538,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests/fixtures",
+          "name": "tests/fixtures",
+          "files": 60,
+          "pagerank": 0.13241,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:evals/fixtures",
+          "name": "evals/fixtures",
+          "files": 72,
+          "pagerank": 0.128207,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:codeatlas/server",
+          "name": "codeatlas/server",
+          "files": 33,
+          "pagerank": 0.102421,
+          "layer": "interface"
+        },
+        {
+          "id": "subsystem:codeatlas/parsing",
+          "name": "codeatlas/parsing",
+          "files": 46,
+          "pagerank": 0.074789,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:codeatlas",
+          "name": "codeatlas",
+          "files": 5,
+          "pagerank": 0.053615,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:codeatlas/ai",
+          "name": "codeatlas/ai",
+          "files": 23,
+          "pagerank": 0.053194,
+          "layer": "other"
+        },
+        {
+          "id": "subsystem:tests",
+          "name": "tests",
+          "files": 35,
+          "pagerank": 0.043303,
+          "layer": "tests"
+        },
+        {
+          "id": "subsystem:codeatlas/store",
+          "name": "codeatlas/store",
+          "files": 16,
+          "pagerank": 0.040666,
+          "layer": "persistence"
+        },
+        {
+          "id": "subsystem:codeatlas/resolve",
+          "name": "codeatlas/resolve",
+          "files": 10,
+          "pagerank": 0.024488,
+          "layer": "other"
+        }
+      ],
+      "important_files": [
+        {
+          "path": "codeatlas/config.py",
+          "reasons": [
+            "high PageRank (#1)",
+            "imported by 35 files"
+          ],
+          "pagerank": 0.046681
+        },
+        {
+          "path": "codeatlas/server/models/common.py",
+          "reasons": [
+            "high PageRank (#2)",
+            "imported by 49 files"
+          ],
+          "pagerank": 0.037106
+        },
+        {
+          "path": "frontend/src/api/types.ts",
+          "reasons": [
+            "high PageRank (#3)",
+            "imported by 34 files"
+          ],
+          "pagerank": 0.026351
+        },
+        {
+          "path": "frontend/src/api/schema.d.ts",
+          "reasons": [
+            "high PageRank (#4)",
+            "imported by 3 files"
+          ],
+          "pagerank": 0.025177
+        },
+        {
+          "path": "codeatlas/parsing/facts.py",
+          "reasons": [
+            "high PageRank (#5)",
+            "imported by 17 files"
+          ],
+          "pagerank": 0.016752
+        },
+        {
+          "path": "codeatlas/ai/redaction.py",
+          "reasons": [
+            "high PageRank (#6)",
+            "imported by 11 files"
+          ],
+          "pagerank": 0.00903
+        },
+        {
+          "path": "evals/fixtures/c/include/left.h",
+          "reasons": [
+            "high PageRank (#7)",
+            "imported by 2 files"
+          ],
+          "pagerank": 0.008986
+        },
+        {
+          "path": "evals/fixtures/c/include/right.h",
+          "reasons": [
+            "high PageRank (#8)",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.008735
+        },
+        {
+          "path": "codeatlas/resolve/context.py",
+          "reasons": [
+            "high PageRank (#9)",
+            "imported by 12 files"
+          ],
+          "pagerank": 0.008226
+        },
+        {
+          "path": "codeatlas/store/db.py",
+          "reasons": [
+            "high PageRank (#10)",
+            "imported by 4 files"
+          ],
+          "pagerank": 0.007943
+        },
+        {
+          "path": "benchmarks/run_indexing.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.00123
+        },
+        {
+          "path": "evals/run_ai.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.00123
+        },
+        {
+          "path": "evals/run_impact.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.00123
+        },
+        {
+          "path": "evals/run_retrieval.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.00123
+        },
+        {
+          "path": "evals/run_static.py",
+          "reasons": [
+            "static entry-point candidate",
+            "imported by 1 file"
+          ],
+          "pagerank": 0.00123
+        }
+      ],
+      "entry_points": [
+        {
+          "kind": "python_main",
+          "label": "benchmarks.run_indexing (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "benchmarks/run_indexing.py",
+            "line": 413,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "benchmarks/run_indexing.py",
+            "line": 413,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "codeatlas.__main__ (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "codeatlas/__main__.py",
+            "line": 3,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "codeatlas/__main__.py",
+            "line": 3,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "evals.run_ai (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "evals/run_ai.py",
+            "line": 399,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "evals/run_ai.py",
+            "line": 399,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "evals.run_impact (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "evals/run_impact.py",
+            "line": 283,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "evals/run_impact.py",
+            "line": 283,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "evals.run_retrieval (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "evals/run_retrieval.py",
+            "line": 379,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "evals/run_retrieval.py",
+            "line": 379,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "evals.run_static (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "evals/run_static.py",
+            "line": 285,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "evals/run_static.py",
+            "line": 285,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "project_script",
+          "label": "codeatlas",
+          "command": "codeatlas.cli:app",
+          "evidence": {
+            "path": "pyproject.toml",
+            "line": 26,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": null
+        },
+        {
+          "kind": "python_main",
+          "label": "scripts.export_openapi (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "scripts/export_openapi.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "scripts/export_openapi.py",
+            "line": 45,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "python_main",
+          "label": "scripts.measure_index_rss (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "scripts/measure_index_rss.py",
+            "line": 149,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "scripts/measure_index_rss.py",
+            "line": 149,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "go_main",
+          "label": "example.com/goapi (func main)",
+          "command": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/goapi/main.go",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "tests/fixtures/repos/goapi/main.go",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "jvm_main",
+          "label": "com.acme.App.main",
+          "command": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/App.java",
+            "line": 6,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/App.java",
+            "line": 6,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "jvm_main",
+          "label": "com.acme.main",
+          "command": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/ktapp/src/main/kotlin/com/acme/Main.kt",
+            "line": 3,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "tests/fixtures/repos/ktapp/src/main/kotlin/com/acme/Main.kt",
+            "line": 3,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "project_script",
+          "label": "pyshop",
+          "command": "shop.cli:main",
+          "evidence": {
+            "path": "tests/fixtures/repos/pyshop/pyproject.toml",
+            "line": 7,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": null
+        },
+        {
+          "kind": "python_main",
+          "label": "tests.fixtures.repos.pyshop.shop.cli (__main__)",
+          "command": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/pyshop/shop/cli.py",
+            "line": 8,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "tests/fixtures/repos/pyshop/shop/cli.py",
+            "line": 8,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "kind": "rust_main",
+          "label": "rscli (fn main)",
+          "command": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/rscli/src/main.rs",
+            "line": 5,
+            "end_line": null,
+            "excerpt": null
+          },
+          "target": {
+            "path": "tests/fixtures/repos/rscli/src/main.rs",
+            "line": 5,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "endpoints": [
+        {
+          "id": 1,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/",
+          "handler": "symbol:2253",
+          "handler_label": "codeatlas.server.app._install_spa.home",
+          "evidence": {
+            "path": "codeatlas/server/app.py",
+            "line": 154,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 2,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/{path:path}",
+          "handler": "symbol:2254",
+          "handler_label": "codeatlas.server.app._install_spa.spa",
+          "evidence": {
+            "path": "codeatlas/server/app.py",
+            "line": 174,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 3,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/ask",
+          "handler": "symbol:3390",
+          "handler_label": "codeatlas.server.routers.ai.ask",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 61,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 4,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/consent",
+          "handler": "symbol:3392",
+          "handler_label": "codeatlas.server.routers.ai.set_consent",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 101,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 5,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/explain",
+          "handler": "symbol:3393",
+          "handler_label": "codeatlas.server.routers.ai.explain",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 150,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 6,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/saved-answers",
+          "handler": "symbol:3394",
+          "handler_label": "codeatlas.server.routers.ai.create_saved_answer",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 164,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 7,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/saved-answers",
+          "handler": "symbol:3395",
+          "handler_label": "codeatlas.server.routers.ai.list_saved_answers",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 194,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 8,
+          "framework": "fastapi",
+          "method": "DELETE",
+          "path": "/repos/{repo_id}/saved-answers/{answer_id}",
+          "handler": "symbol:3396",
+          "handler_label": "codeatlas.server.routers.ai.delete_saved_answer",
+          "evidence": {
+            "path": "codeatlas/server/routers/ai.py",
+            "line": 200,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 9,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/export",
+          "handler": "symbol:3398",
+          "handler_label": "codeatlas.server.routers.export.export",
+          "evidence": {
+            "path": "codeatlas/server/routers/export.py",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 10,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/graph",
+          "handler": "symbol:3400",
+          "handler_label": "codeatlas.server.routers.graph.get_graph",
+          "evidence": {
+            "path": "codeatlas/server/routers/graph.py",
+            "line": 30,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 11,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/callpaths",
+          "handler": "symbol:3401",
+          "handler_label": "codeatlas.server.routers.graph.get_callpaths",
+          "evidence": {
+            "path": "codeatlas/server/routers/graph.py",
+            "line": 111,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 12,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/callgraph",
+          "handler": "symbol:3402",
+          "handler_label": "codeatlas.server.routers.graph.get_callgraph",
+          "evidence": {
+            "path": "codeatlas/server/routers/graph.py",
+            "line": 138,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 13,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/metrics",
+          "handler": "symbol:3403",
+          "handler_label": "codeatlas.server.routers.graph.get_metrics",
+          "evidence": {
+            "path": "codeatlas/server/routers/graph.py",
+            "line": 162,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 14,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/impact",
+          "handler": "symbol:3404",
+          "handler_label": "codeatlas.server.routers.graph.get_impact",
+          "evidence": {
+            "path": "codeatlas/server/routers/graph.py",
+            "line": 178,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 15,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/learning",
+          "handler": "symbol:3407",
+          "handler_label": "codeatlas.server.routers.learning.get_learning",
+          "evidence": {
+            "path": "codeatlas/server/routers/learning.py",
+            "line": 42,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 16,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/learning/progress",
+          "handler": "symbol:3408",
+          "handler_label": "codeatlas.server.routers.learning.post_learning_progress",
+          "evidence": {
+            "path": "codeatlas/server/routers/learning.py",
+            "line": 76,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 17,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/interview",
+          "handler": "symbol:3409",
+          "handler_label": "codeatlas.server.routers.learning.get_interview",
+          "evidence": {
+            "path": "codeatlas/server/routers/learning.py",
+            "line": 93,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 18,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/interview/rating",
+          "handler": "symbol:3410",
+          "handler_label": "codeatlas.server.routers.learning.post_interview_rating",
+          "evidence": {
+            "path": "codeatlas/server/routers/learning.py",
+            "line": 126,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 19,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/interview/grade",
+          "handler": "symbol:3411",
+          "handler_label": "codeatlas.server.routers.learning.post_interview_grade",
+          "evidence": {
+            "path": "codeatlas/server/routers/learning.py",
+            "line": 142,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 20,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/settings",
+          "handler": "symbol:3416",
+          "handler_label": "codeatlas.server.routers.meta.get_settings",
+          "evidence": {
+            "path": "codeatlas/server/routers/meta.py",
+            "line": 48,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 21,
+          "framework": "fastapi",
+          "method": "PUT",
+          "path": "/settings",
+          "handler": "symbol:3417",
+          "handler_label": "codeatlas.server.routers.meta.put_settings",
+          "evidence": {
+            "path": "codeatlas/server/routers/meta.py",
+            "line": 54,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 22,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/providers",
+          "handler": "symbol:3418",
+          "handler_label": "codeatlas.server.routers.meta.get_providers",
+          "evidence": {
+            "path": "codeatlas/server/routers/meta.py",
+            "line": 72,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 23,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/languages",
+          "handler": "symbol:3419",
+          "handler_label": "codeatlas.server.routers.meta.get_languages",
+          "evidence": {
+            "path": "codeatlas/server/routers/meta.py",
+            "line": 123,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 24,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/usage",
+          "handler": "symbol:3420",
+          "handler_label": "codeatlas.server.routers.meta.get_usage",
+          "evidence": {
+            "path": "codeatlas/server/routers/meta.py",
+            "line": 128,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 25,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/overview",
+          "handler": "symbol:3424",
+          "handler_label": "codeatlas.server.routers.overview.get_overview",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 36,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 26,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/architecture",
+          "handler": "symbol:3425",
+          "handler_label": "codeatlas.server.routers.overview.get_architecture",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 58,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 27,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/git/hotspots",
+          "handler": "symbol:3428",
+          "handler_label": "codeatlas.server.routers.overview.get_git_hotspots",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 89,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 28,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/git/history",
+          "handler": "symbol:3429",
+          "handler_label": "codeatlas.server.routers.overview.get_git_history",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 104,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 29,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/git/cochange",
+          "handler": "symbol:3430",
+          "handler_label": "codeatlas.server.routers.overview.get_git_cochange",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 121,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 30,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/git/activity",
+          "handler": "symbol:3431",
+          "handler_label": "codeatlas.server.routers.overview.get_git_activity",
+          "evidence": {
+            "path": "codeatlas/server/routers/overview.py",
+            "line": 137,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 31,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos",
+          "handler": "symbol:3444",
+          "handler_label": "codeatlas.server.routers.repos.create_repo",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 55,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 32,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos",
+          "handler": "symbol:3446",
+          "handler_label": "codeatlas.server.routers.repos.list_repos",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 103,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 33,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}",
+          "handler": "symbol:3447",
+          "handler_label": "codeatlas.server.routers.repos.get_repo",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 109,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 34,
+          "framework": "fastapi",
+          "method": "DELETE",
+          "path": "/repos/{repo_id}",
+          "handler": "symbol:3450",
+          "handler_label": "codeatlas.server.routers.repos.delete_repo",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 178,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 35,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/repos/{repo_id}/refresh",
+          "handler": "symbol:3454",
+          "handler_label": "codeatlas.server.routers.repos.refresh_repo",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 243,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 36,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/jobs/{job_id}",
+          "handler": "symbol:3457",
+          "handler_label": "codeatlas.server.routers.repos.get_job",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 268,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 37,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/jobs/{job_id}/events",
+          "handler": "symbol:3458",
+          "handler_label": "codeatlas.server.routers.repos.job_events",
+          "evidence": {
+            "path": "codeatlas/server/routers/repos.py",
+            "line": 277,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 38,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/search",
+          "handler": "symbol:3463",
+          "handler_label": "codeatlas.server.routers.search.search",
+          "evidence": {
+            "path": "codeatlas/server/routers/search.py",
+            "line": 28,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 39,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/tree",
+          "handler": "symbol:3465",
+          "handler_label": "codeatlas.server.routers.source.get_tree",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 38,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 40,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/file",
+          "handler": "symbol:3466",
+          "handler_label": "codeatlas.server.routers.source.get_file",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 54,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 41,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/definition",
+          "handler": "symbol:3467",
+          "handler_label": "codeatlas.server.routers.source.get_definition",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 64,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 42,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/references",
+          "handler": "symbol:3468",
+          "handler_label": "codeatlas.server.routers.source.get_references",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 80,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 43,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/symbols",
+          "handler": "symbol:3469",
+          "handler_label": "codeatlas.server.routers.source.list_symbols",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 97,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 44,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/repos/{repo_id}/symbols/{symbol_id}",
+          "handler": "symbol:3470",
+          "handler_label": "codeatlas.server.routers.source.get_symbol",
+          "evidence": {
+            "path": "codeatlas/server/routers/source.py",
+            "line": 117,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 45,
+          "framework": "net/http",
+          "method": "ANY",
+          "path": "/items",
+          "handler": null,
+          "handler_label": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/goapi/main.go",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 46,
+          "framework": "spring",
+          "method": "GET",
+          "path": "/hello",
+          "handler": "symbol:4516",
+          "handler_label": "com.acme.web.HelloController.hello",
+          "evidence": {
+            "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/web/HelloController.java",
+            "line": 9,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 47,
+          "framework": "fastapi",
+          "method": "GET",
+          "path": "/orders/{order_id}",
+          "handler": "symbol:4527",
+          "handler_label": "tests.fixtures.repos.pyshop.shop.api.get_order",
+          "evidence": {
+            "path": "tests/fixtures/repos/pyshop/shop/api.py",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 48,
+          "framework": "fastapi",
+          "method": "POST",
+          "path": "/orders",
+          "handler": "symbol:4528",
+          "handler_label": "tests.fixtures.repos.pyshop.shop.api.create_order",
+          "evidence": {
+            "path": "tests/fixtures/repos/pyshop/shop/api.py",
+            "line": 15,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "id": 49,
+          "framework": "express",
+          "method": "GET",
+          "path": "/cart",
+          "handler": null,
+          "handler_label": null,
+          "evidence": {
+            "path": "tests/fixtures/repos/tsweb/src/index.ts",
+            "line": 7,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "config_files": [
+        ".github/workflows/ci.yml",
+        "Makefile",
+        "e2e/package.json",
+        "e2e/pnpm-lock.yaml",
+        "e2e/tsconfig.json",
+        "evals/fixtures/go/go.mod",
+        "evals/fixtures/javascript/package.json",
+        "evals/fixtures/rust/Cargo.toml",
+        "frontend/package.json",
+        "frontend/pnpm-lock.yaml",
+        "frontend/tsconfig.app.json",
+        "frontend/tsconfig.json",
+        "frontend/tsconfig.node.json",
+        "frontend/vite.config.ts",
+        "frontend/vitest.config.ts",
+        "pyproject.toml",
+        "tests/fixtures/repos/cppgeo/CMakeLists.txt",
+        "tests/fixtures/repos/cutil/Makefile",
+        "tests/fixtures/repos/goapi/go.mod",
+        "tests/fixtures/repos/javalib/pom.xml",
+        "tests/fixtures/repos/ktapp/build.gradle.kts",
+        "tests/fixtures/repos/pyshop/.env.example",
+        "tests/fixtures/repos/pyshop/Dockerfile",
+        "tests/fixtures/repos/pyshop/pyproject.toml",
+        "tests/fixtures/repos/rscli/Cargo.toml",
+        "tests/fixtures/repos/tsweb/package.json",
+        "tests/fixtures/repos/tsweb/tsconfig.json",
+        "uv.lock"
+      ],
+      "external_dependencies": [
+        {
+          "name": "pytest",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 33,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "evals/test_evals.py",
+              "line": 11,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_ai_client.py",
+              "line": 15,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "fastapi",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.115",
+          "importers": 27,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/server/app.py",
+              "line": 13,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/server/app.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/server/app.py",
+              "line": 21,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pydantic",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=2.9",
+          "importers": 21,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ai/client.py",
+              "line": 28,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/ai/schemas.py",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/config.py",
+              "line": 13,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@tanstack/react-query",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.108.7",
+          "importers": 19,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.test.tsx",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^19.3.1",
+          "importers": 18,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "lucide-react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.91.0",
+          "importers": 15,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/ai.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@playwright/test",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.66.0",
+          "importers": 9,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "e2e/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/playwright.config.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/tests/graph.spec.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "vitest",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.1.2",
+          "importers": 9,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.test.tsx",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/api/sse.test.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@base-ui/react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.9.0",
+          "importers": 7,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "msw",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^3.0.10",
+          "importers": 7,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.test.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/mocks/browser.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "path",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 7,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/playwright.config.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/support/env.ts",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/support/global-setup.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@testing-library/react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^16.3.3",
+          "importers": 6,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.test.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/lane-b.test.tsx",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "fs",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 6,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/support/env.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/support/global-setup.ts",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/support/global-teardown.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "numpy",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=2.5.5",
+          "importers": 6,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ai/embedding.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/search/embeddings.py",
+              "line": 29,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/search/embeddings.py",
+              "line": 30,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cn",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^0.5.2",
+          "importers": 5,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/components/ui/badge.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/components/ui/button.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "networkx",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=3.4",
+          "importers": 5,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/graph/architecture.py",
+              "line": 17,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/graph/impact.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/graph/model.py",
+              "line": 19,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tree_sitter",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 5,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/parsing/lang_python.py",
+              "line": 7,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/parsing/lang_std.py",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/parsing/lang_ts.py",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@testing-library/user-event",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^14.6.15",
+          "importers": 4,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/App.test.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/ui.test.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "openai",
+          "ecosystem": "pypi",
+          "category": "ai-sdk",
+          "version_spec": ">=3.68.0",
+          "importers": 4,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ai/providers/groq.py",
+              "line": 51,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/ai/providers/groq.py",
+              "line": 95,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "evals/run_ai.py",
+              "line": 191,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "psutil",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 4,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "benchmarks/run_indexing.py",
+              "line": 18,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "evals/common.py",
+              "line": 250,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "scripts/measure_index_rss.py",
+              "line": 25,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "google",
+          "ecosystem": "pypi",
+          "category": "cloud-sdk",
+          "version_spec": null,
+          "importers": 3,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ai/providers/gemini.py",
+              "line": 36,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/ai/providers/gemini.py",
+              "line": 77,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/ai/providers/gemini.py",
+              "line": 78,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@codemirror/view",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.44.3",
+          "importers": 2,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 7,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "child_process",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/support/global-setup.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/tests/teardown.spec.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "class-variance-authority",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^0.7.1",
+          "importers": 2,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/components/ui/badge.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/components/ui/button.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "httpx",
+          "ecosystem": "pypi",
+          "category": "http-client",
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_ai_client.py",
+              "line": 394,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_ai_providers.py",
+              "line": 483,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_ai_providers.py",
+              "line": 588,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "keyring",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=25.7.0",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ai/keys.py",
+              "line": 26,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_ai_client.py",
+              "line": 254,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "os",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/support/env.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "e2e/tests/teardown.spec.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "starlette",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/server/problems.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/server/security.py",
+              "line": 18,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "codeatlas/server/security.py",
+              "line": 19,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "typer",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.15",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/cli.py",
+              "line": 18,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/conftest.py",
+              "line": 9,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "uvicorn",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.32",
+          "importers": 2,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/cli.py",
+              "line": 186,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/test_cli.py",
+              "line": 10,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@/api",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "frontend/src/mocks/handlers.test.ts",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@codemirror/language",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "6.13.1",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@codemirror/language-data",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.5.2",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 8,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@codemirror/state",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.7.6",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@lezer/highlight",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "1.2.5",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@tailwindcss/vite",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^4.3.5",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/vite.config.ts",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@testing-library/jest-dom",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^8.0.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/test/setup.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@vitejs/plugin-react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.3.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/vite.config.ts",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "click",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/conftest.py",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "codemirror",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.0.2",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/code-editor.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "crypto",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/support/env.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cytoscape",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^3.35.1",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/graph-canvas.tsx",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/graph-canvas.tsx",
+              "line": 2,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cytoscape-dagre",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^4.1.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/graph-canvas.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "cytoscape-fcose",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.2.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/graph-canvas.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^4.19.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/tsweb/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/fixtures/repos/tsweb/src/index.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "fastembed",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.9.1",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/search/embeddings.py",
+              "line": 153,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "markdown_it",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/test_export.py",
+              "line": 163,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "openapi-fetch",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^0.17.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/api/client.ts",
+              "line": 1,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "org.springframework.web.bind.annotation.GetMapping",
+          "ecosystem": "maven",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/web/HelloController.java",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "org.springframework.web.bind.annotation.RestController",
+          "ecosystem": "maven",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/javalib/src/main/java/com/acme/web/HelloController.java",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pathspec",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.12",
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/ingest/discovery.py",
+              "line": 26,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pydantic_settings",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/config.py",
+              "line": 14,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "react-dom",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^19.3.1",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/main.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "react-markdown",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^10.1.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/ui.tsx",
+              "line": 3,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "rehype-sanitize",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^6.0.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/src/features/ui.tsx",
+              "line": 4,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tree_sitter_language_pack",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "codeatlas/parsing/treesitter.py",
+              "line": 27,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "url",
+          "ecosystem": "node",
+          "category": null,
+          "version_spec": null,
+          "importers": 1,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "e2e/tests/teardown.spec.ts",
+              "line": 5,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "vite",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^8.4.0",
+          "importers": 1,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/vite.config.ts",
+              "line": 6,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@fontsource-variable/inter",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^5.3.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/cytoscape-dagre",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.3.4",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/cytoscape-fcose",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^2.2.5",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/node",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^26.6.12",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "e2e/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/react",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^19.3.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "@types/react-dom",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^19.3.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "github.com/go-chi/chi/v5",
+          "ecosystem": "go",
+          "category": null,
+          "version_spec": "v5.0.12",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/goapi/go.mod",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "google-genai",
+          "ecosystem": "pypi",
+          "category": "cloud-sdk",
+          "version_spec": ">=3.9.0",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "jsdom",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^28.1.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "openapi-typescript",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^7.13.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "oxlint",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.94.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "pydantic-settings",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=2.6",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "requests",
+          "ecosystem": "pypi",
+          "category": "http-client",
+          "version_spec": "==2.32.3",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/pyshop/pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "scipy",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=1.18.1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "serde",
+          "ecosystem": "cargo",
+          "category": null,
+          "version_spec": "1",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "tests/fixtures/repos/rscli/Cargo.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "shadcn",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^4.24.1",
+          "importers": 0,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tailwindcss",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^4.3.5",
+          "importers": 0,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tree-sitter",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.25",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tree-sitter-language-pack",
+          "ecosystem": "pypi",
+          "category": null,
+          "version_spec": ">=0.13,<0.14",
+          "importers": 0,
+          "declaration_scopes": null,
+          "evidence": [
+            {
+              "path": "pyproject.toml",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "tw-animate-css",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "^1.4.0",
+          "importers": 0,
+          "declaration_scopes": [
+            "dependencies"
+          ],
+          "evidence": [
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        },
+        {
+          "name": "typescript",
+          "ecosystem": "npm",
+          "category": null,
+          "version_spec": "~5.9.3",
+          "importers": 0,
+          "declaration_scopes": [
+            "devDependencies"
+          ],
+          "evidence": [
+            {
+              "path": "e2e/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "frontend/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            },
+            {
+              "path": "tests/fixtures/repos/tsweb/package.json",
+              "line": null,
+              "end_line": null,
+              "excerpt": null
+            }
+          ]
+        }
+      ],
+      "test_directories": [
+        "e2e",
+        "evals",
+        "frontend/src",
+        "frontend/tests",
+        "tests"
+      ],
+      "build_instructions": [
+        {
+          "source": "readme",
+          "title": "Development",
+          "text": "make install    # Python (uv) and Node (pnpm) dependencies\nmake dev        # React UI and local FastAPI backend\nmake dev-mock   # UI on fixture data at http://127.0.0.1:5173\nmake check      # everything CI runs\nmake e2e        # Playwright (first run: pnpm --dir e2e exec playwright install chromium)",
+          "evidence": {
+            "path": "README.md",
+            "line": 19,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test",
+          "text": "playwright test",
+          "evidence": {
+            "path": "e2e/package.json",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run typecheck",
+          "text": "tsc --noEmit",
+          "evidence": {
+            "path": "e2e/package.json",
+            "line": 11,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run dev",
+          "text": "vite",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 7,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run dev:mock",
+          "text": "VITE_USE_MOCKS=1 vite",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 8,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run build",
+          "text": "tsc -b && vite build",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 9,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run preview",
+          "text": "vite preview",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 10,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run lint",
+          "text": "oxlint --deny-warnings",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 11,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run typecheck",
+          "text": "tsc -b",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test",
+          "text": "vitest run",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 13,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test:watch",
+          "text": "vitest",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 14,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run tsc",
+          "text": "tsc -b",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 15,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "manifest_script",
+          "title": "npm run test:e2e",
+          "text": "playwright test",
+          "evidence": {
+            "path": "frontend/package.json",
+            "line": 16,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make help",
+          "text": "@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf \"  %-16s %s\\n\", $$1, $$2}'",
+          "evidence": {
+            "path": "Makefile",
+            "line": 12,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make install",
+          "text": "$(UV) sync --frozen\n$(PNPM) --dir frontend install --frozen-lockfile\n$(PNPM) --dir e2e install --frozen-lockfile",
+          "evidence": {
+            "path": "Makefile",
+            "line": 15,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make dev",
+          "text": "scripts/dev.sh",
+          "evidence": {
+            "path": "Makefile",
+            "line": 20,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make dev-mock",
+          "text": "$(PNPM) --dir frontend dev:mock",
+          "evidence": {
+            "path": "Makefile",
+            "line": 23,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make api",
+          "text": "scripts/gen_api.sh",
+          "evidence": {
+            "path": "Makefile",
+            "line": 26,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make build",
+          "text": "$(PNPM) --dir frontend build",
+          "evidence": {
+            "path": "Makefile",
+            "line": 29,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make check",
+          "text": "check: check-py check-contract check-web ## Lint, type-check and test everything (CI)",
+          "evidence": {
+            "path": "Makefile",
+            "line": 32,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make check-py",
+          "text": "$(UV) run ruff check .\n$(UV) run ruff format --check .\n$(UV) run mypy --strict codeatlas/\n$(UV) run pytest",
+          "evidence": {
+            "path": "Makefile",
+            "line": 34,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make check-contract",
+          "text": "scripts/gen_api.sh --check",
+          "evidence": {
+            "path": "Makefile",
+            "line": 40,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make check-web",
+          "text": "$(PNPM) --dir frontend lint\n$(PNPM) --dir frontend typecheck\n$(PNPM) --dir frontend test\n$(PNPM) --dir e2e typecheck",
+          "evidence": {
+            "path": "Makefile",
+            "line": 43,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make e2e",
+          "text": "$(PNPM) --dir e2e test",
+          "evidence": {
+            "path": "Makefile",
+            "line": 49,
+            "end_line": null,
+            "excerpt": null
+          }
+        },
+        {
+          "source": "makefile_target",
+          "title": "make clean",
+          "text": "rm -rf codeatlas/server/static .mypy_cache .ruff_cache .pytest_cache e2e/test-results e2e/playwright-report",
+          "evidence": {
+            "path": "Makefile",
+            "line": 52,
+            "end_line": null,
+            "excerpt": null
+          }
+        }
+      ],
+      "cycles": [
+        {
+          "size": 4,
+          "members": [
+            "tests/fixtures/import_cycles/python/flasklike/__init__.py",
+            "tests/fixtures/import_cycles/python/flasklike/helpers.py",
+            "tests/fixtures/import_cycles/python/flasklike/stars.py",
+            "tests/fixtures/import_cycles/python/flasklike/views.py"
+          ]
+        },
+        {
+          "size": 3,
+          "members": [
+            "tests/fixtures/import_cycles/typescript/barrel.ts",
+            "tests/fixtures/import_cycles/typescript/local.ts",
+            "tests/fixtures/import_cycles/typescript/second.ts"
+          ]
+        },
+        {
+          "size": 2,
+          "members": [
+            "codeatlas/ai/budget.py",
+            "codeatlas/ai/context.py"
+          ]
+        },
+        {
+          "size": 2,
+          "members": [
+            "evals/fixtures/c/include/left.h",
+            "evals/fixtures/c/include/right.h"
+          ]
+        },
+        {
+          "size": 2,
+          "members": [
+            "evals/fixtures/rust/src/leaf.rs",
+            "evals/fixtures/rust/src/lib.rs"
+          ]
+        }
+      ],
+      "starting_points": [
+        {
+          "path": "codeatlas/server/app.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "codeatlas/server/routers/ai.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "codeatlas/server/routers/export.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "codeatlas/server/routers/graph.py",
+          "reason": "Static entry-point candidate"
+        },
+        {
+          "path": "codeatlas/server/routers/learning.py",
+          "reason": "Static entry-point candidate"
+        }
+      ],
+      "changed_evidence_files": null
+    },
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

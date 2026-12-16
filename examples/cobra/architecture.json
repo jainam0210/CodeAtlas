@@ -1,0 +1,90 @@
+{
+  "kind": "architecture",
+  "schema_version": 1,
+  "repo_id": "cobra-198cce6b",
+  "repo_name": "cobra",
+  "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+  "generated_at": "2026-12-16T17:57:04.746407Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "cobra-198cce6b",
+    "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1",
+    "group_depth": 2,
+    "subsystems": [
+      {
+        "id": "subsystem:.",
+        "name": ".",
+        "path": ".",
+        "files": 39,
+        "loc": 13330,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.639613,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:.github/workflows",
+        "name": ".github/workflows",
+        "path": ".github/workflows",
+        "files": 3,
+        "loc": 141,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.039714,
+        "depth": 0,
+        "depends_on": []
+      },
+      {
+        "id": "subsystem:doc",
+        "name": "doc",
+        "path": "doc",
+        "files": 11,
+        "loc": 1343,
+        "layer": "tests",
+        "layer_evidence": "55% of its files are tests",
+        "pagerank": 0.148579,
+        "depth": 1,
+        "depends_on": [
+          "subsystem:."
+        ]
+      },
+      {
+        "id": "subsystem:site/content",
+        "name": "site/content",
+        "path": "site/content",
+        "files": 13,
+        "loc": 1696,
+        "layer": "other",
+        "layer_evidence": "no layer hint in the directory names",
+        "pagerank": 0.172094,
+        "depth": 0,
+        "depends_on": []
+      }
+    ],
+    "layers": [
+      {
+        "name": "other",
+        "order": 0,
+        "subsystems": [
+          "subsystem:.",
+          "subsystem:.github/workflows",
+          "subsystem:site/content"
+        ]
+      },
+      {
+        "name": "tests",
+        "order": 1,
+        "subsystems": [
+          "subsystem:doc"
+        ]
+      }
+    ],
+    "violations": [],
+    "integrations": [],
+    "cycles": [],
+    "ai_status": "not_requested",
+    "ai_error": null,
+    "ai": null
+  }
+}

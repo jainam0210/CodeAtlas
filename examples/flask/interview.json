@@ -1,0 +1,462 @@
+{
+  "kind": "interview",
+  "schema_version": 1,
+  "repo_id": "flask-74b64fbf",
+  "repo_name": "flask",
+  "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+  "generated_at": "2026-12-16T17:56:24.548725Z",
+  "codeatlas_version": "0.1.0",
+  "payload": {
+    "repo_id": "flask-74b64fbf",
+    "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "category": null,
+    "questions": [
+      {
+        "id": "iv:motivation",
+        "category": "motivation",
+        "question": "Why does this project exist, and who is it for?",
+        "probing": "Whether you understand the problem the code solves",
+        "established": true,
+        "deterministic_answer": "The README describes it as: Flask is a lightweight [WSGI] web application framework. It is designed to make getting started quick and easy, with the ability to scale up to complex applications. It began as a simple wrapper around [Werkzeug] and [Jinja], and has become one of the most popular Python web application frameworks.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "README.md",
+            "start_line": 5,
+            "end_line": 9,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What alternatives did you consider?"
+        ],
+        "related_stage": "purpose",
+        "last_rating": null
+      },
+      {
+        "id": "iv:architecture",
+        "category": "architecture",
+        "question": "Walk me through the high-level architecture.",
+        "probing": "Whether you can explain how the parts fit together",
+        "established": true,
+        "deterministic_answer": "Static imports group the code into these main subsystems: `src/flask` (other, 26 files), `docs` (other, 30 files), `examples/tutorial` (other, 22 files), `docs/patterns` (other, 25 files), `tests/test_apps` (tests, 22 files), `tests` (tests, 23 files).",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which subsystem would you change first to add a feature?",
+          "Where are the boundaries between layers?"
+        ],
+        "related_stage": "major_components",
+        "last_rating": null
+      },
+      {
+        "id": "iv:technology_choices",
+        "category": "technology_choices",
+        "question": "Why were these languages and frameworks chosen?",
+        "probing": "Your reasoning about tools and their trade-offs",
+        "established": true,
+        "deterministic_answer": "Languages: python, restructuredtext, html, toml. Frameworks and libraries: Click (cli), Celery (queue), pytest (testing), Flask (web).",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "pyproject.toml",
+            "start_line": 25,
+            "end_line": 25,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "examples/celery/pyproject.toml",
+            "start_line": 2,
+            "end_line": 2,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "examples/javascript/pyproject.toml",
+            "start_line": 15,
+            "end_line": 15,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What would you replace if you started again?"
+        ],
+        "related_stage": "stack",
+        "last_rating": null
+      },
+      {
+        "id": "iv:data_structures",
+        "category": "data_structures",
+        "question": "What are the core data structures and why?",
+        "probing": "Whether you know the central types and their invariants",
+        "established": true,
+        "deterministic_answer": "The most central types are `flask.views.View`, `flask.cli.AppGroup`, `flask.views.MethodView`, `flask.wrappers.Response`, `flask.json.tag.JSONTag`, `flask.testing.FlaskClient`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "src/flask/views.py",
+            "start_line": 16,
+            "end_line": 135,
+            "symbol": "flask.views.View",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "src/flask/cli.py",
+            "start_line": 405,
+            "end_line": 437,
+            "symbol": "flask.cli.AppGroup",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "src/flask/views.py",
+            "start_line": 138,
+            "end_line": 191,
+            "symbol": "flask.views.MethodView",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G4",
+            "path": "src/flask/wrappers.py",
+            "start_line": 222,
+            "end_line": 257,
+            "symbol": "flask.wrappers.Response",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are these types validated?"
+        ],
+        "related_stage": "core_domain",
+        "last_rating": null
+      },
+      {
+        "id": "iv:algorithms",
+        "category": "algorithms",
+        "question": "Explain the most important algorithm in the code.",
+        "probing": "Depth of understanding of the core logic and its cost",
+        "established": true,
+        "deterministic_answer": "The largest central functions are `flask.app.Flask.url_for`, `flask.sansio.scaffold.Scaffold.__init__`, `flask.sansio.app.App.__init__`, `flask.app.Flask.make_response`; read them to explain the algorithms involved.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "src/flask/app.py",
+            "start_line": 1003,
+            "end_line": 1127,
+            "symbol": "flask.app.Flask.url_for",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "src/flask/sansio/scaffold.py",
+            "start_line": 75,
+            "end_line": 215,
+            "symbol": "flask.sansio.scaffold.Scaffold.__init__",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "src/flask/sansio/app.py",
+            "start_line": 282,
+            "end_line": 411,
+            "symbol": "flask.sansio.app.App.__init__",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G4",
+            "path": "src/flask/app.py",
+            "start_line": 1129,
+            "end_line": 1269,
+            "symbol": "flask.app.Flask.make_response",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "What is its time complexity?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:database_design",
+        "category": "database_design",
+        "question": "How is data stored and accessed?",
+        "probing": "Understanding of persistence, schemas and queries",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How are schema changes handled?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:api_design",
+        "category": "api_design",
+        "question": "How is the API designed?",
+        "probing": "Understanding of the external interface and its conventions",
+        "established": true,
+        "deterministic_answer": "313 endpoint(s) were detected (GET 281, POST 31, PUT 1), for example `GET /`, `GET /result/<id>`, `POST /add`, `POST /block`, `POST /process`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "examples/celery/src/task_app/__init__.py",
+            "start_line": 19,
+            "end_line": 19,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 10,
+            "end_line": 10,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 21,
+            "end_line": 21,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G4",
+            "path": "examples/celery/src/task_app/views.py",
+            "start_line": 29,
+            "end_line": 29,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are errors returned to clients?",
+          "How is the API versioned?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:concurrency",
+        "category": "concurrency",
+        "question": "How does the code handle concurrency?",
+        "probing": "Awareness of shared state, locking and async behaviour",
+        "established": false,
+        "deterministic_answer": "Not established by the code",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Where could a race condition occur?"
+        ],
+        "related_stage": "execution_paths",
+        "last_rating": null
+      },
+      {
+        "id": "iv:security",
+        "category": "security",
+        "question": "How does the code handle security?",
+        "probing": "Awareness of authentication, secrets and input validation",
+        "established": true,
+        "deterministic_answer": "Security-related imports: `cryptography`, `hashlib`, `ssl`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "src/flask/cli.py",
+            "start_line": 818,
+            "end_line": 818,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "src/flask/sessions.py",
+            "start_line": 4,
+            "end_line": 4,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "src/flask/cli.py",
+            "start_line": 28,
+            "end_line": 28,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How are credentials stored?"
+        ],
+        "related_stage": "persistence_integrations",
+        "last_rating": null
+      },
+      {
+        "id": "iv:error_handling",
+        "category": "error_handling",
+        "question": "How are errors represented and handled?",
+        "probing": "Whether failures are handled deliberately",
+        "established": true,
+        "deterministic_answer": "Custom error types: `flask.cli.NoAppException`, `flask.debughelpers.UnexpectedUnicodeError`, `flask.debughelpers.DebugFilesKeyError`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "src/flask/cli.py",
+            "start_line": 37,
+            "end_line": 38,
+            "symbol": "flask.cli.NoAppException",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G2",
+            "path": "src/flask/debughelpers.py",
+            "start_line": 17,
+            "end_line": 20,
+            "symbol": "flask.debughelpers.UnexpectedUnicodeError",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          },
+          {
+            "id": "G3",
+            "path": "src/flask/debughelpers.py",
+            "start_line": 23,
+            "end_line": 47,
+            "symbol": "flask.debughelpers.DebugFilesKeyError",
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which errors reach the user?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:testing",
+        "category": "testing",
+        "question": "How is the code tested?",
+        "probing": "Testing strategy and coverage of critical paths",
+        "established": true,
+        "deterministic_answer": "Tests live in `examples/javascript/tests`, `examples/tutorial/tests`, `tests`. Test frameworks: pytest.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "examples/javascript/pyproject.toml",
+            "start_line": 15,
+            "end_line": 15,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "Which part is hardest to test, and why?"
+        ],
+        "related_stage": "testing_errors",
+        "last_rating": null
+      },
+      {
+        "id": "iv:performance",
+        "category": "performance",
+        "question": "Where are the performance-sensitive parts?",
+        "probing": "Ability to reason about hot paths and caching",
+        "established": true,
+        "deterministic_answer": "Caching-related imports: `functools`.",
+        "evidence": [
+          {
+            "id": "G1",
+            "path": "examples/tutorial/flaskr/auth.py",
+            "start_line": 1,
+            "end_line": 1,
+            "symbol": null,
+            "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+          }
+        ],
+        "answer": null,
+        "followups": [
+          "How would you measure it?"
+        ],
+        "related_stage": "algorithms",
+        "last_rating": null
+      },
+      {
+        "id": "iv:scalability",
+        "category": "scalability",
+        "question": "How would this scale with more load or data?",
+        "probing": "Thinking about bottlenecks and horizontal scaling",
+        "established": true,
+        "deterministic_answer": "Scaling-related building blocks: `celery`.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What breaks first at ten times the load?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:tradeoffs",
+        "category": "tradeoffs",
+        "question": "What trade-offs does the design make?",
+        "probing": "Ability to weigh alternatives honestly",
+        "established": true,
+        "deterministic_answer": "2 import cycle(s) were found, e.g. `src/flask/__init__.py`, `src/flask/app.py`, `src/flask/blueprints.py`, `src/flask/cli.py` and 15 more.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "What would you do differently?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:limitations",
+        "category": "limitations",
+        "question": "What are the known limitations?",
+        "probing": "Honesty about weaknesses",
+        "established": true,
+        "deterministic_answer": "Static analysis limits: 768 call(s) could not be resolved statically. These are analysis limits, not necessarily product limitations.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "Which limitation matters most to users?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      },
+      {
+        "id": "iv:future_improvements",
+        "category": "future_improvements",
+        "question": "What would you improve next?",
+        "probing": "Prioritisation and ownership",
+        "established": true,
+        "deterministic_answer": "Candidates suggested by the structure: break the import cycles.",
+        "evidence": [],
+        "answer": null,
+        "followups": [
+          "How would you sequence the work?"
+        ],
+        "related_stage": "tradeoffs",
+        "last_rating": null
+      }
+    ],
+    "weak_areas": [],
+    "ai_status": "not_requested",
+    "ai_error": null
+  }
+}
