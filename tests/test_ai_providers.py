@@ -15,7 +15,7 @@ from conftest import TEST_TOKEN
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from helpers import copy_fixture
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from codeatlas.ai import client as client_mod
 from codeatlas.ai import models as models_mod
@@ -39,7 +39,14 @@ from codeatlas.ai.providers.base import Message, Usage, inline_refs
 from codeatlas.ai.providers.gemini import GeminiProvider
 from codeatlas.ai.providers.groq import GroqProvider
 from codeatlas.ai.providers.mock import MockPayload, MockProvider
-from codeatlas.ai.schemas import AnswerOut, GradeOut, InterpretationOut, InterviewOut, QuizOut
+from codeatlas.ai.schemas import (
+    AnswerOut,
+    ClaimOut,
+    GradeOut,
+    InterpretationOut,
+    InterviewOut,
+    QuizOut,
+)
 from codeatlas.config import AppConfig
 from codeatlas.server.app import create_app
 from codeatlas.server.security import SESSION_COOKIE
@@ -387,18 +394,17 @@ def test_sent_schemas_declare_every_required_property(model: type[BaseModel], me
     assert "x-codeatlas" not in text
 
 
-CITATIONS = {"type": "array", "items": {"type": "string", "maxLength": 64}, "maxItems": 32}
+STRINGS = {"type": "array", "items": {"type": "string"}}
 ITEM = {
     "type": "object",
     "properties": {
         "title": {"type": "string"},
         "text": {"type": "string"},
         "confidence": {"type": "string", "enum": ["likely", "possible"]},
-        "citations": CITATIONS,
+        "citations": STRINGS,
     },
     "required": ["title", "text", "confidence"],
 }
-STRINGS = {"type": "array", "items": {"type": "string"}}
 INTERPRETATION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -410,7 +416,7 @@ INTERPRETATION_SCHEMA = {
                 "properties": {
                     "text": {"type": "string"},
                     "kind": {"type": "string", "enum": ["repository", "general"]},
-                    "citations": CITATIONS,
+                    "citations": STRINGS,
                 },
                 "required": ["text", "kind"],
             },
@@ -425,6 +431,33 @@ INTERPRETATION_SCHEMA = {
     },
     "required": ["answer_markdown"],
 }
+
+
+@pytest.mark.parametrize("model", [AnswerOut, InterpretationOut, QuizOut, InterviewOut, GradeOut])
+def test_citation_limits_are_checked_here_and_not_sent(model: type[BaseModel]) -> None:
+    """With ``maxItems`` and ``maxLength`` on the nested citation lists, Gemini answered 400
+    "too many states for serving" to every overview. Found by the live test of Step 8M."""
+
+    def citation_lists(node: Any) -> Iterator[Any]:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "citations":
+                    yield value
+                else:
+                    yield from citation_lists(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from citation_lists(value)
+
+    sdk = FakeModels()
+    call_gemini(GeminiProvider("k", client=SimpleNamespace(models=sdk)), "generate", model)
+    sent = list(citation_lists(sdk.calls[0][1]["config"].response_json_schema))
+    assert sent
+    for schema in sent:
+        assert {k: v for k, v in schema.items() if k != "default"} == STRINGS
+    for citations in (["C1"] * 33, ["C" * 65]):
+        with pytest.raises(ValidationError):
+            ClaimOut(text="t", kind="repository", citations=citations)
 
 
 @pytest.mark.parametrize("method", ["generate", "stream"])

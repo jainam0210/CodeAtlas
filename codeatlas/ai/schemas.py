@@ -5,11 +5,17 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
 
 MAX_CITATION_LENGTH = 64
 MAX_CITATIONS = 32
-type CitationId = Annotated[str, Field(max_length=MAX_CITATION_LENGTH)]
+#: The limits are checked on the answer, but not stated in the schema that providers get:
+#: Gemini refuses nested arrays with length limits ("too many states for serving", 400).
+type CitationIds = Annotated[
+    list[Annotated[str, Field(max_length=MAX_CITATION_LENGTH)]],
+    Field(max_length=MAX_CITATIONS),
+    WithJsonSchema({"type": "array", "items": {"type": "string"}}),
+]
 
 
 def _tag(name: str) -> dict[str, Any]:
@@ -20,7 +26,7 @@ def _tag(name: str) -> dict[str, Any]:
 class ClaimOut(BaseModel):
     text: str
     kind: Literal["repository", "general"]
-    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
+    citations: CitationIds = Field(default_factory=list)
 
 
 class AnswerOut(BaseModel):
@@ -37,7 +43,7 @@ class InterpretationItemOut(BaseModel):
     title: str
     text: str
     confidence: Literal["likely", "possible"]
-    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
+    citations: CitationIds = Field(default_factory=list)
 
 
 class InterpretationOut(AnswerOut):
@@ -54,7 +60,7 @@ class QuizQuestionOut(BaseModel):
     options: list[str] = Field(min_length=2, max_length=6)
     correct: list[int] = Field(min_length=1)
     explanation: str
-    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
+    citations: CitationIds = Field(default_factory=list)
 
 
 class QuizOut(BaseModel):
@@ -78,7 +84,7 @@ class RubricOut(BaseModel):
     criterion: str
     met: Literal["yes", "partly", "no"]
     comment: str
-    citations: list[CitationId] = Field(default_factory=list, max_length=MAX_CITATIONS)
+    citations: CitationIds = Field(default_factory=list)
 
 
 class GradeOut(BaseModel):
