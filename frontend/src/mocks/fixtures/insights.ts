@@ -242,6 +242,7 @@ export function gitHistory(path: string | null, page: number, pageSize: number):
           first_seen: '2026-06-03T08:12:00Z',
           last_modified: '2026-12-11T18:22:04Z',
           distinct_authors: 3,
+          line_counts_complete: true,
         }
       : null,
     items: items.slice((page - 1) * pageSize, page * pageSize),

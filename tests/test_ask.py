@@ -117,7 +117,7 @@ def test_no_provider_then_no_consent_blocks_before_anything_is_sent(
     client.post(f"/api/repos/{repo}/consent", json={"granted": True, "provider": "gemini"})
     resp = client.post(f"/api/repos/{repo}/ask", json={"question": "What is this?"})
     assert resp.status_code == 403
-    assert "gemini" in resp.json()["detail"]
+    assert "Gemini" in resp.json()["detail"]
     client.post(f"/api/repos/{repo}/consent", json={"granted": False})
     explained = client.post(f"/api/repos/{repo}/explain", json={"path": "shop/pricing.py"}).json()
     assert explained["ai_status"] == "no_consent"

@@ -6,14 +6,21 @@ Clones and fetches write only into CodeAtlas's own ``repos/<id>/src`` directory.
 
 from __future__ import annotations
 
+import logging
+import os
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from codeatlas.gitinfo.runner import GitError, run_git
+from codeatlas.gitinfo.runner import GitError, GitSizeLimitError, GitTimeoutError, run_git
 from codeatlas.ingest.sources import redact_credentials, validate_branch
 
+log = logging.getLogger(__name__)
+
 READ_TIMEOUT_S = 60.0
+#: Share of the clone time limit a full clone may use before the blobless clone is tried.
+FULL_CLONE_TIME_SHARE = 0.6
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,30 +92,84 @@ def pack_size_bytes(path: Path, *, timeout: float = READ_TIMEOUT_S) -> int:
     return total * 1024
 
 
-def clone(url: str, dest: Path, *, branch: str | None, timeout: float, max_pack_bytes: int) -> None:
-    """Partial, single-branch clone without submodules (SPEC §5.2).
+def _dir_size(path: Path) -> int:
+    """Bytes of regular files under ``path``; files may vanish while git is writing."""
+    total = 0
+    for dirpath, _, names in os.walk(path):
+        for name in names:
+            try:
+                total += os.lstat(os.path.join(dirpath, name)).st_size  # noqa: PTH118 - hot loop
+            except OSError:
+                continue
+    return total
 
-    ``url`` must already be validated (https, allowlisted host). On any failure, or if the
-    pack exceeds ``max_pack_bytes``, the destination is removed.
+
+def _size_error(size: int, limit: int) -> GitSizeLimitError:
+    mib = 1024 * 1024
+    return GitSizeLimitError(
+        f"repository is larger than the clone limit ({size // mib} MB > {limit // mib} MB)"
+    )
+
+
+def _clone_once(
+    url: str, dest: Path, *, branch: str | None, timeout: float, max_pack_bytes: int, blobless: bool
+) -> None:
+    args = ["clone", "--no-recurse-submodules", "--single-branch"]
+    if blobless:
+        args.insert(1, "--filter=blob:none")
+    if branch:
+        args += ["--branch", validate_branch(branch)]
+    args += ["--", url, str(dest)]
+
+    def watch() -> None:
+        size = _dir_size(dest / ".git")
+        if size > max_pack_bytes:
+            raise _size_error(size, max_pack_bytes)
+
+    try:
+        run_git(args, cwd=dest.parent, timeout=timeout, clone=True, watch=watch)
+        size = pack_size_bytes(dest)
+        if size > max_pack_bytes:
+            raise _size_error(size, max_pack_bytes)
+    except BaseException:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
+
+
+def clone(url: str, dest: Path, *, branch: str | None, timeout: float, max_pack_bytes: int) -> None:
+    """Single-branch clone without submodules (SPEC §5.2).
+
+    ``url`` must already be validated (https, allowlisted host). The clone is complete when
+    it fits: history analysis needs every old file version to count changed lines, and
+    fetching those one by one from a blobless clone takes minutes. A repository whose full
+    history exceeds ``max_pack_bytes`` or its share of ``timeout`` gets the blobless clone
+    instead, whose history is read without line counts. ``timeout`` covers both attempts and
+    the size limit is enforced during the download. On failure the destination is removed.
     """
     if dest.exists():
         raise GitError("clone destination already exists")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    args = ["clone", "--filter=blob:none", "--no-recurse-submodules", "--single-branch"]
-    if branch:
-        args += ["--branch", validate_branch(branch)]
-    args += ["--", url, str(dest)]
+    deadline = time.monotonic() + timeout
     try:
-        run_git(args, cwd=dest.parent, timeout=timeout, clone=True)
-        size = pack_size_bytes(dest)
-        if size > max_pack_bytes:
-            raise GitError(
-                f"repository is larger than the clone limit "
-                f"({size // (1024 * 1024)} MB > {max_pack_bytes // (1024 * 1024)} MB)"
-            )
-    except BaseException:
-        shutil.rmtree(dest, ignore_errors=True)
-        raise
+        _clone_once(
+            url,
+            dest,
+            branch=branch,
+            timeout=timeout * FULL_CLONE_TIME_SHARE,
+            max_pack_bytes=max_pack_bytes,
+            blobless=False,
+        )
+        return
+    except (GitSizeLimitError, GitTimeoutError) as exc:
+        log.info("full clone abandoned (%s); trying a blobless clone", exc)
+    _clone_once(
+        url,
+        dest,
+        branch=branch,
+        timeout=max(1.0, deadline - time.monotonic()),
+        max_pack_bytes=max_pack_bytes,
+        blobless=True,
+    )
 
 
 def default_branch(path: Path, *, timeout: float = READ_TIMEOUT_S) -> str | None:

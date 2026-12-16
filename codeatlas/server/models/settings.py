@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from codeatlas.server.models.common import (
     ApiModel,
@@ -35,12 +36,23 @@ class ProviderModelMapUpdate(ApiModel):
     mock: ProviderModels | None = None
 
 
+TokenBudgets = dict[
+    Annotated[str, StringConstraints(pattern=r"^(gemini|groq|mock)(/.+)?$", max_length=210)],
+    Annotated[int, Field(ge=0, le=200_000)],
+]
+
+
 class AiSettings(ApiModel):
     provider: ProviderName | None = Field(description="Active provider; None disables AI")
     models: ProviderModelMap
     timeout_s: float = Field(gt=0, le=600)
     max_retries: int = Field(ge=0, le=10)
     context_token_budget: int = Field(gt=0, le=200_000)
+    context_token_budgets: TokenBudgets = Field(
+        default_factory=dict,
+        description="Input-token budgets per 'provider' or 'provider/model id'; the most "
+        "specific one wins over context_token_budget",
+    )
 
 
 class EmbeddingSettings(ApiModel):
@@ -92,6 +104,11 @@ class AiSettingsUpdate(ApiModel):
     timeout_s: float | None = Field(default=None, gt=0, le=600)
     max_retries: int | None = Field(default=None, ge=0, le=10)
     context_token_budget: int | None = Field(default=None, gt=0, le=200_000)
+    context_token_budgets: TokenBudgets | None = Field(
+        default=None,
+        description="Merged into the stored budgets; 0 removes an entry's own limit, so the "
+        "next less specific budget applies",
+    )
 
 
 class EmbeddingSettingsUpdate(ApiModel):
@@ -136,6 +153,15 @@ class SettingsUpdate(ApiModel):
     architecture: ArchitectureSettingsUpdate | None = None
 
 
+class ModelOption(ApiModel):
+    id: str
+    free_tier: bool = Field(description="On the curated list of models usable with a free key")
+    available: bool | None = Field(
+        description="Listed by the provider for this key; None when it could not be asked"
+    )
+    context_token_budget: int = Field(description="Input tokens CodeAtlas sends at most")
+
+
 class ProviderInfo(ApiModel):
     name: ProviderName
     configured: bool = Field(description="A key is present (env or keyring); the key never is")
@@ -144,6 +170,20 @@ class ProviderInfo(ApiModel):
     default_model: str
     supports_embeddings: bool
     supports_structured_output: bool
+    available_models: list[ModelOption] = Field(
+        default_factory=list,
+        description="Choices for the model dropdown: free-tier models first, then any other "
+        "model currently selected",
+    )
+    models_source: Literal["live", "static"] = Field(
+        default="static",
+        description="'live': checked against the provider's models API; 'static': the "
+        "built-in list, because there is no key or the API did not answer",
+    )
+    models_error: str | None = Field(default=None, description="Why the live list is missing")
+    data_notice: str = Field(
+        default="", description="What happens to sent excerpts; show it before asking consent"
+    )
 
 
 class EmbeddingProviderInfo(ApiModel):

@@ -47,10 +47,25 @@ export const lastRun: Schema<'IndexRunSummary'> = {
   error: null,
 }
 
+/** Mirrors the backend: consent counts only for the provider that is active now. */
+export function consentStatus(
+  active: Schema<'ProviderName'> | null,
+  grants: Schema<'ConsentGrant'>[],
+): Schema<'ConsentStatus'> {
+  const granted = grants.some((g) => g.provider === active)
+  const needsReconsent = active !== null && !granted && grants.length > 0
+  let detail: string | null = null
+  if (!active) detail = 'No AI provider is selected. Choose one in Settings.'
+  else if (needsReconsent) detail = `Consent was given for another provider. Grant consent for ${active} first.`
+  else if (!granted) detail = `AI consent has not been granted for this repository and ${active}.`
+  return { active_provider: active, granted, needs_reconsent: needsReconsent, detail, grants }
+}
+
 export const repoDetail: Schema<'RepoDetail'> = {
   ...repoSummaries[0]!,
   local_path: '/home/dev/.local/share/codeatlas/repos/taskboard-3f9a1c2e/src',
   ai_consent: false,
+  ai_consent_status: consentStatus(null, []),
   stats: {
     files: 11,
     files_skipped: 1,
@@ -86,6 +101,7 @@ export const localRepoDetail: Schema<'RepoDetail'> = {
   ...repoSummaries[1]!,
   local_path: '/home/dev/projects/notes-cli',
   ai_consent: false,
+  ai_consent_status: consentStatus(null, []),
   stats: null,
   capabilities: {
     git: false,
@@ -117,8 +133,8 @@ const PHASES: Schema<'JobPhase'>[] = [
   'resolve',
   'analyze',
   'chunk',
-  'embed',
   'git',
+  'embed',
 ]
 
 export function makeJob(id: number, repoId: string, overrides: Partial<Schema<'Job'>> = {}) {

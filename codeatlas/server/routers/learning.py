@@ -28,6 +28,7 @@ from codeatlas.server.models.learning import (
     RatingResponse,
 )
 from codeatlas.server.problems import ProblemError, problem_responses
+from codeatlas.server.routers.ai import ai_problem
 from codeatlas.server.routers.params import REPO_PROBLEMS, AiQuery, RepoIdPath, api_router
 from codeatlas.server.services import search_env
 
@@ -140,7 +141,7 @@ def post_interview_rating(
 
 @router.post(
     "/repos/{repo_id}/interview/grade",
-    responses=REPO_PROBLEMS | problem_responses(403, 429, 502, 503, 504),
+    responses=REPO_PROBLEMS | problem_responses(403, 413, 429, 502, 503, 504),
     tags=["interview"],
     summary="AI grades an explain-back answer against cited evidence",
     description="403 without AI consent, 503 without a provider; other AI failures are "
@@ -154,7 +155,7 @@ def post_interview_grade(
         try:
             return iv.grade(env, facts, body.question_id, body.answer_text)
         except AiError as exc:
-            raise ProblemError(exc.http_status, str(exc), slug=exc.slug) from exc
+            raise ai_problem(exc) from exc
         except LookupError as exc:
             raise ProblemError(404, str(exc), slug="interview-question-not-found") from exc
 

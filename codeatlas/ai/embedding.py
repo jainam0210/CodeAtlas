@@ -85,7 +85,7 @@ def gemini_embedder(
     from codeatlas.ai.client import provider_instance
     from codeatlas.ai.errors import NoProviderError
 
-    if not repo.ai_consent or repo.ai_consent_provider != "gemini":
+    if "gemini" not in repo.consents:
         raise EmbeddingUnavailableError(
             "Gemini embeddings send code excerpts to Google and need this repository's AI "
             "consent for Gemini. Grant it, or use local embeddings."

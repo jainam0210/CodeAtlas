@@ -9,13 +9,10 @@ from contextlib import contextmanager
 from typing import Any
 
 from codeatlas.ai.errors import (
-    QUOTA_MESSAGE,
     AiError,
-    ProviderAuthError,
-    ProviderModelError,
     ProviderTimeoutError,
-    RateLimitedError,
     UpstreamError,
+    provider_error,
 )
 from codeatlas.ai.providers.base import GenerateResult, Message, Usage, inline_refs, split_system
 
@@ -34,37 +31,29 @@ def _retry_after(details: Any) -> float | None:
     return None
 
 
-def translate(exc: BaseException) -> AiError:
+def translate(exc: BaseException, key: str = "") -> AiError:
     """Map SDK and transport exceptions onto :mod:`codeatlas.ai.errors`."""
     from google.genai import errors
 
     if isinstance(exc, errors.APIError):
         code = int(exc.code or 0)
-        text = f"{exc.status or ''} {exc.message or ''}".lower()
-        if code == 429:
-            retry = _retry_after(exc.details)
-            # Per-minute limits come with a short retryDelay; a daily free-tier quota has
-            # none (or a long one), so retrying now cannot help.
-            quota = "per day" in text or "perday" in text.replace(" ", "")
-            quota = quota or (
-                ("quota" in text or "exhausted" in text) and (retry is None or retry > 120)
-            )
-            return RateLimitedError(
-                QUOTA_MESSAGE if quota else "Gemini is rate limiting requests; try again shortly.",
-                retry_after=retry,
-                quota_exhausted=quota,
-            )
-        if code in (401, 403):
-            return ProviderAuthError("Gemini rejected the API key (check GEMINI_API_KEY).")
-        if code == 404:
-            return ProviderModelError(
-                "The selected Gemini model is unavailable. Choose a supported model in Settings."
-            )
-        if code == 504 or "deadline" in text:
-            return ProviderTimeoutError("Gemini did not answer in time.")
-        if code >= 500:
-            return UpstreamError(f"Gemini returned a server error ({code}).")
-        return UpstreamError(f"Gemini rejected the request ({code}).")
+        message = exc.message or ""
+        text = f"{exc.status or ''} {message}".lower()
+        retry = _retry_after(exc.details)
+        # Per-minute limits come with a short retryDelay; a daily free-tier quota has none
+        # (or a long one), so retrying now cannot help.
+        quota = "per day" in text or "perday" in text.replace(" ", "")
+        quota = quota or (
+            ("quota" in text or "exhausted" in text) and (retry is None or retry > 120)
+        )
+        return provider_error(
+            "gemini",
+            504 if "deadline" in text else code,
+            message,
+            key=key,
+            retry_after=retry,
+            quota_exhausted=code == 429 and quota,
+        )
     name = type(exc).__name__.lower()
     if "timeout" in name:
         return ProviderTimeoutError("Gemini did not answer in time.")
@@ -135,7 +124,7 @@ class GeminiProvider:
         except AiError:
             raise
         except Exception as exc:
-            raise translate(exc) from None
+            raise translate(exc, self._key) from None
         usage = Usage()
         self._usage(getattr(resp, "usage_metadata", None), usage)
         return GenerateResult(getattr(resp, "text", None) or "", usage, model)
@@ -164,7 +153,19 @@ class GeminiProvider:
         except AiError:
             raise
         except Exception as exc:
-            raise translate(exc) from None
+            raise translate(exc, self._key) from None
+
+    def list_models(self, timeout: float) -> list[str]:
+        """Ids of the models this key can call for text generation."""
+        try:
+            with self._sdk(timeout) as client:
+                return [
+                    str(m.name).removeprefix("models/")
+                    for m in client.models.list()
+                    if m.name and "generateContent" in (m.supported_actions or [])
+                ]
+        except Exception as exc:
+            raise translate(exc, self._key) from None
 
     def embed(self, texts: Sequence[str], *, model: str, timeout: float) -> list[list[float]]:
         from google.genai import types
@@ -177,5 +178,5 @@ class GeminiProvider:
                     config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
                 )
         except Exception as exc:
-            raise translate(exc) from None
+            raise translate(exc, self._key) from None
         return [list(e.values or []) for e in resp.embeddings or []]

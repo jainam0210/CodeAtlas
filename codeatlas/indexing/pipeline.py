@@ -5,7 +5,8 @@ Order of work::
     discover -> classify changes (hash diff, renames) -> parse changed manifests
     -> parse contexts (go.mod / Cargo.toml) -> invalidate -> parse code
     -> resolve the re-resolution set R -> analyze (tests edges, endpoints, entry points)
-    -> chunk + FTS -> embedding GC -> git history -> meta
+    -> chunk + FTS -> embedding GC -> git history -> meta (structure is usable from here)
+    -> embed missing chunks
 
 Re-resolution set: every lookup a resolver makes is recorded as a dependency key (see
 :mod:`codeatlas.resolve.context`). R is the changed files, plus every file whose recorded
@@ -30,7 +31,7 @@ from typing import Any
 from codeatlas.ai.redaction import redact
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo import repo as gitrepo
-from codeatlas.gitinfo.history import update_history
+from codeatlas.gitinfo.history import line_counts_complete, update_history
 from codeatlas.gitinfo.runner import GitError
 from codeatlas.indexing.chunking import chunk_file, identifier_terms
 from codeatlas.ingest.discovery import DiscoveredFile, Limits, discover
@@ -55,8 +56,16 @@ log = logging.getLogger(__name__)
 _HANDLER_NAME = re.compile(r"[A-Za-z_$][\w$]*(?:(?:\.|::)[A-Za-z_$][\w$]*)*")
 
 type ProgressFn = Callable[[str, int, int], None]
-PHASES = ("discover", "parse", "resolve", "analyze", "chunk", "embed", "git")
+PHASES = ("discover", "parse", "resolve", "analyze", "chunk", "git", "embed")
 CONTEXT_LANGUAGES = frozenset({"go", "rust"})
+EMBEDDING_PENDING = (
+    "Embeddings are still being computed; every other feature works already. If no indexing "
+    "job is running, refresh the repository to finish them."
+)
+NO_LINE_COUNTS = (
+    "Lines added and deleted are not available for every commit: the clone does not contain "
+    "the old file versions, or reading them took too long. Commit counts are complete."
+)
 
 
 class IndexCancelledError(Exception):
@@ -165,8 +174,10 @@ class Indexer:
         cancelled: Callable[[], bool] | None = None,
         use_git: bool = True,
         embedder: EmbedderFactory | None = None,
+        on_structure_ready: Callable[[IndexReport], None] | None = None,
     ):
         self.embedder = embedder
+        self.on_structure_ready = on_structure_ready or (lambda report: None)
         self.conn = conn
         self.root = root.resolve()
         self.config = config
@@ -407,8 +418,6 @@ class Indexer:
         lap("chunk")
         with self.conn:
             st.gc_embeddings(self.conn)
-        self._embed(report)
-        lap("embed")
         self._check()
 
         # -- git -------------------------------------------------------------------------
@@ -424,8 +433,17 @@ class Indexer:
                         cochange_max_files=self.config.cochange_max_files_per_commit,
                         cochange_min_support=self.config.cochange_min_support,
                     )
+                if not line_counts_complete(self.conn):
+                    report.errors.append({"path": "", "phase": "git", "message": NO_LINE_COUNTS})
             except GitError as exc:
-                report.errors.append({"path": "", "phase": "git", "message": str(exc)})
+                message = f"Git history could not be read ({exc})."
+                report.errors.append({"path": "", "phase": "git", "message": message})
+                has_history = self.conn.execute("SELECT 1 FROM git_commits LIMIT 1").fetchone()
+                if not has_history:
+                    # Say why instead of showing a repository without commits.
+                    report.git_available, report.git_reason = False, message
+                    with self.conn:
+                        st.set_meta(self.conn, "git_available", "0")
         else:
             with self.conn:
                 self.conn.execute("DELETE FROM cochange")
@@ -440,10 +458,16 @@ class Indexer:
             revision = int(st.get_meta(self.conn, "index_revision") or "0") + 1
             st.set_meta(self.conn, "index_revision", str(revision))
             st.set_meta(self.conn, "indexed_commit", status.head or "")
-            st.set_meta(self.conn, "git_reason", status.reason or "")
+            st.set_meta(self.conn, "git_reason", report.git_reason or "")
             st.set_meta(self.conn, "indexed_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
         report.symbols = self.conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]
         report.edges = self.conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0]
+        # -- embed -----------------------------------------------------------------------
+        # Last, because it is by far the slowest phase and only semantic search needs it.
+        # Everything above is committed and published first.
+        self.on_structure_ready(report)
+        self._embed(report)
+        lap("embed")
         report.duration_ms = int((time.perf_counter() - started) * 1000)
         return report
 
@@ -459,6 +483,9 @@ class Indexer:
             with self.conn:
                 st.set_meta(self.conn, "embedding_error", "Embedding was not requested.")
             return
+        with self.conn:
+            # Replaced when the phase ends; until then it explains why there are no vectors.
+            st.set_meta(self.conn, "embedding_error", EMBEDDING_PENDING)
         try:
             embedder = self.embedder()
             report.embedded = embed_missing(
@@ -482,6 +509,12 @@ class Indexer:
                     self.conn, "embedding_provider", "gemini" if embedder.external else "local"
                 )
                 st.set_meta(self.conn, "embedding_error", "")
+                # Vector matrices are cached per revision; new vectors need a new one.
+                st.set_meta(
+                    self.conn,
+                    "embedding_revision",
+                    str(int(st.get_meta(self.conn, "embedding_revision") or "0") + 1),
+                )
             return
         report.errors.append({"path": "", "phase": "embed", "message": reason})
         with self.conn:
@@ -755,7 +788,10 @@ def index_repository(
     cancelled: Callable[[], bool] | None = None,
     use_git: bool = True,
     embedder: EmbedderFactory | None = None,
+    on_structure_ready: Callable[[IndexReport], None] | None = None,
 ) -> IndexReport:
+    """Index ``root``. ``on_structure_ready`` is called when everything except embeddings is
+    committed: from then on every feature but semantic search can be used."""
     return Indexer(
         conn,
         root,
@@ -765,6 +801,7 @@ def index_repository(
         cancelled=cancelled,
         use_git=use_git,
         embedder=embedder,
+        on_structure_ready=on_structure_ready,
     ).run(full=full)
 
 

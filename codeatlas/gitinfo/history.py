@@ -8,8 +8,10 @@ describes change *frequency*, never productivity or quality.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import sqlite3
+import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -17,13 +19,18 @@ from itertools import combinations
 from pathlib import Path
 
 from codeatlas.gitinfo.repo import commit_exists, is_ancestor
-from codeatlas.gitinfo.runner import run_git
+from codeatlas.gitinfo.runner import GitError, run_git
 from codeatlas.store.index_store import get_meta, set_meta
+
+log = logging.getLogger(__name__)
 
 _SHA = re.compile(r"^[0-9a-f]{40}$|^[0-9a-f]{64}$")
 _MARK = "\x01"
 LOG_FORMAT = f"--format=%x00{_MARK}%H%x00%ae%x00%ct%x00%s"
 CHANGE_TYPES = frozenset("AMDRCT")
+#: Share of the time limit for reading history with line counts; the rest is kept for the
+#: much cheaper read without them.
+LINE_COUNT_TIME_SHARE = 0.75
 
 
 @dataclass(slots=True)
@@ -104,12 +111,35 @@ def parse_log(data: bytes) -> list[Commit]:
     return commits
 
 
-def read_log(root: Path, *, since: str | None, max_commits: int, timeout: float) -> list[Commit]:
-    args = ["log", "--no-merges", "-M", "--raw", "--numstat", "-z", LOG_FORMAT, f"-n{max_commits}"]
-    args.append(f"{since}..HEAD" if since else "HEAD")
-    args.append("--")
-    proc = run_git(args, cwd=root, timeout=timeout)
-    return parse_log(proc.stdout)
+def read_log(
+    root: Path, *, since: str | None, max_commits: int, timeout: float
+) -> tuple[list[Commit], str | None]:
+    """Commits after ``since`` (or all), newest first, within ``timeout`` seconds in total.
+
+    Returns ``(commits, why line counts are missing or None)``. Line counts and inexact
+    renames need the content of every old file version. A blobless clone does not have it,
+    and git is never allowed to download it here, so history is then read from tree objects
+    alone: the same commits and paths, exact renames only, no line counts.
+    """
+    deadline = time.monotonic() + timeout
+    rev = f"{since}..HEAD" if since else "HEAD"
+    tail = ["-z", LOG_FORMAT, f"-n{max_commits}", rev, "--"]
+    try:
+        proc = run_git(
+            ["log", "--no-merges", "-M", "--raw", "--numstat", *tail],
+            cwd=root,
+            timeout=timeout * LINE_COUNT_TIME_SHARE,
+        )
+        return parse_log(proc.stdout), None
+    except GitError as exc:
+        log.info("history with line counts unavailable (%s); reading trees only", exc)
+        reason = str(exc)
+    proc = run_git(
+        ["log", "--no-merges", "-M100%", "--raw", *tail],
+        cwd=root,
+        timeout=max(1.0, deadline - time.monotonic()),
+    )
+    return parse_log(proc.stdout), reason
 
 
 def store_commits(conn: sqlite3.Connection, commits: list[Commit]) -> None:
@@ -167,7 +197,8 @@ def update_history(
 ) -> tuple[int, bool]:
     """Append commits since the last indexed one, or rebuild when history was rewritten.
 
-    Returns ``(new commit count, full rebuild?)``.
+    Returns ``(new commit count, full rebuild?)``. ``meta.git_line_counts`` is ``"0"`` when
+    any stored commit was read without line counts.
     """
     last = get_meta(conn, "git_last_commit")
     full = True
@@ -177,14 +208,21 @@ def update_history(
     if full:
         conn.execute("DELETE FROM git_file_changes")
         conn.execute("DELETE FROM git_commits")
-    commits = read_log(root, since=since, max_commits=max_commits, timeout=timeout)
+    commits, no_counts = read_log(root, since=since, max_commits=max_commits, timeout=timeout)
     store_commits(conn, commits)
+    if full or no_counts:
+        set_meta(conn, "git_line_counts", "0" if no_counts else "1")
     if full or commits:
         compute_cochange(conn, max_files=cochange_max_files, min_support=cochange_min_support)
     head = run_git(["rev-parse", "HEAD"], cwd=root, timeout=timeout).stdout.decode().strip()
     set_meta(conn, "git_last_commit", head)
     set_meta(conn, "git_available", "1")
     return len(commits), full
+
+
+def line_counts_complete(conn: sqlite3.Connection) -> bool:
+    """False when some stored commits have no added/deleted line counts."""
+    return get_meta(conn, "git_line_counts") != "0"
 
 
 # -- queries ---------------------------------------------------------------------------------

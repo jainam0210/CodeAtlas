@@ -8,7 +8,13 @@ from collections import defaultdict
 from datetime import UTC, date, datetime
 
 from codeatlas.config import AppConfig
-from codeatlas.gitinfo.history import activity, cochange_for, file_stats, hotspots
+from codeatlas.gitinfo.history import (
+    activity,
+    cochange_for,
+    file_stats,
+    hotspots,
+    line_counts_complete,
+)
 from codeatlas.server.models.git import (
     ActivityResponse,
     ActivityWeek,
@@ -139,6 +145,7 @@ def history_page(
             first_seen=_dt(first),
             last_modified=_dt(stats_rows[0].last_modified),
             distinct_authors=stats_rows[0].authors,
+            line_counts_complete=line_counts_complete(conn),
         )
         if stats_rows
         else None

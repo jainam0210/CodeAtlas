@@ -2,10 +2,12 @@
 
 * Provider and model come from settings (model ids are never hard-coded, D4); no provider
   or no key -> :class:`NoProviderError`.
-* Consent: ``repos.ai_consent`` must be granted for this provider before anything leaves
-  the machine -> :class:`NoConsentError`.
+* Consent: the repository must have consent for this provider before anything leaves the
+  machine -> :class:`~codeatlas.ai.errors.NoConsentError` (``ai/consent.py``).
 * Retries with exponential backoff and jitter on 429 and 5xx, honouring ``Retry-After``,
   at most ``settings.ai.max_retries``; a used-up free-tier quota is not retried.
+* Every request is fitted to the active model's token budget by sending fewer excerpts; one
+  the provider still finds too large is retried smaller, then reported (``ai/budget.py``).
 * JSON output is validated with Pydantic; invalid output gets one repair retry, then
   :class:`InvalidOutputError`.
 * Responses are cached (``ai/cache.py``) and every request, cached or not, is recorded in
@@ -26,10 +28,12 @@ from typing import Any, cast
 from pydantic import BaseModel, ValidationError
 
 from codeatlas.ai import cache
+from codeatlas.ai.budget import Fitted, Prompt, context_budget
+from codeatlas.ai.consent import require_consent
 from codeatlas.ai.errors import (
     AiError,
+    ContextTooLargeError,
     InvalidOutputError,
-    NoConsentError,
     NoProviderError,
     RateLimitedError,
     UpstreamError,
@@ -103,21 +107,8 @@ def resolve_provider(settings: dict[str, Any]) -> ResolvedProvider:
         provider=provider_instance(name),
         timeout_s=float(ai["timeout_s"]),
         max_retries=int(ai["max_retries"]),
-        token_budget=int(ai["context_token_budget"]),
+        token_budget=context_budget(settings),
     )
-
-
-def require_consent(repo: RepoRow, provider: str) -> None:
-    if not repo.ai_consent:
-        raise NoConsentError(
-            "AI consent has not been granted for this repository. Selected code excerpts "
-            "(never the whole repository) are sent to the provider only after consent."
-        )
-    if repo.ai_consent_provider and repo.ai_consent_provider != provider:
-        raise NoConsentError(
-            f"Consent was given for {repo.ai_consent_provider}, but the active provider is "
-            f"{provider}. Grant consent for {provider} first."
-        )
 
 
 def backoff_delay(attempt: int, retry_after: float | None) -> float:
@@ -134,6 +125,8 @@ class Generated[T: BaseModel]:
     latency_ms: int
     cached: bool
     raw: dict[str, Any] = field(default_factory=dict)
+    #: How many of the context's excerpts (a prefix) the model saw; None = all of them.
+    excerpts: int | None = None
 
 
 class AiClient:
@@ -244,6 +237,57 @@ class AiClient:
             raise
         return result.text, result.usage, _ms(started)
 
+    def fit(self, prompt: Prompt, schema: type[BaseModel]) -> Fitted:
+        """``prompt`` within this model's token budget, or :class:`ContextTooLargeError`."""
+        return Fitted(
+            prompt,
+            self.resolved.token_budget,
+            self.provider,
+            schema.model_json_schema(),
+            schema_in_prompt=not self.resolved.provider.supports_structured_output,
+        )
+
+    def generate_for[T: BaseModel](
+        self,
+        prompt: Prompt,
+        schema: type[T],
+        *,
+        cache_key: str | None = None,
+        use_cache: bool = True,
+    ) -> Generated[T]:
+        """:meth:`generate_json` for a prompt made of excerpts, reduced until it fits.
+
+        Afterwards ``prompt.ctx`` holds exactly the excerpts the model saw, so citations can
+        only be validated against those.
+        """
+        generated = self._cached(cache_key, schema) if use_cache else None
+        if generated is None:
+            fitted = self.fit(prompt, schema)
+            while True:
+                try:
+                    generated = self.generate_json(
+                        fitted.messages,
+                        schema,
+                        cache_key=cache_key,
+                        use_cache=False,
+                        excerpts=fitted.sent,
+                    )
+                    break
+                except ContextTooLargeError as exc:
+                    fitted.shrink(exc)
+        prompt.ctx.keep_first(generated.excerpts)
+        return generated
+
+    def _cached[T: BaseModel](self, cache_key: str | None, schema: type[T]) -> Generated[T] | None:
+        hit = cache.get(self.conn, cache_key) if cache_key is not None else None
+        if hit is None:
+            return None
+        try:
+            value = schema.model_validate(hit["output"])
+        except (ValidationError, KeyError):
+            return None
+        return Generated(value, Usage(), 0, True, hit["output"], cache.excerpt_count(hit))
+
     def generate_json[T: BaseModel](
         self,
         messages: Sequence[Message],
@@ -251,29 +295,32 @@ class AiClient:
         *,
         cache_key: str | None = None,
         use_cache: bool = True,
+        excerpts: int | None = None,
     ) -> Generated[T]:
         """Structured output with one repair retry. Usage is recorded here, except for the
         final successful call, which the caller records with its validation stats via
         :meth:`record_success` (cache hits are recorded immediately)."""
-        if cache_key is not None and use_cache:
-            hit = cache.get(self.conn, cache_key)
+        if use_cache:
+            hit = self._cached(cache_key, schema)
             if hit is not None:
-                try:
-                    value = schema.model_validate(hit["output"])
-                except (ValidationError, KeyError):
-                    value = None
-                if value is not None:
-                    return Generated(value, Usage(), 0, True, hit["output"])
+                return hit
         json_schema = schema.model_json_schema()
         text, usage, latency = self._timed_generate(messages, json_schema)
         value, error = _parse(text, schema)
         if value is None:
             self.record("invalid_output", usage, latency)
-            return self.repair(messages, text, error, schema, cache_key=cache_key)
+            return self.repair(
+                messages, text, error, schema, cache_key=cache_key, excerpts=excerpts
+            )
+        return self._store(value, usage, latency, cache_key, excerpts)
+
+    def _store[T: BaseModel](
+        self, value: T, usage: Usage, latency: int, cache_key: str | None, excerpts: int | None
+    ) -> Generated[T]:
         raw = value.model_dump(mode="json")
         if cache_key is not None:
-            cache.put(self.conn, cache_key, {"output": raw})
-        return Generated(value, usage, latency, False, raw)
+            cache.put(self.conn, cache_key, cache.entry(raw, excerpts))
+        return Generated(value, usage, latency, False, raw, excerpts)
 
     def repair[T: BaseModel](
         self,
@@ -283,6 +330,7 @@ class AiClient:
         schema: type[T],
         *,
         cache_key: str | None = None,
+        excerpts: int | None = None,
     ) -> Generated[T]:
         """The single repair retry after invalid output (SPEC §11.1)."""
         retry = repair_messages(messages, bad_text, error)
@@ -294,10 +342,7 @@ class AiClient:
                 "The AI provider returned output that is not valid for the expected format, "
                 "even after a repair attempt. Try again."
             )
-        raw = value.model_dump(mode="json")
-        if cache_key is not None:
-            cache.put(self.conn, cache_key, {"output": raw})
-        return Generated(value, usage, latency, False, raw)
+        return self._store(value, usage, latency, cache_key, excerpts)
 
     def record_success(
         self, generated: Generated[Any], validation: ValidationStats | None = None

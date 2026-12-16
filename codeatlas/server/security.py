@@ -14,12 +14,17 @@ from collections.abc import Iterable
 
 from fastapi import Depends, Request
 from fastapi.security import APIKeyCookie
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from codeatlas.server.models.common import Problem
 from codeatlas.server.problems import ProblemError, problem_response
 
 SESSION_COOKIE = "codeatlas_session"
+SIGN_IN_HINT = (
+    "Missing or invalid session. Open the sign-in URL (with ?token=) printed by "
+    "`codeatlas serve`, or by `make dev` when developing. Each start prints a new one."
+)
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 session_cookie = APIKeyCookie(
@@ -39,7 +44,8 @@ def _host_without_port(host_header: str) -> str:
 
 
 class HostValidationMiddleware:
-    """Reject requests whose Host header is not in ``allowed_hosts`` (port ignored)."""
+    """Reject requests whose Host header is not in ``allowed_hosts`` (port ignored), and mark
+    every response ``nosniff``."""
 
     def __init__(self, app: ASGIApp, allowed_hosts: Iterable[str]) -> None:
         self.app = app
@@ -66,7 +72,18 @@ class HostValidationMiddleware:
                 )
                 await response(scope, receive, send)
                 return
-        await self.app(scope, receive, send)
+        await self.app(scope, receive, _with_nosniff(send))
+
+
+def _with_nosniff(send: Send) -> Send:
+    """Repository text is served as JSON or an attachment; browsers must not guess HTML."""
+
+    async def wrapped(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            MutableHeaders(scope=message)["X-Content-Type-Options"] = "nosniff"
+        await send(message)
+
+    return wrapped
 
 
 async def require_session(request: Request, token: str | None = Depends(session_cookie)) -> None:
@@ -74,6 +91,6 @@ async def require_session(request: Request, token: str | None = Depends(session_
     if token is None or not hmac.compare_digest(token.encode(), expected.encode()):
         raise ProblemError(
             401,
-            "Missing or invalid session. Open the URL printed by `codeatlas serve`.",
+            SIGN_IN_HINT,
             slug="unauthorized",
         )

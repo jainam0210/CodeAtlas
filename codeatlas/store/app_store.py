@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,13 @@ def open_app(path: Path) -> sqlite3.Connection:
     return conn
 
 
+@dataclass(frozen=True, slots=True)
+class Consent:
+    provider: str
+    model: str | None
+    granted_at: str
+
+
 @dataclass(slots=True)
 class RepoRow:
     id: str
@@ -45,6 +53,8 @@ class RepoRow:
     ai_consent_provider: str | None = None
     ai_consent_model: str | None = None
     ai_consent_at: str | None = None
+    #: Providers this repository may be sent to. This, not ``ai_consent``, is the gate.
+    consents: dict[str, Consent] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -73,6 +83,11 @@ _REPO_COLS = (
     "error, ai_consent, created_at, updated_at, stats_json, ai_consent_provider, "
     "ai_consent_model, ai_consent_at"
 )
+#: One JSON array per repository, so every reader of a repository sees its consents.
+_CONSENTS = (
+    "(SELECT json_group_array(json_array(c.provider, c.model, c.granted_at)) "
+    "FROM repo_consents c WHERE c.repo_id = repos.id)"
+)
 _RUN_COLS = (
     "id, repo_id, kind, started_at, finished_at, status, phase, progress_json, errors_json, "
     '"commit", '
@@ -84,6 +99,8 @@ def _repo(row: sqlite3.Row) -> RepoRow:
     values = list(row)
     values[10] = bool(values[10])
     values[13] = json.loads(values[13] or "{}")
+    grants = sorted(json.loads(values[17] or "[]"), key=lambda g: g[2])
+    values[17] = {g[0]: Consent(*g) for g in grants}
     return RepoRow(*values)
 
 
@@ -136,7 +153,10 @@ def create_repo(
 
 
 def get_repo(conn: sqlite3.Connection, repo_id: str) -> RepoRow | None:
-    row = conn.execute(f"SELECT {_REPO_COLS} FROM repos WHERE id = ?", (repo_id,)).fetchone()  # noqa: S608
+    row = conn.execute(
+        f"SELECT {_REPO_COLS}, {_CONSENTS} FROM repos WHERE id = ?",  # noqa: S608
+        (repo_id,),
+    ).fetchone()
     return _repo(row) if row else None
 
 
@@ -144,7 +164,7 @@ def list_repos(conn: sqlite3.Connection) -> list[RepoRow]:
     return [
         _repo(r)
         for r in conn.execute(
-            f"SELECT {_REPO_COLS} FROM repos ORDER BY created_at, id"  # noqa: S608
+            f"SELECT {_REPO_COLS}, {_CONSENTS} FROM repos ORDER BY created_at, id"  # noqa: S608
         )
     ]
 
@@ -194,12 +214,31 @@ def delete_repo(conn: sqlite3.Connection, repo_id: str) -> None:
 
 
 # -- runs ------------------------------------------------------------------------------------
-def create_run(conn: sqlite3.Connection, repo_id: str, kind: str) -> RunRow:
+class JobActiveError(Exception):
+    """The repository already has a queued or running job."""
+
+
+def create_run(
+    conn: sqlite3.Connection,
+    repo_id: str,
+    kind: str,
+    *,
+    claim: Callable[[int], None] | None = None,
+) -> RunRow:
+    """Queue a run. ``claim`` receives its id before the row becomes visible to others.
+
+    Raises :class:`JobActiveError` if the repository already has an active run.
+    """
     with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if active_run(conn, repo_id) is not None:
+            raise JobActiveError(repo_id)
         cur = conn.execute(
             "INSERT INTO index_runs (repo_id, kind, started_at, status) VALUES (?, ?, ?, 'queued')",
             (repo_id, kind, now_iso()),
         )
+        if claim is not None:
+            claim(int(cur.lastrowid or 0))
     run = get_run(conn, int(cur.lastrowid or 0))
     assert run is not None  # noqa: S101 - just inserted
     return run
@@ -306,20 +345,32 @@ def finish_run(
             conn.execute(*run_sql)
 
 
-def fail_interrupted_runs(conn: sqlite3.Connection) -> int:
-    """Runs left queued/running by a previous process can never finish: mark them failed."""
+def fail_interrupted_runs(
+    conn: sqlite3.Connection, is_alive: Callable[[int], bool] = lambda run_id: False
+) -> int:
+    """Mark queued/running runs whose process is gone as failed: they can never finish.
+
+    ``is_alive`` says whether a live process still owns a run (``indexing/locks.py``), so a
+    starting server leaves a job of a running ``codeatlas import`` alone.
+    """
     with conn:
-        cur = conn.execute(
-            "UPDATE index_runs SET status = 'failed', finished_at = ?, "
-            "error = 'Interrupted: CodeAtlas stopped before the job finished.' "
-            "WHERE status IN ('queued', 'running')",
-            (now_iso(),),
-        )
-        conn.execute(
-            "UPDATE repos SET status = 'error', error = 'The last indexing job was interrupted.' "
-            "WHERE status = 'indexing'"
-        )
-    return cur.rowcount
+        conn.execute("BEGIN IMMEDIATE")
+        active = conn.execute(
+            "SELECT id, repo_id FROM index_runs WHERE status IN ('queued', 'running')"
+        ).fetchall()
+        dead = [(run_id, repo_id) for run_id, repo_id in active if not is_alive(run_id)]
+        for run_id, repo_id in dead:
+            conn.execute(
+                "UPDATE index_runs SET status = 'failed', finished_at = ?, error = 'Interrupted: "
+                "CodeAtlas stopped before the job finished.' WHERE id = ?",
+                (now_iso(), run_id),
+            )
+            conn.execute(
+                "UPDATE repos SET status = 'error', error = 'The last indexing job was "
+                "interrupted.' WHERE id = ? AND status = 'indexing'",
+                (repo_id,),
+            )
+    return len(dead)
 
 
 # -- settings --------------------------------------------------------------------------------
@@ -337,6 +388,7 @@ def default_settings(config: AppConfig) -> dict[str, Any]:
             "timeout_s": config.ai_timeout_s,
             "max_retries": config.ai_max_retries,
             "context_token_budget": config.ai_context_token_budget,
+            "context_token_budgets": dict(config.ai_context_token_budgets),
         },
         "embeddings": {
             "provider": "local",
@@ -475,14 +527,38 @@ def set_consent(
     provider: str | None,
     model: str | None,
 ) -> RepoRow:
-    update_repo(
-        conn,
-        repo_id,
-        ai_consent=int(granted),
-        ai_consent_provider=provider if granted else None,
-        ai_consent_model=model if granted else None,
-        ai_consent_at=now_iso(),
-    )
+    """Grant consent for ``provider``, or revoke it (for every provider when ``None``)."""
+    if granted and provider is None:
+        raise ValueError("a provider is required when granting consent")
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if granted:
+            conn.execute(
+                "INSERT OR REPLACE INTO repo_consents (repo_id, provider, model, granted_at) "
+                "VALUES (?, ?, ?, ?)",
+                (repo_id, provider, model, now_iso()),
+            )
+        else:
+            conn.execute(
+                "DELETE FROM repo_consents WHERE repo_id = ? AND provider = COALESCE(?, provider)",
+                (repo_id, provider),
+            )
+        latest = conn.execute(
+            "SELECT provider, model FROM repo_consents WHERE repo_id = ? "
+            "ORDER BY granted_at DESC LIMIT 1",
+            (repo_id,),
+        ).fetchone()
+        sql, values = _repo_update(
+            repo_id,
+            None,
+            {
+                "ai_consent": int(latest is not None),
+                "ai_consent_provider": latest[0] if latest else None,
+                "ai_consent_model": latest[1] if latest else None,
+                "ai_consent_at": now_iso(),
+            },
+        )
+        conn.execute(sql, values)
     repo = get_repo(conn, repo_id)
     assert repo is not None  # noqa: S101 - just updated
     return repo

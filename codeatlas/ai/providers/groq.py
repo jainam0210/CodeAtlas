@@ -11,13 +11,11 @@ from collections.abc import Iterator, Sequence
 from typing import Any
 
 from codeatlas.ai.errors import (
-    QUOTA_MESSAGE,
     AiError,
-    ProviderAuthError,
-    ProviderModelError,
     ProviderTimeoutError,
-    RateLimitedError,
     UpstreamError,
+    clean_provider_message,
+    provider_error,
 )
 from codeatlas.ai.providers.base import GenerateResult, Message, Usage, inline_refs
 
@@ -34,38 +32,44 @@ def _retry_after(exc: Any) -> float | None:
         return None
 
 
-def translate(exc: BaseException) -> AiError:
+def _error_body(exc: Any) -> dict[str, Any]:
+    body = getattr(exc, "body", None)
+    error = body.get("error", body) if isinstance(body, dict) else None
+    return error if isinstance(error, dict) else {}
+
+
+def failed_generation(exc: BaseException) -> str | None:
+    """JSON mode answers 400 ``json_validate_failed`` when the model's output is not JSON.
+    That is bad model output, not a bad request: return the text so it can be repaired."""
+    error = _error_body(exc)
+    if error.get("code") != "json_validate_failed":
+        return None
+    return str(error.get("failed_generation") or "(no output)")
+
+
+def translate(exc: BaseException, key: str = "") -> AiError:
     import openai
 
-    if isinstance(exc, openai.RateLimitError):
-        text = str(exc).lower()
-        quota = "per day" in text or "quota" in text or "(tpd)" in text or "(rpd)" in text
-        return RateLimitedError(
-            QUOTA_MESSAGE if quota else "Groq is rate limiting requests; try again shortly.",
-            retry_after=_retry_after(exc),
-            quota_exhausted=quota,
-        )
-    if isinstance(exc, openai.AuthenticationError | openai.PermissionDeniedError):
-        return ProviderAuthError("Groq rejected the API key (check GROQ_API_KEY).")
     if isinstance(exc, openai.APITimeoutError):
         return ProviderTimeoutError("Groq did not answer in time.")
     if isinstance(exc, openai.APIStatusError):
-        code = exc.status_code
-        body = exc.body
-        if isinstance(body, dict):
-            error = body.get("error", body)
-            if isinstance(error, dict) and error.get("code") in (
-                "model_not_found",
-                "model_decommissioned",
-            ):
-                return ProviderModelError(
-                    "The selected Groq model is unavailable. Choose a supported model in Settings."
-                )
-        if code >= 500:
-            return UpstreamError(f"Groq returned a server error ({code}).")
-        return UpstreamError(f"Groq rejected the request ({code}).")
+        error = _error_body(exc)
+        message = str(error.get("message") or exc.message or "")
+        text = message.lower()
+        return provider_error(
+            "groq",
+            exc.status_code,
+            message,
+            key=key,
+            retry_after=_retry_after(exc),
+            quota_exhausted=any(s in text for s in ("per day", "quota", "(tpd)", "(rpd)")),
+            model_unavailable=error.get("code") in ("model_not_found", "model_decommissioned"),
+        )
     if isinstance(exc, openai.APIConnectionError):
         return UpstreamError("Could not reach Groq.")
+    if isinstance(exc, openai.APIError):  # an error event in the middle of a stream
+        said = clean_provider_message(str(_error_body(exc).get("message") or exc.message), key)
+        return UpstreamError(f'Groq stopped answering. Groq said: "{said}"')
     return UpstreamError(f"Groq request failed ({type(exc).__name__}).")
 
 
@@ -119,7 +123,10 @@ class GroqProvider:
         except AiError:
             raise
         except Exception as exc:
-            raise translate(exc) from None
+            bad_json = failed_generation(exc)
+            if bad_json is not None:
+                return GenerateResult(bad_json, Usage(), model)
+            raise translate(exc, self._key) from None
         usage = Usage()
         if resp.usage is not None:
             usage.input_tokens = int(resp.usage.prompt_tokens or 0)
@@ -139,6 +146,7 @@ class GroqProvider:
         kwargs: dict[str, Any] = {"model": model, "messages": self._messages(messages, json_schema)}
         if json_schema is not None:
             kwargs["response_format"] = {"type": "json_object"}
+        yielded = False
         try:
             client = self._sdk(timeout)
             events = client.chat.completions.create(
@@ -151,11 +159,24 @@ class GroqProvider:
                 for choice in event.choices or []:
                     text = choice.delta.content if choice.delta else None
                     if text:
+                        yielded = True
                         yield text
         except AiError:
             raise
         except Exception as exc:
-            raise translate(exc) from None
+            bad_json = failed_generation(exc)
+            if bad_json is None:
+                raise translate(exc, self._key) from None
+            if not yielded:
+                yield bad_json  # the caller finds it invalid and asks for a repair
+
+    def list_models(self, timeout: float) -> list[str]:
+        """Ids of the active models this key can call."""
+        try:
+            page = self._sdk(timeout).models.list()
+            return [str(m.id) for m in page if getattr(m, "active", True) is not False]
+        except Exception as exc:
+            raise translate(exc, self._key) from None
 
     def embed(self, texts: Sequence[str], *, model: str, timeout: float) -> list[list[float]]:
         raise UpstreamError("Groq does not offer embeddings; use local or Gemini embeddings.")

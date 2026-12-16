@@ -28,10 +28,33 @@ class AskRequest(ApiModel):
     use_cache: bool = True
 
 
+class ConsentGrant(ApiModel):
+    provider: ProviderName
+    model: str | None = Field(description="Model shown when consent was given")
+    granted_at: datetime
+
+
+class ConsentStatus(ApiModel):
+    """Consent of one repository, judged against the provider that is active now."""
+
+    active_provider: ProviderName | None
+    granted: bool = Field(
+        description="True when AI requests may be sent: a provider is active and this "
+        "repository has consent for it"
+    )
+    needs_reconsent: bool = Field(
+        description="Consent exists, but only for other providers (the provider was switched)"
+    )
+    detail: str | None = Field(description="Why requests are blocked, with the data notice")
+    grants: list[ConsentGrant] = Field(description="Every provider with consent")
+
+
 class ConsentRequest(ApiModel):
     granted: bool
     provider: ProviderName | None = Field(
-        default=None, description="Provider shown in the consent dialog (required when granting)"
+        default=None,
+        description="Provider shown in the consent dialog (required when granting). When "
+        "revoking, limits the revocation to this provider; omit it to revoke all.",
     )
     model: str | None = Field(default=None, max_length=200)
 
@@ -44,10 +67,13 @@ class ConsentRequest(ApiModel):
 
 class ConsentResponse(ApiModel):
     repo_id: str
-    ai_consent: bool
+    ai_consent: bool = Field(
+        description="Consent for the requested provider (without one: for the active provider)"
+    )
     provider: ProviderName | None
     model: str | None
     updated_at: datetime
+    ai_consent_status: ConsentStatus
 
 
 class ExplainRequest(ApiModel):

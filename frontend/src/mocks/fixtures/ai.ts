@@ -132,13 +132,18 @@ export function askEvents(question: string, provider: Schema<'ProviderName'>, mo
   ]
 }
 
-export function consentResponse(body: Schema<'ConsentRequest'>): Schema<'ConsentResponse'> {
+export function consentResponse(
+  body: Schema<'ConsentRequest'>,
+  status: Schema<'ConsentStatus'>,
+): Schema<'ConsentResponse'> {
+  const provider = body.provider ?? status.active_provider
   return {
     repo_id: REPO_ID,
-    ai_consent: body.granted,
+    ai_consent: provider ? status.grants.some((g) => g.provider === provider) : status.grants.length > 0,
     provider: body.granted ? (body.provider ?? null) : null,
-    model: body.granted ? (body.model ?? 'gemini-2.5-flash') : null,
+    model: body.granted ? (body.model ?? 'gemini-3.5-flash-lite') : null,
     updated_at: NOW,
+    ai_consent_status: status,
   }
 }
 

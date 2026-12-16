@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hmac
 import os
+import sys
 from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,7 +16,7 @@ from fastapi.routing import APIRoute
 
 from codeatlas import __version__
 from codeatlas.config import AppConfig
-from codeatlas.indexing.jobs import JobManager
+from codeatlas.indexing.jobs import JobManager, fail_interrupted_runs
 from codeatlas.server.problems import PROBLEM_MEDIA_TYPE, ProblemError, install_problem_handlers
 from codeatlas.server.routers import ai, export, graph, learning, meta, overview, repos, search
 from codeatlas.server.routers import source as source_router
@@ -64,10 +65,10 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        # Runs left queued/running by a previous process can never finish: mark them failed.
+        # Runs left queued/running by a process that is gone can never finish: mark them failed.
         conn = app_store.open_app(cfg.app_db)
         try:
-            app_store.fail_interrupted_runs(conn)
+            fail_interrupted_runs(conn, cfg)
         finally:
             conn.close()
         yield
@@ -136,7 +137,8 @@ def _install_spa(app: FastAPI, static_dir: Path) -> None:
         expected: str = request.app.state.session_token
         if not hmac.compare_digest(token.encode(), expected.encode()):
             return PlainTextResponse(
-                "Invalid or expired session link. Use the URL printed by `codeatlas serve`.",
+                "Invalid or expired session link. Use the newest sign-in URL printed by "
+                "`codeatlas serve`, or by `make dev` when developing.",
                 status_code=401,
             )
         response = RedirectResponse("/", status_code=303)
@@ -178,8 +180,15 @@ def postprocess_openapi(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 def dev_app() -> FastAPI:
-    """Factory for ``make dev`` (uvicorn --factory). Reads CODEATLAS_SESSION_TOKEN."""
+    """Factory for ``make dev`` (uvicorn --factory). Reads CODEATLAS_SESSION_TOKEN.
+
+    ``CODEATLAS_DEV_URL`` (set by ``scripts/dev.sh``) is the sign-in URL. It is printed on
+    every start, so each reload repeats it below whatever was logged before.
+    """
     token = os.environ.get("CODEATLAS_SESSION_TOKEN", "")
     if not token:
         raise RuntimeError("CODEATLAS_SESSION_TOKEN must be set for the dev server")
+    url = os.environ.get("CODEATLAS_DEV_URL")
+    if url:
+        print(f"\n  Sign in to CodeAtlas: {url}\n", file=sys.stderr, flush=True)
     return create_app(session_token=token)

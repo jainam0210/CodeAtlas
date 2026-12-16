@@ -85,6 +85,24 @@ class AppConfig(BaseSettings):
     ai_timeout_s: float = Field(default=60.0, gt=0)
     ai_max_retries: int = Field(default=3, ge=0)
     ai_context_token_budget: int = Field(default=12_000, gt=0)
+    #: Smaller (or larger) budgets per ``provider`` or ``provider/model``; the most specific
+    #: one wins over ``ai_context_token_budget``. Groq's free tier allows 8,000 tokens per
+    #: minute, prompt and answer together, so its requests leave room for the answer.
+    ai_context_token_budgets: dict[str, int] = Field(default_factory=lambda: {"groq": 5_000})
+    #: Models offered in the model dropdown: text models that answered a structured request
+    #: with a free-tier key (checked 2026-12-15). Also the static list when the provider's
+    #: models API cannot be reached. The first entry is the default choice.
+    ai_free_tier_models: dict[str, tuple[str, ...]] = Field(
+        default_factory=lambda: {
+            "gemini": (
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-3.1-flash-lite",
+                "gemma-4-31b-it",
+            ),
+            "groq": ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"),
+        }
+    )
 
     @property
     def app_db(self) -> Path:

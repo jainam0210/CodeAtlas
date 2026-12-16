@@ -36,6 +36,7 @@ import {
 } from './fixtures/learning'
 import { applySettingsUpdate, languages, providers, settings, usage } from './fixtures/meta'
 import {
+  consentStatus,
   finishedJob,
   jobEventSequence,
   localRepoDetail,
@@ -117,6 +118,13 @@ function aiStatus(repo: Schema<'RepoDetail'>, requested: boolean): Schema<'AiSta
   if (!requested) return 'not_requested'
   if (!repo.ai_consent) return 'no_consent'
   return state.settings.ai.provider ? 'ready' : 'no_provider'
+}
+
+/** Re-evaluate consent against the active provider after it or the grants changed. */
+function updateConsent(detail: Schema<'RepoDetail'>, grants = detail.ai_consent_status.grants): void {
+  const active = state.settings.ai.provider
+  detail.ai_consent_status = consentStatus(active, grants)
+  detail.ai_consent = active ? detail.ai_consent_status.granted : grants.length > 0
 }
 
 function sse(events: (JobEvent | AskEvent)[], onEvent?: (event: JobEvent | AskEvent) => void): HttpResponse<ReadableStream> {
@@ -264,6 +272,7 @@ export const handlers = [
       active_job_id: job.id,
       capabilities: { ...repoDetail.capabilities, ...(body.path ? localRepoDetail.capabilities : {}) },
     }
+    updateConsent(detail, [])
     state.details.set(id, detail)
     startJob(detail, job)
     return HttpResponse.json({ repo, job } satisfies Schema<'CreateRepoResponse'>, { status: 202 })
@@ -474,8 +483,11 @@ export const handlers = [
     if (detail instanceof Response) return detail
     const body = (await request.json()) as Schema<'ConsentRequest'>
     if (body.granted && !body.provider) return problem(422, 'Provider is required when granting consent.', 'validation')
-    detail.ai_consent = body.granted
-    return HttpResponse.json({ ...consentResponse(body), repo_id: detail.id })
+    const others = detail.ai_consent_status.grants.filter((g) => body.provider && g.provider !== body.provider)
+    updateConsent(detail, body.granted && body.provider
+      ? [...others, { provider: body.provider, model: body.model ?? null, granted_at: NOW }]
+      : others)
+    return HttpResponse.json({ ...consentResponse(body, detail.ai_consent_status), repo_id: detail.id })
   }),
 
   http.post(`${API}/repos/:repo_id/explain`, async ({ params, request }) => {
@@ -652,6 +664,7 @@ export const handlers = [
 
   http.put(`${API}/settings`, async ({ request }) => {
     state.settings = applySettingsUpdate(state.settings, (await request.json()) as Schema<'SettingsUpdate'>)
+    for (const detail of state.details.values()) updateConsent(detail)
     return HttpResponse.json(state.settings)
   }),
 

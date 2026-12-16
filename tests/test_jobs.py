@@ -4,7 +4,10 @@ API_REQUESTS.md, "Mock-to-backend integration")."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
+import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -13,7 +16,7 @@ import pytest
 from helpers import git, init_git
 
 from codeatlas.config import AppConfig
-from codeatlas.indexing import jobs, pipeline
+from codeatlas.indexing import jobs, locks, pipeline
 from codeatlas.indexing.chunking import Chunk
 from codeatlas.parsing import worker
 from codeatlas.parsing.facts import FileFacts
@@ -243,6 +246,96 @@ def test_job_manager_runs_one_job_at_a_time(
         run_ids[1]: ["succeeded", "queued"],
         run_ids[2]: ["succeeded", "succeeded"],
     }
+
+
+def _cli_import(home: Path, source: Path) -> subprocess.Popen[str]:
+    env = os.environ | {"CODEATLAS_HOME": str(home), "CODEATLAS_EMBEDDINGS": "off"}
+    return subprocess.Popen(
+        [sys.executable, "-m", "codeatlas", "import", str(source)],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+def _read_until(proc: subprocess.Popen[str], text: str) -> None:
+    assert proc.stderr is not None
+    seen = []
+    for line in proc.stderr:
+        seen.append(line)
+        if text in line:
+            return
+    raise AssertionError(f"{text!r} not printed: {seen}")
+
+
+@pytest.fixture
+def small_repo(tmp_path: Path) -> Path:
+    root = tmp_path / "small"
+    root.mkdir()
+    (root / "m.py").write_text("def f():\n    return 1\n", "utf-8")
+    return root
+
+
+def test_cli_import_waits_for_the_server_job(tmp_path: Path, small_repo: Path) -> None:
+    """B3: a CLI import in another process queues behind a running job, and a server that
+    starts meanwhile does not mistake it for an interrupted one."""
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    with locks.index_slot(config.home):  # a job of this process is running
+        proc = _cli_import(config.home, small_repo)
+        _read_until(proc, "waiting for another CodeAtlas indexing job")
+        (repo,) = app_store.list_repos(conn)
+        run = app_store.active_run(conn, repo.id)
+        assert run is not None
+        assert run.status == "queued"
+        assert jobs.fail_interrupted_runs(conn, config) == 0
+        with pytest.raises(app_store.JobActiveError):
+            jobs.queue_run(conn, config, repo.id, "full")
+    _, err = proc.communicate(timeout=60)
+    assert proc.returncode == 0, err
+    finished = app_store.get_run(conn, run.id)
+    assert finished is not None
+    assert finished.status == "succeeded"
+    assert not locks.run_is_claimed(config.home, run.id)
+
+
+def test_killed_cli_import_is_recovered_without_a_restart(tmp_path: Path, small_repo: Path) -> None:
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    with locks.index_slot(config.home):
+        proc = _cli_import(config.home, small_repo)
+        _read_until(proc, "waiting for another CodeAtlas indexing job")
+        proc.kill()
+        proc.communicate(timeout=60)
+    (repo,) = app_store.list_repos(conn)
+    stale = app_store.active_run(conn, repo.id)
+    assert stale is not None
+    run = jobs.queue_run(conn, config, repo.id, "full")  # not "already queued or running"
+    assert jobs.run_job(config, run.id) is not None
+    failed = app_store.get_run(conn, stale.id)
+    assert failed is not None
+    assert failed.status == "failed"
+    assert "Interrupted" in (failed.error or "")
+
+
+def test_ctrl_c_records_the_run_as_failed(
+    tmp_path: Path, small_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    repo = jobs.register_repo(conn, config, path=str(small_repo))
+    run = jobs.queue_run(conn, config, repo.id, "full")
+
+    def interrupt(*args: object, **kwargs: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(jobs, "index_repository", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        jobs.run_job(config, run.id)
+    row = app_store.get_run(conn, run.id)
+    assert row is not None
+    assert row.status == "failed"
 
 
 def test_default_parse_workers_are_capped(monkeypatch: pytest.MonkeyPatch) -> None:

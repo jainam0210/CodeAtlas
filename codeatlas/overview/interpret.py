@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from codeatlas.ai.budget import context_budget
 from codeatlas.ai.citations import map_citation_ids, sanitize_markdown
 from codeatlas.ai.client import AiClient
 from codeatlas.ai.context import BuiltContext, file_context
@@ -196,7 +197,7 @@ def cached_interpretation(
     env: SearchEnv, kind: Kind, subject: ExtractedOverview | ArchitectureResponse
 ) -> AIInterpretation | None:
     """The cached interpretation, if one was generated for this revision; never calls AI."""
-    budget = int(env.settings["ai"]["context_token_budget"])
+    budget = context_budget(env.settings)
     ctx, _, extra = _prepare(env, kind, subject, budget)
     hit = cached_artefact(
         env.settings, env.conn, kind, _cache_question(env, kind, extra), ctx, InterpretationOut

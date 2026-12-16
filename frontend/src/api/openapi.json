@@ -2556,6 +2556,16 @@
               }
             }
           },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests",
             "content": {
@@ -2799,6 +2809,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4411,6 +4431,16 @@
               }
             }
           },
+          "413": {
+            "description": "Payload too large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many requests",
             "content": {
@@ -5223,6 +5253,21 @@
             "maximum": 200000.0,
             "exclusiveMinimum": 0.0,
             "title": "Context Token Budget"
+          },
+          "context_token_budgets": {
+            "patternProperties": {
+              "^(gemini|groq|mock)(/.+)?$": {
+                "type": "integer",
+                "maximum": 200000.0,
+                "minimum": 0.0
+              }
+            },
+            "propertyNames": {
+              "maxLength": 210
+            },
+            "type": "object",
+            "title": "Context Token Budgets",
+            "description": "Input-token budgets per 'provider' or 'provider/model id'; the most specific one wins over context_token_budget"
           }
         },
         "additionalProperties": false,
@@ -5232,7 +5277,8 @@
           "models",
           "timeout_s",
           "max_retries",
-          "context_token_budget"
+          "context_token_budget",
+          "context_token_budgets"
         ],
         "title": "AiSettings"
       },
@@ -5308,6 +5354,28 @@
               }
             ],
             "title": "Context Token Budget"
+          },
+          "context_token_budgets": {
+            "anyOf": [
+              {
+                "patternProperties": {
+                  "^(gemini|groq|mock)(/.+)?$": {
+                    "type": "integer",
+                    "maximum": 200000.0,
+                    "minimum": 0.0
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 210
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Token Budgets",
+            "description": "Merged into the stored budgets; 0 removes an entry's own limit, so the next less specific budget applies"
           }
         },
         "additionalProperties": false,
@@ -6353,6 +6421,38 @@
           "possible"
         ]
       },
+      "ConsentGrant": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Model shown when consent was given"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "granted_at"
+        ],
+        "title": "ConsentGrant"
+      },
       "ConsentRequest": {
         "properties": {
           "granted": {
@@ -6368,7 +6468,7 @@
                 "type": "null"
               }
             ],
-            "description": "Provider shown in the consent dialog (required when granting)"
+            "description": "Provider shown in the consent dialog (required when granting). When revoking, limits the revocation to this provider; omit it to revoke all."
           },
           "model": {
             "anyOf": [
@@ -6398,7 +6498,8 @@
           },
           "ai_consent": {
             "type": "boolean",
-            "title": "Ai Consent"
+            "title": "Ai Consent",
+            "description": "Consent for the requested provider (without one: for the active provider)"
           },
           "provider": {
             "anyOf": [
@@ -6425,6 +6526,9 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "ai_consent_status": {
+            "$ref": "#/components/schemas/ConsentStatus"
           }
         },
         "additionalProperties": false,
@@ -6434,9 +6538,65 @@
           "ai_consent",
           "provider",
           "model",
-          "updated_at"
+          "updated_at",
+          "ai_consent_status"
         ],
         "title": "ConsentResponse"
+      },
+      "ConsentStatus": {
+        "properties": {
+          "active_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted",
+            "description": "True when AI requests may be sent: a provider is active and this repository has consent for it"
+          },
+          "needs_reconsent": {
+            "type": "boolean",
+            "title": "Needs Reconsent",
+            "description": "Consent exists, but only for other providers (the provider was switched)"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "Why requests are blocked, with the data notice"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentGrant"
+            },
+            "type": "array",
+            "title": "Grants",
+            "description": "Every provider with consent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active_provider",
+          "granted",
+          "needs_reconsent",
+          "detail",
+          "grants"
+        ],
+        "title": "ConsentStatus",
+        "description": "Consent of one repository, judged against the provider that is active now."
       },
       "ContextItem": {
         "properties": {
@@ -7590,6 +7750,12 @@
             "type": "integer",
             "title": "Distinct Authors",
             "description": "Count only; no names, no scoring"
+          },
+          "line_counts_complete": {
+            "type": "boolean",
+            "title": "Line Counts Complete",
+            "description": "False when some commits were read without line counts, so lines_added and lines_deleted are lower bounds (0 may mean unknown)",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -7601,7 +7767,8 @@
           "lines_deleted",
           "first_seen",
           "last_modified",
-          "distinct_authors"
+          "distinct_authors",
+          "line_counts_complete"
         ],
         "title": "FileGitStats"
       },
@@ -10010,6 +10177,45 @@
         ],
         "title": "MetricsResponse"
       },
+      "ModelOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "free_tier": {
+            "type": "boolean",
+            "title": "Free Tier",
+            "description": "On the curated list of models usable with a free key"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available",
+            "description": "Listed by the provider for this key; None when it could not be asked"
+          },
+          "context_token_budget": {
+            "type": "integer",
+            "title": "Context Token Budget",
+            "description": "Input tokens CodeAtlas sends at most"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "free_tier",
+          "available",
+          "context_token_budget"
+        ],
+        "title": "ModelOption"
+      },
       "ModuleGroup": {
         "properties": {
           "name": {
@@ -10744,6 +10950,42 @@
           "supports_structured_output": {
             "type": "boolean",
             "title": "Supports Structured Output"
+          },
+          "available_models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelOption"
+            },
+            "type": "array",
+            "title": "Available Models",
+            "description": "Choices for the model dropdown: free-tier models first, then any other model currently selected"
+          },
+          "models_source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "static"
+            ],
+            "title": "Models Source",
+            "description": "'live': checked against the provider's models API; 'static': the built-in list, because there is no key or the API did not answer",
+            "default": "static"
+          },
+          "models_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models Error",
+            "description": "Why the live list is missing"
+          },
+          "data_notice": {
+            "type": "string",
+            "title": "Data Notice",
+            "description": "What happens to sent excerpts; show it before asking consent",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -10755,7 +10997,11 @@
           "models",
           "default_model",
           "supports_embeddings",
-          "supports_structured_output"
+          "supports_structured_output",
+          "available_models",
+          "models_source",
+          "models_error",
+          "data_notice"
         ],
         "title": "ProviderInfo"
       },
@@ -11394,7 +11640,11 @@
           },
           "ai_consent": {
             "type": "boolean",
-            "title": "Ai Consent"
+            "title": "Ai Consent",
+            "description": "AI requests pass the consent gate now: consent was given for the active provider (any provider while none is selected)"
+          },
+          "ai_consent_status": {
+            "$ref": "#/components/schemas/ConsentStatus"
           },
           "stats": {
             "anyOf": [
@@ -11449,6 +11699,7 @@
           "updated_at",
           "local_path",
           "ai_consent",
+          "ai_consent_status",
           "stats",
           "capabilities",
           "last_run",

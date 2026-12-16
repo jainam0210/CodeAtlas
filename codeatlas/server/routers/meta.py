@@ -8,7 +8,9 @@ from typing import Annotated, Any
 
 from fastapi import Query, Request
 
+from codeatlas.ai.consent import DATA_NOTICES
 from codeatlas.ai.keys import key_status, mock_enabled
+from codeatlas.ai.models import LIVE_PROVIDERS, MODELS, model_options
 from codeatlas.config import REPO_ID_PATTERN
 from codeatlas.resolve.registry import language_matrix
 from codeatlas.search.embeddings import embeddings_disabled
@@ -69,9 +71,11 @@ def put_settings(body: SettingsUpdate, request: Request) -> Settings:
 
 @router.get("/providers", summary="AI and embedding providers: configured flags and models")
 def get_providers(request: Request) -> ProvidersResponse:
+    config = services(request).config
     with app_db(request) as conn:
-        settings = app_store.get_settings(conn, services(request).config)
+        settings = app_store.get_settings(conn, config)
     models = settings["ai"]["models"]
+    live = MODELS.live([name for name in LIVE_PROVIDERS if key_status(name)[0]])
     infos = []
     for name, embeds, structured in PROVIDER_FEATURES:
         if name == "mock" and not mock_enabled():
@@ -87,6 +91,10 @@ def get_providers(request: Request) -> ProvidersResponse:
                 default_model=pair["answer"],
                 supports_embeddings=embeds,
                 supports_structured_output=structured,
+                available_models=model_options(config, settings, name, live.get(name)),
+                models_source="live" if name in live and live[name].ids is not None else "static",
+                models_error=live[name].error if name in live else None,
+                data_notice=DATA_NOTICES[name],
             )
         )
     emb = settings["embeddings"]

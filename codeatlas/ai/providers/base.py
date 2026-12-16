@@ -75,8 +75,12 @@ def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
             ref = node.get("$ref")
             if isinstance(ref, str) and ref.startswith("#/$defs/"):
                 return walk(defs[ref.rsplit("/", 1)[-1]])
+            # The keys under "properties" are field names, not schema keywords: a field
+            # called "title" must survive, or "required" names a property that is missing.
             return {
-                k: walk(v)
+                k: {name: walk(prop) for name, prop in v.items()}
+                if k == "properties" and isinstance(v, dict)
+                else walk(v)
                 for k, v in node.items()
                 if k not in ("$defs", "title") and not k.startswith("x-")
             }

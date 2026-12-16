@@ -276,6 +276,29 @@ def test_vector_index_cosine_top_k_and_revision_cache(shop: tuple[Path, Path]) -
     assert cache.get(db, embedder.model_id) is not first
 
 
+def test_vectors_loaded_while_embedding_are_not_kept(shop: tuple[Path, Path]) -> None:
+    """A search during the embed phase sees the vectors so far, and all of them afterwards."""
+    root, db = shop
+    cache = VectorCache()
+    partial: list[int] = []
+
+    class Watched(HashEmbedder):
+        def embed_documents(self, texts: Any) -> Any:
+            partial.append(len(cache.get(db, self.model_id)))
+            return super().embed_documents(texts)
+
+    embedder = Watched()
+    conn = open_index(db)
+    config = AppConfig(home=db.parent, embed_batch_size=2)
+    index_repository(conn, root, config, use_git=False, embedder=lambda: embedder)
+    total = conn.execute(
+        "SELECT COUNT(*) FROM chunks c JOIN files f ON f.id = c.file_id WHERE f.is_secret_like = 0"
+    ).fetchone()[0]
+    conn.close()
+    assert partial[-1] < total
+    assert len(cache.get(db, embedder.model_id)) == total
+
+
 def test_large_matrices_are_memory_mapped(
     shop: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

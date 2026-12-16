@@ -8,18 +8,20 @@ validated final payload. Explain: the same validation for a file, symbol or lear
 from __future__ import annotations
 
 import sqlite3
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
 from codeatlas.ai import cache
+from codeatlas.ai.budget import Fitted, Prompt
 from codeatlas.ai.citations import validate_answer
 from codeatlas.ai.client import AiClient, parse_output
 from codeatlas.ai.context import BuiltContext, ask_context, file_context, symbol_context
-from codeatlas.ai.errors import AiError, ui_status
+from codeatlas.ai.errors import AiError, ContextTooLargeError, ui_status
 from codeatlas.ai.grounded import grounded_answer
 from codeatlas.ai.prompts import TEMPLATE_VERSIONS, build_messages
-from codeatlas.ai.providers.base import Message, Usage
+from codeatlas.ai.providers.base import Usage
 from codeatlas.ai.schemas import AnswerOut
 from codeatlas.ai.stream_json import AnswerTextExtractor
 from codeatlas.ingest.safety import UnsafePathError, validate_relpath
@@ -55,7 +57,7 @@ def _commit(conn: sqlite3.Connection) -> str | None:
 class AskSession:
     client: AiClient
     ctx: BuiltContext
-    messages: list[Message]
+    fitted: Fitted
     cache_key: str
     use_cache: bool
 
@@ -81,13 +83,14 @@ def prepare_ask(env: SearchEnv, body: AskRequest, *, group_depth: int) -> AskSes
         if ctx.graph_summary
         else None
     )
-    messages = build_messages(
-        ASK_TASK.format(question=body.question), ctx.excerpts, level=body.level, extra=extra
+    task = ASK_TASK.format(question=body.question)
+    prompt = Prompt(
+        ctx, lambda excerpts: build_messages(task, excerpts, level=body.level, extra=extra)
     )
     key = client.cache_key(
         TEMPLATE_VERSIONS["ask"], f"{body.level}\n{body.focus or ''}\n{body.question}", ctx.hashes
     )
-    return AskSession(client, ctx, messages, key, body.use_cache)
+    return AskSession(client, ctx, client.fit(prompt, AnswerOut), key, body.use_cache)
 
 
 def _problem(exc: AiError) -> Problem:
@@ -98,66 +101,80 @@ def _problem(exc: AiError) -> Problem:
             "status": exc.http_status,
             "detail": str(exc),
             "ai_status": ui_status(exc),
+            **exc.problem_members(),
         }
     )
 
 
 def ask_events(session: AskSession) -> Iterator[ApiModel]:
-    client, ctx = session.client, session.ctx
-    yield AskContextEvent(
-        type="context",
-        question_kind=ctx.question_kind,
-        items=ctx.items,
-        graph_summary=ctx.graph_summary,
-        provider=client.provider,
-        model=client.model,
-    )
-    try:
-        if session.use_cache:
-            hit = cache.get(client.conn, session.cache_key)
-            if hit is not None:
-                cached, _ = parse_output_dict(hit.get("output"))
-                if cached is not None:
-                    answer = validate_answer(
-                        cached,
-                        ctx.by_id,
-                        searched=ctx.searched,
-                        provider=client.provider,
-                        model=client.model,
-                        cached=True,
-                    )
-                    client.record("ok", Usage(), 0, cached=True, validation=answer.validation)
-                    yield AskFinalEvent(
-                        type="final",
-                        answer=answer,
-                        usage=AiUsageInfo(
-                            input_tokens=0, output_tokens=0, latency_ms=0, cached=True
-                        ),
-                    )
-                    return
-        import time
+    client, ctx, fitted = session.client, session.ctx, session.fitted
 
-        started = time.perf_counter()
-        usage = Usage()
-        extractor = AnswerTextExtractor()
-        try:
-            for chunk in client.stream_text(session.messages, AnswerOut, usage):
-                text = extractor.feed(chunk)
-                if text:
-                    yield AskDeltaEvent(type="delta", text=text)
-        except AiError as exc:
-            client.record(exc.usage_status, usage, int((time.perf_counter() - started) * 1000))
-            raise
+    def context_event() -> AskContextEvent:
+        return AskContextEvent(
+            type="context",
+            question_kind=ctx.question_kind,
+            items=list(ctx.items),
+            graph_summary=ctx.graph_summary,
+            provider=client.provider,
+            model=client.model,
+        )
+
+    hit = cache.get(client.conn, session.cache_key) if session.use_cache else None
+    cached, _ = parse_output_dict(hit.get("output") if hit else None)
+    if hit is not None and cached is not None:
+        ctx.keep_first(cache.excerpt_count(hit))
+        yield context_event()
+        answer = validate_answer(
+            cached,
+            ctx.by_id,
+            searched=ctx.searched,
+            provider=client.provider,
+            model=client.model,
+            cached=True,
+        )
+        client.record("ok", Usage(), 0, cached=True, validation=answer.validation)
+        yield AskFinalEvent(
+            type="final",
+            answer=answer,
+            usage=AiUsageInfo(input_tokens=0, output_tokens=0, latency_ms=0, cached=True),
+        )
+        return
+    try:
+        while True:
+            # Sent again when the provider refuses the size and fewer excerpts are used, so
+            # the listed context is always what the model was given.
+            ctx.keep_first(fitted.sent)
+            yield context_event()
+            started = time.perf_counter()
+            usage = Usage()
+            extractor = AnswerTextExtractor()
+            try:
+                for chunk in client.stream_text(fitted.messages, AnswerOut, usage):
+                    text = extractor.feed(chunk)
+                    if text:
+                        yield AskDeltaEvent(type="delta", text=text)
+                break
+            except AiError as exc:
+                client.record(exc.usage_status, usage, int((time.perf_counter() - started) * 1000))
+                if not isinstance(exc, ContextTooLargeError) or extractor.raw:
+                    raise
+                fitted.shrink(exc)
         latency = int((time.perf_counter() - started) * 1000)
         value, error = parse_output(extractor.raw, AnswerOut)
         if value is None:
             client.record("invalid_output", usage, latency)
             repaired = client.repair(
-                session.messages, extractor.raw, error, AnswerOut, cache_key=session.cache_key
+                fitted.messages,
+                extractor.raw,
+                error,
+                AnswerOut,
+                cache_key=session.cache_key,
+                excerpts=fitted.sent,
             )
             value, usage, latency = repaired.value, repaired.usage, repaired.latency_ms
         else:
-            cache.put(client.conn, session.cache_key, {"output": value.model_dump(mode="json")})
+            entry = cache.entry(value.model_dump(mode="json"), fitted.sent)
+            cache.put(client.conn, session.cache_key, entry)
         answer = validate_answer(
             value,
             ctx.by_id,
@@ -203,7 +220,6 @@ EXPLAIN_SYMBOL = (
 def explain(env: SearchEnv, body: ExplainRequest, *, group_depth: int) -> ExplainResponse:
     conn = env.conn
     commit = _commit(conn)
-    budget = int(env.settings["ai"]["context_token_budget"])
     stage_extra: str | None = None
     if body.path is not None:
         try:
@@ -274,7 +290,7 @@ def explain(env: SearchEnv, body: ExplainRequest, *, group_depth: int) -> Explai
     template = "walkthrough" if body.stage_id is not None else "explain"
     try:
         client = AiClient.for_repo(env.config, env.settings, env.repo, conn, template)
-        ctx = build_ctx(min(budget, client.resolved.token_budget))
+        ctx = build_ctx(client.resolved.token_budget)
         _, answer = grounded_answer(
             client,
             template,

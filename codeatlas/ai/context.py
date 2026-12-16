@@ -14,6 +14,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from codeatlas.ai.budget import estimate_tokens
 from codeatlas.ai.citations import ContextChunk
 from codeatlas.ai.prompts import Excerpt
 from codeatlas.ai.redaction import redact
@@ -47,11 +48,6 @@ _ARCH_WORDS = re.compile(
 )
 
 
-def estimate_tokens(text: str) -> int:
-    """About four characters per token for code; deliberately conservative."""
-    return len(text) // 4 + 1
-
-
 @dataclass
 class BuiltContext:
     chunks: list[ContextChunk] = field(default_factory=list)
@@ -66,6 +62,12 @@ class BuiltContext:
     @property
     def by_id(self) -> dict[str, ContextChunk]:
         return {c.id: c for c in self.chunks}
+
+    def keep_first(self, count: int | None) -> None:
+        """Drop every excerpt after the first ``count`` (the least relevant come last)."""
+        if count is not None and count < len(self.chunks):
+            for items in (self.chunks, self.excerpts, self.items, self.hashes):
+                del items[count:]
 
 
 class ContextBuilder:

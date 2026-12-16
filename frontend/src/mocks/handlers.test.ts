@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import openapi from '@/api/openapi.json'
 import { parseSse } from '@/api/sse'
-import type { AskEvent, JobEvent } from '@/api/types'
+import type { AskEvent, JobEvent, Schema } from '@/api/types'
 import { handlers } from '@/mocks/handlers'
 
 const ORIGIN = 'http://127.0.0.1:8765'
@@ -163,6 +163,21 @@ describe('mock behaviour', () => {
     const answer = final?.type === 'final' ? final.answer : null
     expect(answer?.citations.length).toBeGreaterThan(0)
     expect(answer?.claims.some((c) => c.validation === 'weakly_supported')).toBe(true)
+  })
+
+  it('scopes consent to the active provider', async () => {
+    const send = (path: string, method: string, body: unknown) =>
+      fetch(`${ORIGIN}/api${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const detail = async () => (await (await fetch(`${ORIGIN}/api/repos/${REPO}`)).json()) as Schema<'RepoDetail'>
+    await send('/settings', 'PUT', { ai: { provider: 'gemini' } })
+    await send(`/repos/${REPO}/consent`, 'POST', { granted: true, provider: 'gemini' })
+    expect((await detail()).ai_consent_status).toMatchObject({ granted: true, needs_reconsent: false })
+    await send('/settings', 'PUT', { ai: { provider: 'groq' } })
+    const switched = await detail()
+    expect(switched.ai_consent).toBe(false)
+    expect(switched.ai_consent_status).toMatchObject({ active_provider: 'groq', granted: false, needs_reconsent: true })
+    await send('/settings', 'PUT', { ai: { provider: 'gemini' } })
+    expect((await detail()).ai_consent).toBe(true)
   })
 
   it('rejects Codespace URLs with the supported routes', async () => {

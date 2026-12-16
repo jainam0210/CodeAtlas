@@ -47,6 +47,11 @@ class FileGitStats(ApiModel):
     first_seen: datetime | None
     last_modified: datetime | None
     distinct_authors: int = Field(description="Count only; no names, no scoring")
+    line_counts_complete: bool = Field(
+        default=True,
+        description="False when some commits were read without line counts, so lines_added "
+        "and lines_deleted are lower bounds (0 may mean unknown)",
+    )
 
 
 class CommitPage(PageInfo):

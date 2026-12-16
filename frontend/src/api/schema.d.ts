@@ -753,6 +753,13 @@ export interface components {
             max_retries: number;
             /** Context Token Budget */
             context_token_budget: number;
+            /**
+             * Context Token Budgets
+             * @description Input-token budgets per 'provider' or 'provider/model id'; the most specific one wins over context_token_budget
+             */
+            context_token_budgets: {
+                [key: string]: number;
+            };
         };
         /** AiSettingsUpdate */
         AiSettingsUpdate: {
@@ -769,6 +776,13 @@ export interface components {
             max_retries?: number | null;
             /** Context Token Budget */
             context_token_budget?: number | null;
+            /**
+             * Context Token Budgets
+             * @description Merged into the stored budgets; 0 removes an entry's own limit, so the next less specific budget applies
+             */
+            context_token_budgets?: {
+                [key: string]: number;
+            } | null;
         };
         /** @enum {string} */
         AiStatus: "not_requested" | "ready" | "no_consent" | "no_provider" | "insufficient_evidence" | "quota_exhausted" | "error";
@@ -1156,11 +1170,25 @@ export interface components {
         };
         /** @enum {string} */
         ConfidenceWord: "likely" | "possible";
+        /** ConsentGrant */
+        ConsentGrant: {
+            provider: components["schemas"]["ProviderName"];
+            /**
+             * Model
+             * @description Model shown when consent was given
+             */
+            model: string | null;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+        };
         /** ConsentRequest */
         ConsentRequest: {
             /** Granted */
             granted: boolean;
-            /** @description Provider shown in the consent dialog (required when granting) */
+            /** @description Provider shown in the consent dialog (required when granting). When revoking, limits the revocation to this provider; omit it to revoke all. */
             provider?: components["schemas"]["ProviderName"] | null;
             /** Model */
             model?: string | null;
@@ -1169,7 +1197,10 @@ export interface components {
         ConsentResponse: {
             /** Repo Id */
             repo_id: string;
-            /** Ai Consent */
+            /**
+             * Ai Consent
+             * @description Consent for the requested provider (without one: for the active provider)
+             */
             ai_consent: boolean;
             provider: components["schemas"]["ProviderName"] | null;
             /** Model */
@@ -1179,6 +1210,34 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            ai_consent_status: components["schemas"]["ConsentStatus"];
+        };
+        /**
+         * ConsentStatus
+         * @description Consent of one repository, judged against the provider that is active now.
+         */
+        ConsentStatus: {
+            active_provider: components["schemas"]["ProviderName"] | null;
+            /**
+             * Granted
+             * @description True when AI requests may be sent: a provider is active and this repository has consent for it
+             */
+            granted: boolean;
+            /**
+             * Needs Reconsent
+             * @description Consent exists, but only for other providers (the provider was switched)
+             */
+            needs_reconsent: boolean;
+            /**
+             * Detail
+             * @description Why requests are blocked, with the data notice
+             */
+            detail: string | null;
+            /**
+             * Grants
+             * @description Every provider with consent
+             */
+            grants: components["schemas"]["ConsentGrant"][];
         };
         /**
          * ContextItem
@@ -1566,6 +1625,12 @@ export interface components {
              * @description Count only; no names, no scoring
              */
             distinct_authors: number;
+            /**
+             * Line Counts Complete
+             * @description False when some commits were read without line counts, so lines_added and lines_deleted are lower bounds (0 may mean unknown)
+             * @default true
+             */
+            line_counts_complete: boolean;
         };
         /** Framework */
         Framework: {
@@ -2377,6 +2442,26 @@ export interface components {
             edge_count: number;
             edge_confidence_counts: components["schemas"]["ConfidenceCounts"];
         };
+        /** ModelOption */
+        ModelOption: {
+            /** Id */
+            id: string;
+            /**
+             * Free Tier
+             * @description On the curated list of models usable with a free key
+             */
+            free_tier: boolean;
+            /**
+             * Available
+             * @description Listed by the provider for this key; None when it could not be asked
+             */
+            available: boolean | null;
+            /**
+             * Context Token Budget
+             * @description Input tokens CodeAtlas sends at most
+             */
+            context_token_budget: number;
+        };
         /**
          * ModuleGroup
          * @description Impacted nodes grouped by module/subsystem.
@@ -2637,6 +2722,29 @@ export interface components {
             supports_embeddings: boolean;
             /** Supports Structured Output */
             supports_structured_output: boolean;
+            /**
+             * Available Models
+             * @description Choices for the model dropdown: free-tier models first, then any other model currently selected
+             */
+            available_models: components["schemas"]["ModelOption"][];
+            /**
+             * Models Source
+             * @description 'live': checked against the provider's models API; 'static': the built-in list, because there is no key or the API did not answer
+             * @default static
+             * @enum {string}
+             */
+            models_source: "live" | "static";
+            /**
+             * Models Error
+             * @description Why the live list is missing
+             */
+            models_error: string | null;
+            /**
+             * Data Notice
+             * @description What happens to sent excerpts; show it before asking consent
+             * @default
+             */
+            data_notice: string;
         };
         /** ProviderModelMap */
         ProviderModelMap: {
@@ -2861,8 +2969,12 @@ export interface components {
             updated_at: string;
             /** Local Path */
             local_path: string;
-            /** Ai Consent */
+            /**
+             * Ai Consent
+             * @description AI requests pass the consent gate now: consent was given for the active provider (any provider while none is selected)
+             */
             ai_consent: boolean;
+            ai_consent_status: components["schemas"]["ConsentStatus"];
             /** @description None until the first index run succeeds */
             stats: components["schemas"]["RepoStats"] | null;
             capabilities: components["schemas"]["RepoCapabilities"];
@@ -5007,6 +5119,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Unprocessable request */
             422: {
                 headers: {
@@ -5189,6 +5310,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6268,6 +6398,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

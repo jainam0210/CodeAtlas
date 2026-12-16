@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from codeatlas.ai import cache
+from codeatlas.ai.budget import Prompt, context_budget
 from codeatlas.ai.citations import map_citation_ids, sanitize_markdown, validate_answer
 from codeatlas.ai.client import AiClient
 from codeatlas.ai.context import BuiltContext, file_context
@@ -706,15 +707,14 @@ def ai_answers(env: SearchEnv, built: list[Built]) -> AiSection[dict[str, Ground
     def build() -> dict[str, GroundedAnswer]:
         client = AiClient.for_repo(env.config, env.settings, env.repo, env.conn, "interview")
         ctx = _context(env, asked, client.resolved.token_budget)
-        messages = build_messages(
-            INTERVIEW_TASK.format(questions=_question_lines(asked)), ctx.excerpts
-        )
+        task = INTERVIEW_TASK.format(questions=_question_lines(asked))
+        prompt = Prompt(ctx, lambda excerpts: build_messages(task, excerpts))
         key = client.cache_key(
             TEMPLATE_VERSIONS["interview"],
             "interview\n" + ",".join(b.question.id for b in asked),
             ctx.hashes,
         )
-        generated = client.generate_json(messages, InterviewOut, cache_key=key)
+        generated = client.generate_for(prompt, InterviewOut, cache_key=key)
         wanted = {b.question.id for b in asked}
         out: dict[str, GroundedAnswer] = {}
         for item in generated.value.answers:
@@ -741,7 +741,7 @@ def cached_ai_answers(env: SearchEnv, built: list[Built]) -> dict[str, GroundedA
     ident = cache_identity(env.settings)
     if not asked or ident is None:
         return {}
-    ctx = _context(env, asked, int(env.settings["ai"]["context_token_budget"]))
+    ctx = _context(env, asked, context_budget(env.settings))
     key = cache.cache_key(
         ident[0],
         ident[1],
@@ -756,6 +756,7 @@ def cached_ai_answers(env: SearchEnv, built: list[Built]) -> dict[str, GroundedA
         value = InterviewOut.model_validate(hit["output"])
     except (ValueError, KeyError):
         return {}
+    ctx.keep_first(cache.excerpt_count(hit))
     return {
         a.question_id: validate_answer(
             a.answer,
@@ -777,12 +778,10 @@ def grade(env: SearchEnv, facts: Facts, qid: str, answer_text: str) -> GradeResp
     client = AiClient.for_repo(env.config, env.settings, env.repo, env.conn, "grade")
     try:
         ctx = _context(env, [built], client.resolved.token_budget)
-        messages = build_messages(
-            GRADE_TASK.format(question=built.question.question, answer=answer_text[:8000]),
-            ctx.excerpts,
-            extra=f"Detected facts (untrusted names): {built.filled.answer or NOT_ESTABLISHED}",
-        )
-        generated = client.generate_json(messages, GradeOut, use_cache=False)
+        task = GRADE_TASK.format(question=built.question.question, answer=answer_text[:8000])
+        extra = f"Detected facts (untrusted names): {built.filled.answer or NOT_ESTABLISHED}"
+        prompt = Prompt(ctx, lambda excerpts: build_messages(task, excerpts, extra=extra))
+        generated = client.generate_for(prompt, GradeOut, use_cache=False)
     except AiError as exc:
         if exc.http_status in (403, 503):
             raise
