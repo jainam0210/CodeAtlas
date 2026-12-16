@@ -169,7 +169,7 @@ Measured without a model, over the 17 answers:
 | Output tokens, median [min, max] | 213 [85, 359] |
 | Tokens in total, input / output | 168,993 / 3,559 |
 
-**Correctness, LLM-judged.** `openai/gpt-oss-120b` on Groq compared the 13 answers to answerable questions with reference answers. The references were drafted by a coding agent from the source. No person has checked them or the verdicts.
+**Correctness, LLM-judged.** `openai/gpt-oss-120b` on Groq compared the 13 answers to answerable questions with reference answers. The references were drafted by a coding agent from the source. The owner has since checked 10 of the answers against the sources (see "Manual spot check").
 
 | Verdict (LLM-judged) | Answers |
 | --- | ---: |
@@ -185,20 +185,37 @@ Each answer, its excerpts and the judge's reasons are in [ai.json](../benchmarks
 
 ### Manual spot check
 
-SPEC §18.5 asks the owner to check 10 answers by hand. This has not been done yet.
+The owner checked 10 of the 13 answers against the sources, as SPEC §18.5 asks. The two questions that the model declined (`cobra-01`, `cobra-03`) and `flask-07` were left out.
 
 | Question id | Verdict | Note |
 | --- | --- | --- |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
+| flask-01 | correct | matches `wsgi_app` try/finally `ctx.pop` |
+| flask-03 | partly correct | correct behaviour from docs; never finds `preprocess_request` |
+| httpx-01 | correct | matches `_merge_url` |
+| zod-03 | partly correct | cites deno/lib README, misses `invalid_union`/`unionErrors` |
+| zod-05 | incorrect | says base schema not parsed; default is parsed with inner type |
+| zod-07 | correct | `flatten`/`fieldErrors`/`sub.path[0]` |
+| zod-09 | incorrect | concept from ERROR_HANDLING.md, never names `addIssueToContext` |
+| cobra-05 | partly correct | misses `updateParentsPflags` (collection step) |
+| cobra-07 | partly correct | `ExactArgs` right but cites user guide, not args.go |
+| cobra-09 | partly correct | registration right, lookup (`GetFlagCompletionFunc`) missing |
+
+| Verdict on these 10 | Owner | LLM judge |
+| --- | ---: | ---: |
+| Correct | 3 | 5 |
+| Partly correct | 5 | 3 |
+| Incorrect | 2 | 2 |
+
+**The owner and the LLM judge agree on 8 of 10.** In the other two (`zod-03`, `cobra-07`) the judge said correct and the owner partly correct, because the answer rests on documentation and not on the code. The judge saw only the answer and the reference, not the sources. With so few answers, this does not measure how reliable the judge is.
+
+### Finding: valid citations to the wrong kind of source
+
+- **Documentation instead of code.** 7 of the 10 spot-checked answers cite documentation (README, user guides, `ERROR_HANDLING.md`), and for 4 of them it is the only source (`zod-03`, `zod-05`, `zod-09`, `cobra-07`). The other three also cite code (`flask-03`, `cobra-05`, `cobra-09`). None of the seven cites the labelled implementation, although the questions ask how or where the code does something. These are exactly the seven answers the owner did not rate correct.
+- **The model was not given that code.** In all seven, the labelled implementation was missing from the excerpts. Over the 10 questions, 66 of 114 excerpts were Markdown or reStructuredText files.
+- **A generated mirror is indexed twice.** Zod's build script writes `deno/lib` from `src`, and the repository commits the result. Its files have no generated-code marker, so CodeAtlas indexes both copies. The copies take up result and excerpt places. `zod-07` cites both.
+- **Citation validity is still 100%,** because the cited text exists and was given to the model. The metric does not see that the grounding is in the wrong kind of source.
+
+**Planned, not implemented:** prefer code chunks over documentation in the Ask context for questions about code locations, and detect generated mirrors as generated files.
 
 ## Limitations
 
@@ -211,6 +228,8 @@ SPEC §18.5 asks the owner to check 10 answers by hand. This has not been done y
 - **No embedding models were compared.** The results are for the shipped one.
 - **The indexed snapshots have no Git history,** so clone time and history analysis are not in the numbers.
 - **Memory is a sampled sum.** Shared pages count more than once, and peaks shorter than 50 ms can be missed.
+- **Ask often cites documentation instead of the implementation,** and generated mirrors such as Zod's `deno/lib` are indexed beside their source. Citation validity does not show either. See the finding under "AI answers".
+- **The spot check covers 10 answers by one person.**
 - **AI answers vary.** Each question was asked once. A valid citation shows that the model pointed at an excerpt it was given, not that the claim is true.
 - **Older memory, clone and thread figures** in DESIGN_DECISIONS have no raw output. They are marked there as unverified and are not repeated here.
 
