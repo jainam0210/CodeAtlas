@@ -1,6 +1,9 @@
+import importlib.util
 import json
 import re
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, get_args
 
 import pytest
@@ -9,7 +12,7 @@ from conftest import CliInvoker, normalise_output
 from helpers import copy_fixture
 
 from codeatlas import __version__
-from codeatlas.cli import NOT_IMPLEMENTED_EXIT, ExportKindOpt
+from codeatlas.cli import ExportKindOpt
 from codeatlas.server.models.export import ExportKind
 
 COMMANDS = ["serve", "import", "index", "refresh", "export", "eval", "bench"]
@@ -34,18 +37,72 @@ def test_command_help(cli: CliInvoker, cmd: str) -> None:
     assert cli(cmd, "--help").exit_code == 0
 
 
+@pytest.fixture
+def started(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
+    """Commands of the runners that ``eval`` and ``bench`` would start; none is started."""
+    commands: list[list[str]] = []
+
+    def run(command: list[str], *, cwd: Path, check: bool) -> SimpleNamespace:
+        assert (cwd / "SPEC.md").is_file()
+        assert command[0] == sys.executable
+        assert command[1] == "-m"
+        commands.append(command[2:])
+        return SimpleNamespace(returncode=3 if "ai" in command[2] else 0)
+
+    monkeypatch.setattr("codeatlas.cli.subprocess.run", run)
+    return commands
+
+
 @pytest.mark.parametrize(
-    "argv",
+    ("argv", "expected"),
     [
-        ["eval", "retrieval", "--split", "dev"],
-        ["bench", "small", "--runs", "1"],
+        (["eval", "static"], ["evals.run_static"]),
+        (["eval", "impact"], ["evals.run_impact"]),
+        (["eval", "retrieval"], ["evals.run_retrieval"]),
+        (["eval", "retrieval", "--split", "test"], ["evals.run_retrieval", "--split", "test"]),
+        (
+            ["bench", "small", "--runs", "1", "--embed-runs", "0"],
+            ["benchmarks.run_indexing", "small", "--runs", "1", "--embed-runs", "0"],
+        ),
     ],
 )
-def test_later_phase_commands_report_not_implemented(cli: CliInvoker, argv: list[str]) -> None:
+def test_eval_and_bench_start_the_runners(
+    cli: CliInvoker, started: list[list[str]], argv: list[str], expected: list[str]
+) -> None:
     result = cli(*argv)
-    assert result.exit_code == NOT_IMPLEMENTED_EXIT
-    assert "not implemented yet" in result.output
-    assert "Phase 3" in result.output
+    assert result.exit_code == 0, result.output
+    assert started == [expected]
+    for module in (command[0] for command in started):
+        assert importlib.util.find_spec(module) is not None
+
+
+def test_eval_reports_failures_and_resolves_the_results_directory(
+    cli: CliInvoker, started: list[list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = cli("eval", "ai", "--provider", "groq", "--out", "results")
+    assert result.exit_code == 3
+    out = str(tmp_path / "results")
+    assert started == [["evals.run_ai", "--out", out, "--provider", "groq"]]
+
+
+def test_eval_rejects_options_of_another_suite(cli: CliInvoker, started: list[list[str]]) -> None:
+    assert cli("eval", "static", "--split", "test").exit_code == 2
+    assert cli("eval", "retrieval", "--provider", "gemini").exit_code == 2
+    assert started == []
+
+
+def test_eval_outside_a_checkout_says_so(
+    cli: CliInvoker,
+    started: list[list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("codeatlas.cli.__file__", str(tmp_path / "codeatlas" / "cli.py"))
+    result = cli("bench", "small")
+    assert result.exit_code == 1
+    assert "source checkout" in result.output
+    assert started == []
 
 
 def test_serve_refuses_network_exposure_without_flag(cli: CliInvoker) -> None:

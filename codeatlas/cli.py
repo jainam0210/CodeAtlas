@@ -1,8 +1,7 @@
 """Command-line interface (SPEC D1, §5.4, §14, §18).
 
-``serve``, ``import``, ``index``, ``refresh`` and ``export --format json`` (architecture,
-dependencies, normalized) work. Commands owned by later phases report the phase and exit
-with status 2.
+``eval`` and ``bench`` start the runners in ``evals/`` and ``benchmarks/``, which are part of
+the source checkout and not of the installed package.
 """
 
 from __future__ import annotations
@@ -10,6 +9,7 @@ from __future__ import annotations
 import os
 import secrets
 import socket
+import subprocess
 import sys
 from enum import StrEnum
 from pathlib import Path
@@ -21,7 +21,6 @@ from codeatlas import __version__
 from codeatlas.config import AppConfig
 from codeatlas.server.security import LOOPBACK_HOSTS
 
-NOT_IMPLEMENTED_EXIT = 2
 FAILED_EXIT = 1
 
 app = typer.Typer(
@@ -59,15 +58,15 @@ class EvalSplit(StrEnum):
     test = "test"
 
 
+class AiProviderOpt(StrEnum):
+    gemini = "gemini"
+    groq = "groq"
+
+
 class BenchSize(StrEnum):
     small = "small"
     medium = "medium"
     large = "large"
-
-
-def _not_implemented(command: str, phase: str) -> NoReturn:
-    typer.echo(f"codeatlas {command} is not implemented yet (planned for {phase}).", err=True)
-    raise typer.Exit(NOT_IMPLEMENTED_EXIT)
 
 
 def _fail(message: str, code: int = FAILED_EXIT) -> NoReturn:
@@ -314,21 +313,76 @@ def export(
         typer.echo(f"wrote {out}", err=True)
 
 
+def _run_checkout_module(module: str, *args: str) -> None:
+    """Run an evaluation module of the source checkout and exit with its status."""
+    checkout = Path(__file__).resolve().parents[1]
+    if not (checkout / Path(*module.split("."))).with_suffix(".py").is_file():
+        _fail(
+            f"{module} is not part of the installed package; run this command from a "
+            "CodeAtlas source checkout (uv run codeatlas ...)"
+        )
+    command = [sys.executable, "-m", module, *args]
+    completed = subprocess.run(command, cwd=checkout, check=False)  # noqa: S603 - own module
+    if completed.returncode:
+        raise typer.Exit(completed.returncode)
+
+
+_ResultsDir = Annotated[
+    Path | None,
+    typer.Option(help="Results directory (default: benchmarks/results in the checkout)."),
+]
+
+
+def _out_args(out: Path | None) -> list[str]:
+    return [] if out is None else ["--out", str(out.absolute())]
+
+
 @app.command("eval")
 def eval_(
     suite: Annotated[EvalSuite, typer.Argument(help="Evaluation suite (SPEC §18).")],
-    split: Annotated[EvalSplit, typer.Option(help="Retrieval split.")] = EvalSplit.dev,
-    out: Annotated[Path, typer.Option(help="Results directory.")] = Path("benchmarks/results"),
+    split: Annotated[
+        EvalSplit | None,
+        typer.Option(help="Retrieval split (default dev). test is held out: it runs once."),
+    ] = None,
+    provider: Annotated[
+        AiProviderOpt | None,
+        typer.Option(help="AI suite only: provider that answers (default: the one with a key)."),
+    ] = None,
+    out: _ResultsDir = None,
 ) -> None:
     """Run an evaluation suite and write raw JSON plus a Markdown summary."""
-    _not_implemented("eval", "Phase 3")
+    if split is not None and suite is not EvalSuite.retrieval:
+        raise typer.BadParameter("applies to the retrieval suite only", param_hint="--split")
+    if provider is not None and suite is not EvalSuite.ai:
+        raise typer.BadParameter("applies to the ai suite only", param_hint="--provider")
+    args = _out_args(out)
+    if split is not None:
+        args += ["--split", split.value]
+    if provider is not None:
+        args += ["--provider", provider.value]
+    _run_checkout_module(f"evals.run_{suite.value}", *args)
 
 
 @app.command()
 def bench(
     size: Annotated[BenchSize, typer.Argument(help="Benchmark repository size (SPEC §18.3).")],
     runs: Annotated[int, typer.Option(min=1, max=20, help="Repetitions; median reported.")] = 3,
-    out: Annotated[Path, typer.Option(help="Results directory.")] = Path("benchmarks/results"),
+    embed_runs: Annotated[
+        int | None,
+        typer.Option(
+            min=0,
+            max=20,
+            help="Repetitions with embeddings (default 3, and 1 for large); 0 leaves them out.",
+        ),
+    ] = None,
+    out: _ResultsDir = None,
 ) -> None:
-    """Run indexing benchmarks."""
-    _not_implemented("bench", "Phase 3")
+    """Run the indexing benchmark for one repository size."""
+    _run_checkout_module(
+        "benchmarks.run_indexing",
+        size.value,
+        "--runs",
+        str(runs),
+        *([] if embed_runs is None else ["--embed-runs", str(embed_runs)]),
+        *_out_args(out),
+    )
