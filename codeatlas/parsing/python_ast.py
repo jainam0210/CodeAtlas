@@ -86,6 +86,37 @@ def _literal_names(node: ast.AST) -> list[str] | None:
     return None
 
 
+def _bound_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[set[str], set[str]]:
+    """Names the function binds by parameter or assignment, and names it declares global.
+    Imports and nested definitions are not included: they are facts of their own."""
+    args = node.args
+    params = [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]
+    names = {a.arg for a in params if a is not None}
+    global_names: set[str] = set()
+    outer: set[str] = set()
+    stack: list[ast.AST] = list(node.body)
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            continue
+        if isinstance(cur, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            # Their variables are their own, except for `:=`.
+            names.update(n.target.id for n in ast.walk(cur) if isinstance(n, ast.NamedExpr))
+            continue
+        if isinstance(cur, ast.Name) and not isinstance(cur.ctx, ast.Load):
+            names.add(cur.id)
+        elif isinstance(cur, ast.Global):
+            global_names.update(cur.names)
+        elif isinstance(cur, ast.Nonlocal):
+            outer.update(cur.names)
+        elif isinstance(cur, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and cur.name:
+            names.add(cur.name)
+        elif isinstance(cur, ast.MatchMapping) and cur.rest:
+            names.add(cur.rest)
+        stack.extend(ast.iter_child_nodes(cur))
+    return names - global_names - outer, global_names
+
+
 class _Visitor(ast.NodeVisitor):
     def __init__(self, facts: FileFacts, source_lines: list[str]):
         self.facts = facts
@@ -93,6 +124,8 @@ class _Visitor(ast.NodeVisitor):
         self.scope: list[int] = []  # symbol indexes
         self.func_depth = 0
         self.class_stack: list[int] = []
+        #: Variables of the lambdas and comprehensions around the current expression.
+        self.inner_names: list[set[str]] = []
 
     # -- helpers ---------------------------------------------------------------------
     def _current(self) -> int | None:
@@ -159,6 +192,9 @@ class _Visitor(ast.NodeVisitor):
             decorators=[_unparse(d) for d in node.decorator_list],
             arity=arity,
         )
+        local_names, global_names = _bound_names(node)
+        self.facts.symbols[idx].locals = sorted(local_names)
+        self.facts.symbols[idx].globals = sorted(global_names)
         for deco in node.decorator_list:
             self._maybe_endpoint(deco, idx)
             self.visit(deco)
@@ -276,8 +312,46 @@ class _Visitor(ast.NodeVisitor):
         )
 
     # -- calls ---------------------------------------------------------------------------
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        args = node.args
+        for default in [*args.defaults, *[d for d in args.kw_defaults if d is not None]]:
+            self.visit(default)
+        params = [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]
+        self.inner_names.append({a.arg for a in params if a is not None})
+        self.visit(node.body)
+        self.inner_names.pop()
+
+    def _comprehension(
+        self, node: ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp
+    ) -> None:
+        self.visit(node.generators[0].iter)  # evaluated outside the comprehension
+        self.inner_names.append(
+            {n.id for g in node.generators for n in ast.walk(g.target) if isinstance(n, ast.Name)}
+        )
+        for i, gen in enumerate(node.generators):
+            for expr in [*([gen.iter] if i else []), gen.target, *gen.ifs]:
+                self.visit(expr)
+        for part in [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]:
+            self.visit(part)
+        self.inner_names.pop()
+
+    def visit_ListComp(self, node: ast.ListComp) -> None:
+        self._comprehension(node)
+
+    def visit_SetComp(self, node: ast.SetComp) -> None:
+        self._comprehension(node)
+
+    def visit_DictComp(self, node: ast.DictComp) -> None:
+        self._comprehension(node)
+
+    def visit_GeneratorExp(self, node: ast.GeneratorExp) -> None:
+        self._comprehension(node)
+
     def visit_Call(self, node: ast.Call) -> None:
-        self.facts.calls.append(self._call_fact(node))
+        fact = self._call_fact(node)
+        head = fact.callee.split(".", 1)[0]
+        fact.shadowed = any(head in names for names in self.inner_names)
+        self.facts.calls.append(fact)
         self._dynamic_import(node)
         self._django_route(node)
         self.generic_visit(node)
@@ -436,6 +510,13 @@ def extract_python(path: str, source: bytes) -> FileFacts:
                 parent.exported and parent.kind in ("class", "enum", "interface") and public
             )
     facts.calls.sort(key=lambda c: (c.line, c.col, c.callee))
+    looked_up = {c.callee for c in facts.calls if c.receiver_kind != "self"} | {
+        a.value for a in facts.assigns
+    }
+    looked_up |= {b.name for s in facts.symbols for b in s.bases}
+    heads = {text.split(".", 1)[0] for text in looked_up}
+    for sym in facts.symbols:
+        sym.locals = [n for n in sym.locals if n in heads]
     return facts
 
 

@@ -452,6 +452,50 @@ Fixes for the REVIEW.md findings in indexing, ingest, git, graph and vectors. Th
 ### Peak memory of a job (I11)
 - `peak_rss_mb` is now the sampled peak (every 0.2 s) of the main process during that job, not over the life of the server. The peak including parse workers is only logged. macOS has no `/proc`, so there the field still is the lifetime peak.
 
+## Step 8, lane C: resolver fixes
+
+REVIEW.md findings R01, R02 and R04–R10. The rule behind all of them is SPEC §6.4: what the code does not settle is `unresolved` with a reason, and never an arbitrary `confirmed` edge.
+
+### Index format 3
+- Facts have new optional fields: names a Python function binds, JVM parameter types, and calls whose first name is a local value. Indexes of format 2 hold facts without them, so each existing index is rebuilt in full once, at its next refresh.
+
+### Python scopes (R01)
+- **Decision:** a name is looked up in the innermost scope that binds it, by a definition, an import, a parameter or an assignment. Class scopes are skipped from inside methods, and `global` names belong to the module.
+- **Local values:** a parameter or assigned variable hides outer definitions and imports. A call to it is `unresolved`, also where a unique function of that name exists elsewhere. This loses some guesses that were right, such as pytest fixtures passed as parameters.
+- **Several bindings in one scope:** imports that lead to different places are `unresolved` with candidates. An import or a definition that the same function also assigns is `inferred`.
+- **Partial:** files that only the tree-sitter fallback can parse (syntax errors) have scoped imports but no shadowing by variables.
+
+### Python method resolution order (R04)
+- **Decision:** inherited methods are looked up in C3 order, as Python does, also for `super()`.
+- A base outside the repository keeps its place in the order. It may define any method, so classes after it are `inferred`. If no consistent order exists, all inherited methods are `inferred`.
+
+### CommonJS (R02)
+- `const lib = require("./lib")` means what `module.exports` is. Followed are `module.exports = name`, `= { ... }`, `= require(...)`, `exports.name = ...`, chained assignments, destructuring and `require("./lib").run()`.
+- A `require` binds its name only in the function or module that contains it. A value that has no name to point to (`exports.a = make()`) is `unresolved` when it is called.
+- If `require` finds a `.d.ts` with a `.js` file beside it, the `.js` file is used, because that is the code that runs. ES imports still prefer the types.
+
+### Conflicting star exports (R05)
+- A name that two `export *` provide is `unresolved` with both candidates, unless both lead to the same definition. A name that the module exports itself wins, as in ECMAScript.
+
+### Go package names (R06)
+- An import without an alias binds the name in the package clause, not the last part of the path. `_test.go` files do not count. For packages outside the repository, a version suffix (`/v2`, `.v3`) is skipped when the name is assumed.
+
+### Java and Kotlin overloads (R07)
+- Candidates are collected over the class and its superclasses, less the overridden ones, and filtered by argument count, including varargs, default values and trailing lambdas. More than one left is `unresolved`: argument types are not compared. None left is `unresolved` with "no overload fits".
+
+### Rust crates (R08)
+- `src/lib.rs` and `src/main.rs` have the same module path but are different crates. `crate::` means the root that declares the file's module; if both do, the path is `unresolved`. `src/bin/*`, tests, examples, benches and `build.rs` are crates of their own. Packages with the same name are told apart by their directory.
+- Several definitions of one path, usually `#[cfg]` variants, are `unresolved`. An import of such a module still points to the file if all of them are in one file.
+- Rust calls are at most `inferred`, as SPEC §6.4 says. Two expectations in `tests/test_resolve.py` said `confirmed` and were corrected.
+
+### C and C++ includes (R09)
+- `#include <...>` is always external, as SPEC §6.4 says, even if the repository has a file of that name. In a repository that includes its own headers with `<...>`, those includes and the calls that depend on them are therefore missing.
+- A name alone is a candidate only if the file can refer to it: in a header that it includes, also indirectly, or not `static` in a source file. Base classes do not have this check yet.
+
+### HTTP endpoints (R10)
+- `x.get("/path", handler)` is an endpoint only if `x` is a router by evidence (created by or imported from a known framework, or named like one) and there is a handler argument. Requests by HTTP clients are not endpoints.
+- The function that contains a registration is no longer reported as its handler. A handler name binds to the only function of that name in the file. For `users.list`, the only method `list` in the file is `inferred`. Several are `unresolved`.
+
 ## Tooling
 
 ### Frontend toolchain

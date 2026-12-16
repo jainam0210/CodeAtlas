@@ -81,7 +81,8 @@ type ProgressFn = Callable[[str, int, int], None]
 PHASES = ("discover", "parse", "git", "resolve", "analyze", "chunk", "embed")
 #: Raised when stored data of older versions cannot be brought up to date incrementally; the
 #: next refresh is then a full one. "2": indexes written before the single transaction may
-#: have lost symbols in an interrupted refresh (REVIEW.md I01).
+#: have lost symbols in an interrupted refresh (REVIEW.md I01). "3": chunks without the redacted
+#: provider text (A04), and facts and edges of the resolvers before the scope fixes (R01-R10).
 INDEX_FORMAT = "3"
 CONTEXT_LANGUAGES = frozenset({"go", "rust"})
 NOT_REQUESTED = "Embedding was not requested."
@@ -732,14 +733,18 @@ class Indexer:
                     if ep.handler is not None and ep.handler < len(syms)
                     else None
                 )
+                confidence, reason = "confirmed", "handler is not defined in this file"
                 if handler is None and handler_name:
-                    local = [
-                        s
-                        for s in syms
-                        if s.name == handler_name.rsplit(".", 1)[-1]
-                        and s.kind in ("function", "method")
-                    ]
-                    handler = local[-1].id if len(local) >= 1 else None
+                    # `list` is a function; `users.list` is a method of a value whose type is
+                    # unknown, so a method of that name is only a guess.
+                    _, dot, leaf = handler_name.rpartition(".")
+                    kind = "method" if dot else "function"
+                    local = [s for s in syms if s.name == leaf and s.kind == kind]
+                    if len(local) == 1:
+                        handler = local[0].id
+                        confidence = "inferred" if dot else "confirmed"
+                    elif local:
+                        reason = f"{len(local)} {kind}s named {leaf!r} in this file; ambiguous"
                 rows.append((ep.framework, ep.method, ep.path, handler, fid, ep.line))
                 if handler is not None:
                     edges.append(
@@ -749,7 +754,7 @@ class Indexer:
                             "symbol",
                             handler,
                             f"{ep.method} {ep.path}",
-                            "confirmed",
+                            confidence,
                             fid,
                             ep.line,
                             json.dumps({"framework": ep.framework}),
@@ -769,7 +774,7 @@ class Indexer:
                             json.dumps(
                                 {
                                     "framework": ep.framework,
-                                    "reason": "handler is not defined in this file",
+                                    "reason": reason,
                                     "route": f"{ep.method} {ep.path}",
                                 }
                             ),

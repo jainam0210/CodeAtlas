@@ -108,7 +108,7 @@ RESOLVERS: dict[str, Capability] = {
         "none",
         (
             "mod and use paths resolve within the crate (Cargo.toml read as TOML only); "
-            "method calls inferred by name.",
+            "calls are never more than inferred.",
         ),
     ),
     "c": Capability(
@@ -117,8 +117,8 @@ RESOLVERS: dict[str, Capability] = {
         "none",
         "none",
         (
-            "#include resolved relative to the file, include/, src/ and the root; calls "
-            "inferred among included files.",
+            '#include "..." resolved relative to the file, include/, src/ and the root; <...> is '
+            "always external. Calls inferred among included files.",
         ),
     ),
     "cpp": Capability(
@@ -126,7 +126,10 @@ RESOLVERS: dict[str, Capability] = {
         "partial",
         "partial",
         "none",
-        ("#include resolution; calls and base classes inferred by name.",),
+        (
+            '#include "..." resolution (<...> is always external); calls and base classes '
+            "inferred by name.",
+        ),
     ),
 }
 

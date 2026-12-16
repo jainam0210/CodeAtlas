@@ -17,6 +17,8 @@ RANK = {"confirmed": 2, "inferred": 1, "unresolved": 0}
 CLASS_KINDS = frozenset({"class", "interface", "struct", "enum", "trait"})
 CALLABLE_KINDS = frozenset({"function", "method", "class", "struct"})
 MAX_CANDIDATES = 5
+LOCAL = ("symbol", "file")
+LOCAL_VALUE = "is a local variable or parameter; its value is unknown"
 
 
 def weakest(*values: Conf) -> Conf:
@@ -61,6 +63,25 @@ class Target:
         if self.kind != "none" and stronger(self.confidence, confidence):
             return replace(self, confidence=cast(Conf, confidence))
         return self
+
+
+def one_of(ctx: Lookup, targets: list[Target], what: str) -> Target:
+    """The target of a name that several declarations bind: ambiguous if they lead to
+    different places in the repository, otherwise the one place they can lead to."""
+    if len(targets) == 1:
+        return targets[0]
+    local = {(t.kind, t.sym.id if t.sym else t.file_id): t for t in targets if t.kind in LOCAL}
+    if len(local) > 1:
+        names = (
+            t.sym.qn if t.sym else ctx.index.files[t.file_id].path if t.file_id else ""
+            for t in local.values()
+        )
+        return Target.none(f"{len(local)} {what}; ambiguous", names)
+    if not local:
+        return targets[-1]
+    certain = all(t.kind in LOCAL for t in targets)
+    best = max((t for t in targets if t.kind in LOCAL), key=lambda t: RANK[t.confidence])
+    return best if certain else best.weaken("inferred")
 
 
 class EdgeSink:

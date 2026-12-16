@@ -67,6 +67,12 @@ class SymbolFact:
     #: (Go receivers, Rust ``impl`` blocks, C++ ``A::m`` definitions).
     receiver: str | None = None
     arity: int | None = None
+    #: Python functions: names the body binds by parameter or assignment (only those the
+    #: file also calls or inherits from), and names it declares ``global``.
+    locals: list[str] = field(default_factory=list)
+    globals: list[str] = field(default_factory=list)
+    #: Java/Kotlin parameter types. A ``...`` suffix marks varargs, ``=`` a default value.
+    params: list[str] | None = None
 
 
 @dataclass(slots=True)
@@ -101,6 +107,9 @@ class CallFact:
     col: int = 0
     reason: str | None = None  # set for dynamic calls
     argc: int | None = None  # argument count, where overloads make it useful
+    #: The first name of the callee is bound to a value between the call and ``enclosing``
+    #: (lambda or comprehension variables; in TS/JS any local variable or parameter).
+    shadowed: bool = False
 
 
 @dataclass(slots=True)
@@ -117,7 +126,9 @@ class AssignFact:
 class ExportFact:
     """TS/JS export bindings that are not plain ``export`` declarations."""
 
-    name: str  # exported name ('default' for default export, '*' for export *)
+    #: Exported name: 'default' for a default export, '*' for export *, and
+    #: 'module.exports' for the value that CommonJS ``require`` returns.
+    name: str
     local: str | None  # local name it refers to (None for re-exports of a module)
     module: str | None = None  # re-export source specifier
     line: int = 0
@@ -168,7 +179,16 @@ class FileFacts:
     version: int = FACTS_VERSION
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), separators=(",", ":"), ensure_ascii=False)
+        raw = asdict(self)
+        # Most symbols and calls leave these fields empty; omitting them keeps facts small.
+        for sym in raw["symbols"]:
+            for key in ("locals", "globals", "params"):
+                if sym[key] is None or (key != "params" and not sym[key]):
+                    del sym[key]
+        for call in raw["calls"]:
+            if not call["shadowed"]:
+                del call["shadowed"]
+        return json.dumps(raw, separators=(",", ":"), ensure_ascii=False)
 
     @classmethod
     def from_json(cls, text: str) -> FileFacts:
