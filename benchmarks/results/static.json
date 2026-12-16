@@ -1,0 +1,5234 @@
+{
+  "report": "static",
+  "raw_output": "static.json",
+  "command": "uv run --frozen python -m evals.run_static",
+  "inputs": {
+    "labels": {
+      "evals/fixtures/c/expected.json": "806e5cb4a75fae795fdb82ff0af59052d151a43b1e81c40c59e668a53804c610",
+      "evals/fixtures/cpp/expected.json": "255304cbe92e50398d3d678a13f152332b14e9276052fb5f361fbb7938fb13d5",
+      "evals/fixtures/go/expected.json": "18535e1493213523ca86065037fa352cc8213519da59c6179e9dffea19dcc8a4",
+      "evals/fixtures/java/expected.json": "4d69e45f95095177ce6dfcdbf2724be58b8cd35e4fe34a137a24296606fb6e99",
+      "evals/fixtures/javascript/expected.json": "f7170c0ccc0e2618a30990f012dd81876702e888a48f2b3638b0c601129713a3",
+      "evals/fixtures/kotlin/expected.json": "075baa2fa2acc3d629e2b0f4bda5bdfdb6fc1620460291b74edadbc542e71c75",
+      "evals/fixtures/python/expected.json": "0ceb686f12a8b3792db03aaf62619db5a462109219d70d7c9a96300494df49be",
+      "evals/fixtures/rust/expected.json": "d9f810ff2ed2153edd6fe9791d38f7dd6ab1863735a76bcae30fe9ddeb50c4ba",
+      "evals/fixtures/typescript/expected.json": "ae524ca1c0800dfa57ab2f88f3d61d3c432334d359aa737d1ff3aad430006b44",
+      "evals/fixtures/label_changes.json": "d3d77e9308c9edfa434ae9ca624e7451322f7d4e91513c2d3c50b70534e25c6a"
+    }
+  },
+  "environment": {
+    "recorded_at": "2026-12-16T17:08:03.868025+00:00",
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpus": 22,
+    "ram_bytes": 15556407296,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "packages": {
+      "fastembed": "0.9.1",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "psutil": "7.2.2",
+      "tree-sitter": "0.27.0",
+      "tree-sitter-language-pack": "0.13.0"
+    },
+    "load_average_at_start": [
+      0.88720703125,
+      1.25830078125,
+      3.25341796875
+    ],
+    "available_ram_bytes_at_start": 9274830848,
+    "codeatlas_version": "codeatlas 0.1.0",
+    "codeatlas_commit": "08e13b51f02c2f4766bc19390830a5e0ca5c7f1b",
+    "codeatlas_uncommitted_files": [
+      "codeatlas/cli.py",
+      "codeatlas/search/service.py",
+      "codeatlas/store/app_store.py"
+    ],
+    "codeatlas_source_sha256": "f55e65db12aaec4ca5d8cc4319210c3889182cf6d7ba2b81e953733e4f2890e2"
+  },
+  "totals": {
+    "declarations": {
+      "tp": 116,
+      "fp": 0,
+      "fn": 2,
+      "precision": 1.0,
+      "recall": 0.9830508474576272,
+      "f1": 0.9914529914529915
+    },
+    "edges": {
+      "imports": {
+        "target_match": {
+          "tp": 43,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.9555555555555556,
+          "recall": 0.9772727272727273,
+          "f1": 0.9662921348314607
+        },
+        "full_match": {
+          "tp": 43,
+          "fp": 2,
+          "fn": 1,
+          "precision": 0.9555555555555556,
+          "recall": 0.9772727272727273,
+          "f1": 0.9662921348314607
+        }
+      },
+      "calls": {
+        "target_match": {
+          "tp": 52,
+          "fp": 2,
+          "fn": 4,
+          "precision": 0.9629629629629629,
+          "recall": 0.9285714285714286,
+          "f1": 0.9454545454545454
+        },
+        "full_match": {
+          "tp": 51,
+          "fp": 3,
+          "fn": 5,
+          "precision": 0.9444444444444444,
+          "recall": 0.9107142857142857,
+          "f1": 0.9272727272727272
+        }
+      },
+      "inherits": {
+        "target_match": {
+          "tp": 12,
+          "fp": 5,
+          "fn": 3,
+          "precision": 0.7058823529411765,
+          "recall": 0.8,
+          "f1": 0.75
+        },
+        "full_match": {
+          "tp": 11,
+          "fp": 6,
+          "fn": 4,
+          "precision": 0.6470588235294118,
+          "recall": 0.7333333333333333,
+          "f1": 0.6875
+        }
+      },
+      "implements": {
+        "target_match": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "full_match": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "all": {
+        "target_match": {
+          "tp": 107,
+          "fp": 9,
+          "fn": 8,
+          "precision": 0.9224137931034483,
+          "recall": 0.9304347826086956,
+          "f1": 0.9264069264069265
+        },
+        "full_match": {
+          "tp": 105,
+          "fp": 11,
+          "fn": 10,
+          "precision": 0.9051724137931034,
+          "recall": 0.9130434782608695,
+          "f1": 0.9090909090909091
+        }
+      }
+    }
+  },
+  "original_labels": {
+    "changes": 13,
+    "totals": {
+      "declarations": {
+        "tp": 116,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.9830508474576272,
+        "f1": 0.9914529914529915
+      },
+      "edges": {
+        "imports": {
+          "target_match": {
+            "tp": 43,
+            "fp": 2,
+            "fn": 1,
+            "precision": 0.9555555555555556,
+            "recall": 0.9772727272727273,
+            "f1": 0.9662921348314607
+          },
+          "full_match": {
+            "tp": 43,
+            "fp": 2,
+            "fn": 1,
+            "precision": 0.9555555555555556,
+            "recall": 0.9772727272727273,
+            "f1": 0.9662921348314607
+          }
+        },
+        "calls": {
+          "target_match": {
+            "tp": 51,
+            "fp": 3,
+            "fn": 5,
+            "precision": 0.9444444444444444,
+            "recall": 0.9107142857142857,
+            "f1": 0.9272727272727272
+          },
+          "full_match": {
+            "tp": 38,
+            "fp": 16,
+            "fn": 18,
+            "precision": 0.7037037037037037,
+            "recall": 0.6785714285714286,
+            "f1": 0.6909090909090909
+          }
+        },
+        "inherits": {
+          "target_match": {
+            "tp": 12,
+            "fp": 5,
+            "fn": 3,
+            "precision": 0.7058823529411765,
+            "recall": 0.8,
+            "f1": 0.75
+          },
+          "full_match": {
+            "tp": 11,
+            "fp": 6,
+            "fn": 4,
+            "precision": 0.6470588235294118,
+            "recall": 0.7333333333333333,
+            "f1": 0.6875
+          }
+        },
+        "implements": {
+          "target_match": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          },
+          "full_match": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null
+          }
+        },
+        "all": {
+          "target_match": {
+            "tp": 106,
+            "fp": 10,
+            "fn": 9,
+            "precision": 0.9137931034482759,
+            "recall": 0.9217391304347826,
+            "f1": 0.9177489177489178
+          },
+          "full_match": {
+            "tp": 92,
+            "fp": 24,
+            "fn": 23,
+            "precision": 0.7931034482758621,
+            "recall": 0.8,
+            "f1": 0.7965367965367965
+          }
+        }
+      }
+    },
+    "languages": {
+      "c": {
+        "declarations": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 6,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 1,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.3333333333333333,
+              "recall": 0.3333333333333333,
+              "f1": 0.3333333333333333,
+              "false_positives": [
+                [
+                  "src/leaf.c::read_leaf",
+                  "src/leaf.c::shared",
+                  "confirmed"
+                ],
+                [
+                  "src/rival.c::read_rival",
+                  "src/rival.c::shared",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "src/leaf.c::read_leaf",
+                  "src/leaf.c::shared",
+                  "inferred"
+                ],
+                [
+                  "src/rival.c::read_rival",
+                  "src/rival.c::shared",
+                  "inferred"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "src/leaf.c::read_leaf",
+                "dst": "src/leaf.c::shared",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "src/rival.c::read_rival",
+                "dst": "src/rival.c::shared",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              }
+            ],
+            "exported_edges": 3,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.3333333333333333,
+            "expected_unresolved_rate": 0.3333333333333333
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      },
+      "cpp": {
+        "declarations": {
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 2,
+              "fp": 4,
+              "fn": 4,
+              "precision": 0.3333333333333333,
+              "recall": 0.3333333333333333,
+              "f1": 0.3333333333333333,
+              "false_positives": [
+                [
+                  "include/base.hpp::base.Base.work",
+                  "include/base.hpp::base.shared",
+                  "confirmed"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.cycleA",
+                  "src/leaf.cpp::Leaf.cycleB",
+                  "confirmed"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.cycleB",
+                  "src/leaf.cpp::Leaf.cycleA",
+                  "confirmed"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.run",
+                  "src/leaf.cpp::Leaf.local",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "include/base.hpp::base.Base.work",
+                  "include/base.hpp::base.shared",
+                  "inferred"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.cycleA",
+                  "src/leaf.cpp::Leaf.cycleB",
+                  "inferred"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.cycleB",
+                  "src/leaf.cpp::Leaf.cycleA",
+                  "inferred"
+                ],
+                [
+                  "src/leaf.cpp::Leaf.run",
+                  "src/leaf.cpp::Leaf.local",
+                  "inferred"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "include/base.hpp::base.Base.work",
+                "dst": "include/base.hpp::base.shared",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "src/leaf.cpp::Leaf.cycleA",
+                "dst": "src/leaf.cpp::Leaf.cycleB",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "src/leaf.cpp::Leaf.cycleB",
+                "dst": "src/leaf.cpp::Leaf.cycleA",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "src/leaf.cpp::Leaf.run",
+                "dst": "src/leaf.cpp::Leaf.local",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              }
+            ],
+            "exported_edges": 6,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.16666666666666666,
+            "expected_unresolved_rate": 0.16666666666666666
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "src/leaf.cpp::Leaf",
+                  "api"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "src/leaf.cpp::Leaf",
+                  "include/middle.hpp::middle.Middle"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "include/middle.hpp::middle.Middle",
+                  "include/base.hpp::base.Base",
+                  "inferred"
+                ],
+                [
+                  "src/leaf.cpp::Leaf",
+                  "api",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "include/middle.hpp::middle.Middle",
+                  "include/base.hpp::base.Base",
+                  "confirmed"
+                ],
+                [
+                  "src/leaf.cpp::Leaf",
+                  "include/middle.hpp::middle.Middle",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "include/middle.hpp::middle.Middle",
+                "dst": "include/base.hpp::base.Base",
+                "expected": [
+                  "confirmed"
+                ],
+                "actual": [
+                  "inferred"
+                ]
+              }
+            ],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      },
+      "java": {
+        "declarations": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 3,
+              "fp": 1,
+              "fn": 2,
+              "precision": 0.75,
+              "recall": 0.6,
+              "f1": 0.6666666666666666,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.base.Base.shared"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.dynamic",
+                  "callbacks[index].getAsInt"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.Rival.shared"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 4,
+              "fn": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.cycleA",
+                  "fixture.leaf.Leaf.cycleB",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.cycleB",
+                  "fixture.leaf.Leaf.cycleA",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.base.Base.shared",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.local",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.cycleA",
+                  "fixture.leaf.Leaf.cycleB",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.cycleB",
+                  "fixture.leaf.Leaf.cycleA",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.dynamic",
+                  "callbacks[index].getAsInt",
+                  "unresolved"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.local",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.Rival.shared",
+                  "inferred"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "fixture.leaf.Leaf.cycleA",
+                "dst": "fixture.leaf.Leaf.cycleB",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "fixture.leaf.Leaf.cycleB",
+                "dst": "fixture.leaf.Leaf.cycleA",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "fixture.leaf.Leaf.run",
+                "dst": "fixture.leaf.Leaf.local",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              }
+            ],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.2
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 3,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      },
+      "kotlin": {
+        "declarations": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9285714285714286,
+          "f1": 0.9629629629629629,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "src/leaf/Leaf.kt",
+              "fixture.leaf.dynamic",
+              "function",
+              19
+            ]
+          ]
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 2,
+              "precision": 0.8,
+              "recall": 0.6666666666666666,
+              "f1": 0.7272727272727273,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "shared"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.run.shared"
+                ],
+                [
+                  "fixture.leaf.dynamic",
+                  "callbacks[index]"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 5,
+              "fn": 6,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.cycleA",
+                  "fixture.leaf.Leaf.cycleB",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.cycleB",
+                  "fixture.leaf.Leaf.cycleA",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.local",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.shared",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "shared",
+                  "unresolved"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.cycleA",
+                  "fixture.leaf.Leaf.cycleB",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.cycleB",
+                  "fixture.leaf.Leaf.cycleA",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.local",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.run.shared",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.shared",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.dynamic",
+                  "callbacks[index]",
+                  "unresolved"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "fixture.leaf.Leaf.cycleA",
+                "dst": "fixture.leaf.Leaf.cycleB",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "fixture.leaf.Leaf.cycleB",
+                "dst": "fixture.leaf.Leaf.cycleA",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "fixture.leaf.Leaf.run",
+                "dst": "fixture.leaf.Leaf.local",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              },
+              {
+                "src": "fixture.leaf.Leaf.run",
+                "dst": "fixture.rival.shared",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              }
+            ],
+            "exported_edges": 5,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.2,
+            "expected_unresolved_rate": 0.16666666666666666
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.api.Public"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.middle.Middle"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.api.Public",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.middle.Middle",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    }
+  },
+  "languages": {
+    "c": {
+      "export": {
+        "symbols": [
+          {
+            "path": "include/api.h",
+            "qualified_name": "include/api.h::API_H",
+            "kind": "constant",
+            "start_line": 2,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 0
+          },
+          {
+            "path": "include/api.h",
+            "qualified_name": "include/api.h::Public",
+            "kind": "type",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 4,
+            "end_col": 29
+          },
+          {
+            "path": "include/base.h",
+            "qualified_name": "include/base.h::BASE_H",
+            "kind": "constant",
+            "start_line": 2,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 0
+          },
+          {
+            "path": "include/base.h",
+            "qualified_name": "include/base.h::Base",
+            "kind": "struct",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 26
+          },
+          {
+            "path": "include/left.h",
+            "qualified_name": "include/left.h::LEFT_H",
+            "kind": "constant",
+            "start_line": 2,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 0
+          },
+          {
+            "path": "include/middle.h",
+            "qualified_name": "include/middle.h::MIDDLE_H",
+            "kind": "constant",
+            "start_line": 2,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 0
+          },
+          {
+            "path": "include/middle.h",
+            "qualified_name": "include/middle.h::Middle",
+            "kind": "struct",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 4,
+            "end_col": 37
+          },
+          {
+            "path": "include/right.h",
+            "qualified_name": "include/right.h::RIGHT_H",
+            "kind": "constant",
+            "start_line": 2,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 0
+          },
+          {
+            "path": "src/leaf.c",
+            "qualified_name": "src/leaf.c::Leaf",
+            "kind": "struct",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 4,
+            "end_col": 30
+          },
+          {
+            "path": "src/leaf.c",
+            "qualified_name": "src/leaf.c::dynamic",
+            "kind": "function",
+            "start_line": 19,
+            "start_col": 0,
+            "end_line": 21,
+            "end_col": 1
+          },
+          {
+            "path": "src/leaf.c",
+            "qualified_name": "src/leaf.c::read_leaf",
+            "kind": "function",
+            "start_line": 10,
+            "start_col": 0,
+            "end_line": 17,
+            "end_col": 1
+          },
+          {
+            "path": "src/leaf.c",
+            "qualified_name": "src/leaf.c::shared",
+            "kind": "function",
+            "start_line": 6,
+            "start_col": 0,
+            "end_line": 8,
+            "end_col": 1
+          },
+          {
+            "path": "src/malformed.c",
+            "qualified_name": "src/malformed.c::intact",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 1,
+            "end_col": 30
+          },
+          {
+            "path": "src/rival.c",
+            "qualified_name": "src/rival.c::read_rival",
+            "kind": "function",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 41
+          },
+          {
+            "path": "src/rival.c",
+            "qualified_name": "src/rival.c::shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 1,
+            "end_col": 37
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "src/leaf.c::dynamic",
+            "dst": "callbacks[index]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.c::read_leaf",
+            "dst": "src/leaf.c::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "src/rival.c::read_rival",
+            "dst": "src/rival.c::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/api.h",
+            "dst": "include/api.h::API_H",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/api.h",
+            "dst": "include/api.h::Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.h",
+            "dst": "include/base.h::BASE_H",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.h",
+            "dst": "include/base.h::Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/left.h",
+            "dst": "include/left.h::LEFT_H",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/middle.h",
+            "dst": "include/middle.h::MIDDLE_H",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/middle.h",
+            "dst": "include/middle.h::Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/right.h",
+            "dst": "include/right.h::RIGHT_H",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.c",
+            "dst": "src/leaf.c::Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.c",
+            "dst": "src/leaf.c::dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.c",
+            "dst": "src/leaf.c::read_leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.c",
+            "dst": "src/leaf.c::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/malformed.c",
+            "dst": "src/malformed.c::intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/rival.c",
+            "dst": "src/rival.c::read_rival",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/rival.c",
+            "dst": "src/rival.c::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/api.h",
+            "dst": "include/middle.h",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/left.h",
+            "dst": "include/right.h",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/middle.h",
+            "dst": "include/base.h",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/right.h",
+            "dst": "include/left.h",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.c",
+            "dst": "include/api.h",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.c",
+            "dst": "include/left.h",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 6,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 3,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.3333333333333333,
+            "expected_unresolved_rate": 0.3333333333333333
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "cpp": {
+      "export": {
+        "symbols": [
+          {
+            "path": "include/api.hpp",
+            "qualified_name": "include/api.hpp::api",
+            "kind": "module",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 6,
+            "end_col": 1
+          },
+          {
+            "path": "include/api.hpp",
+            "qualified_name": "include/api.hpp::api::Public",
+            "kind": "type",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 30
+          },
+          {
+            "path": "include/base.hpp",
+            "qualified_name": "include/base.hpp::base",
+            "kind": "module",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 10,
+            "end_col": 1
+          },
+          {
+            "path": "include/base.hpp",
+            "qualified_name": "include/base.hpp::base::Base",
+            "kind": "class",
+            "start_line": 6,
+            "start_col": 0,
+            "end_line": 9,
+            "end_col": 1
+          },
+          {
+            "path": "include/base.hpp",
+            "qualified_name": "include/base.hpp::base::Base::work",
+            "kind": "method",
+            "start_line": 8,
+            "start_col": 4,
+            "end_line": 8,
+            "end_col": 35
+          },
+          {
+            "path": "include/base.hpp",
+            "qualified_name": "include/base.hpp::base::shared",
+            "kind": "function",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 4,
+            "end_col": 33
+          },
+          {
+            "path": "include/middle.hpp",
+            "qualified_name": "include/middle.hpp::middle",
+            "kind": "module",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 6,
+            "end_col": 1
+          },
+          {
+            "path": "include/middle.hpp",
+            "qualified_name": "include/middle.hpp::middle::Middle",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 35
+          },
+          {
+            "path": "include/rival.hpp",
+            "qualified_name": "include/rival.hpp::rival",
+            "kind": "module",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 1
+          },
+          {
+            "path": "include/rival.hpp",
+            "qualified_name": "include/rival.hpp::rival::shared",
+            "kind": "function",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 4,
+            "end_col": 33
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf",
+            "kind": "class",
+            "start_line": 6,
+            "start_col": 0,
+            "end_line": 20,
+            "end_col": 1
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::cycleA",
+            "kind": "method",
+            "start_line": 17,
+            "start_col": 4,
+            "end_line": 17,
+            "end_col": 61
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::cycleB",
+            "kind": "method",
+            "start_line": 19,
+            "start_col": 4,
+            "end_line": 19,
+            "end_col": 61
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::local",
+            "kind": "method",
+            "start_line": 15,
+            "start_col": 4,
+            "end_line": 15,
+            "end_col": 29
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::run",
+            "kind": "method",
+            "start_line": 8,
+            "start_col": 4,
+            "end_line": 13,
+            "end_col": 5
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::run::Local",
+            "kind": "struct",
+            "start_line": 9,
+            "start_col": 8,
+            "end_line": 11,
+            "end_col": 9
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::Leaf::run::Local::read",
+            "kind": "method",
+            "start_line": 10,
+            "start_col": 12,
+            "end_line": 10,
+            "end_col": 36
+          },
+          {
+            "path": "src/leaf.cpp",
+            "qualified_name": "src/leaf.cpp::dynamic",
+            "kind": "function",
+            "start_line": 22,
+            "start_col": 0,
+            "end_line": 24,
+            "end_col": 1
+          },
+          {
+            "path": "src/malformed.cpp",
+            "qualified_name": "src/malformed.cpp::intact",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 1,
+            "end_col": 26
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "include/base.hpp::base::Base::work",
+            "dst": "include/base.hpp::base::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.cpp::Leaf::cycleA",
+            "dst": "src/leaf.cpp::Leaf::cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.cpp::Leaf::cycleB",
+            "dst": "src/leaf.cpp::Leaf::cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.cpp::Leaf::run",
+            "dst": "include/rival.hpp::rival::shared",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.cpp::Leaf::run",
+            "dst": "src/leaf.cpp::Leaf::local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "src/leaf.cpp::dynamic",
+            "dst": "callbacks[index]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "include/api.hpp",
+            "dst": "include/api.hpp::api",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/api.hpp::api",
+            "dst": "include/api.hpp::api::Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.hpp",
+            "dst": "include/base.hpp::base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.hpp::base",
+            "dst": "include/base.hpp::base::Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.hpp::base",
+            "dst": "include/base.hpp::base::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/base.hpp::base::Base",
+            "dst": "include/base.hpp::base::Base::work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/middle.hpp",
+            "dst": "include/middle.hpp::middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/middle.hpp::middle",
+            "dst": "include/middle.hpp::middle::Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/rival.hpp",
+            "dst": "include/rival.hpp::rival",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "include/rival.hpp::rival",
+            "dst": "include/rival.hpp::rival::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp",
+            "dst": "src/leaf.cpp::Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp",
+            "dst": "src/leaf.cpp::dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf",
+            "dst": "src/leaf.cpp::Leaf::cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf",
+            "dst": "src/leaf.cpp::Leaf::cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf",
+            "dst": "src/leaf.cpp::Leaf::local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf",
+            "dst": "src/leaf.cpp::Leaf::run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf::run",
+            "dst": "src/leaf.cpp::Leaf::run::Local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.cpp::Leaf::run::Local",
+            "dst": "src/leaf.cpp::Leaf::run::Local::read",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/malformed.cpp",
+            "dst": "src/malformed.cpp::intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/api.hpp",
+            "dst": "include/middle.hpp",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "include/middle.hpp",
+            "dst": "include/base.hpp",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.cpp",
+            "dst": "include/api.hpp",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.cpp",
+            "dst": "include/rival.hpp",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "include/middle.hpp::middle::Middle",
+            "dst": "include/base.hpp::base::Base",
+            "confidence": "inferred"
+          },
+          {
+            "type": "inherits",
+            "src": "src/leaf.cpp::Leaf",
+            "dst": "api",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 6,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 6,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.16666666666666666,
+            "expected_unresolved_rate": 0.16666666666666666
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "src/leaf.cpp::Leaf",
+                  "api"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "src/leaf.cpp::Leaf",
+                  "include/middle.hpp::middle.Middle"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 2,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "include/middle.hpp::middle.Middle",
+                  "include/base.hpp::base.Base",
+                  "inferred"
+                ],
+                [
+                  "src/leaf.cpp::Leaf",
+                  "api",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "include/middle.hpp::middle.Middle",
+                  "include/base.hpp::base.Base",
+                  "confirmed"
+                ],
+                [
+                  "src/leaf.cpp::Leaf",
+                  "include/middle.hpp::middle.Middle",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "include/middle.hpp::middle.Middle",
+                "dst": "include/base.hpp::base.Base",
+                "expected": [
+                  "confirmed"
+                ],
+                "actual": [
+                  "inferred"
+                ]
+              }
+            ],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "go": {
+      "export": {
+        "symbols": [
+          {
+            "path": "api/api.go",
+            "qualified_name": "eval.example/fixture/api.Public",
+            "kind": "type",
+            "start_line": 5,
+            "start_col": 5,
+            "end_line": 5,
+            "end_col": 27
+          },
+          {
+            "path": "api/api.go",
+            "qualified_name": "eval.example/fixture/api.Value",
+            "kind": "function",
+            "start_line": 7,
+            "start_col": 0,
+            "end_line": 7,
+            "end_col": 42
+          },
+          {
+            "path": "base/base.go",
+            "qualified_name": "eval.example/fixture/base.Base",
+            "kind": "struct",
+            "start_line": 3,
+            "start_col": 5,
+            "end_line": 3,
+            "end_col": 18
+          },
+          {
+            "path": "base/base.go",
+            "qualified_name": "eval.example/fixture/base.Shared",
+            "kind": "function",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 30
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Dynamic",
+            "kind": "function",
+            "start_line": 37,
+            "start_col": 0,
+            "end_line": 39,
+            "end_col": 1
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Leaf",
+            "kind": "struct",
+            "start_line": 8,
+            "start_col": 5,
+            "end_line": 8,
+            "end_col": 30
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Leaf.CycleA",
+            "kind": "method",
+            "start_line": 23,
+            "start_col": 0,
+            "end_line": 28,
+            "end_col": 1
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Leaf.CycleB",
+            "kind": "method",
+            "start_line": 30,
+            "start_col": 0,
+            "end_line": 35,
+            "end_col": 1
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Leaf.Local",
+            "kind": "method",
+            "start_line": 10,
+            "start_col": 0,
+            "end_line": 10,
+            "end_col": 41
+          },
+          {
+            "path": "leaf/leaf.go",
+            "qualified_name": "eval.example/fixture/leaf.Leaf.Run",
+            "kind": "method",
+            "start_line": 12,
+            "start_col": 0,
+            "end_line": 21,
+            "end_col": 1
+          },
+          {
+            "path": "malformed/broken.go",
+            "qualified_name": "eval.example/fixture/malformed.Intact",
+            "kind": "function",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 30
+          },
+          {
+            "path": "middle/middle.go",
+            "qualified_name": "eval.example/fixture/middle.Middle",
+            "kind": "struct",
+            "start_line": 5,
+            "start_col": 5,
+            "end_line": 5,
+            "end_col": 33
+          },
+          {
+            "path": "middle/middle.go",
+            "qualified_name": "eval.example/fixture/middle.Value",
+            "kind": "function",
+            "start_line": 7,
+            "start_col": 0,
+            "end_line": 7,
+            "end_col": 43
+          },
+          {
+            "path": "rival/rival.go",
+            "qualified_name": "eval.example/fixture/rival.Shared",
+            "kind": "function",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 30
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/api.Value",
+            "dst": "eval.example/fixture/middle.Value",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Dynamic",
+            "dst": "callbacks[key]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Leaf.CycleA",
+            "dst": "eval.example/fixture/leaf.Leaf.CycleB",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Leaf.CycleB",
+            "dst": "eval.example/fixture/leaf.Leaf.CycleA",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Leaf.Run",
+            "dst": "eval.example/fixture/api.Value",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Leaf.Run",
+            "dst": "eval.example/fixture/leaf.Leaf.Local",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/leaf.Leaf.Run",
+            "dst": "eval.example/fixture/rival.Shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "eval.example/fixture/middle.Value",
+            "dst": "eval.example/fixture/base.Shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "api/api.go",
+            "dst": "eval.example/fixture/api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "api/api.go",
+            "dst": "eval.example/fixture/api.Value",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "base/base.go",
+            "dst": "eval.example/fixture/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "base/base.go",
+            "dst": "eval.example/fixture/base.Shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "eval.example/fixture/leaf.Leaf",
+            "dst": "eval.example/fixture/leaf.Leaf.CycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "eval.example/fixture/leaf.Leaf",
+            "dst": "eval.example/fixture/leaf.Leaf.CycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "eval.example/fixture/leaf.Leaf",
+            "dst": "eval.example/fixture/leaf.Leaf.Local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "eval.example/fixture/leaf.Leaf",
+            "dst": "eval.example/fixture/leaf.Leaf.Run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "leaf/leaf.go",
+            "dst": "eval.example/fixture/leaf.Dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "leaf/leaf.go",
+            "dst": "eval.example/fixture/leaf.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "malformed/broken.go",
+            "dst": "eval.example/fixture/malformed.Intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "middle/middle.go",
+            "dst": "eval.example/fixture/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "middle/middle.go",
+            "dst": "eval.example/fixture/middle.Value",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "rival/rival.go",
+            "dst": "eval.example/fixture/rival.Shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "api/api.go",
+            "dst": "middle/middle.go",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "leaf/leaf.go",
+            "dst": "api/api.go",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "leaf/leaf.go",
+            "dst": "rival/rival.go",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "middle/middle.go",
+            "dst": "base/base.go",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "eval.example/fixture/leaf.Leaf",
+            "dst": "eval.example/fixture/api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "eval.example/fixture/middle.Middle",
+            "dst": "eval.example/fixture/base.Base",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 8,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.125,
+            "expected_unresolved_rate": 0.125
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "eval.example/fixture/leaf.Leaf",
+                  "eval.example/fixture/api.Public"
+                ],
+                [
+                  "eval.example/fixture/middle.Middle",
+                  "eval.example/fixture/base.Base"
+                ]
+              ],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 2,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0,
+              "false_positives": [
+                [
+                  "eval.example/fixture/leaf.Leaf",
+                  "eval.example/fixture/api.Public",
+                  "confirmed"
+                ],
+                [
+                  "eval.example/fixture/middle.Middle",
+                  "eval.example/fixture/base.Base",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": null
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "java": {
+      "export": {
+        "symbols": [
+          {
+            "path": "fixture/api/Public.java",
+            "qualified_name": "fixture.api.Public",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 37
+          },
+          {
+            "path": "fixture/base/Base.java",
+            "qualified_name": "fixture.base.Base",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 6,
+            "end_col": 1
+          },
+          {
+            "path": "fixture/base/Base.java",
+            "qualified_name": "fixture.base.Base.shared",
+            "kind": "method",
+            "start_line": 4,
+            "start_col": 4,
+            "end_line": 4,
+            "end_col": 44
+          },
+          {
+            "path": "fixture/base/Base.java",
+            "qualified_name": "fixture.base.Base.work",
+            "kind": "method",
+            "start_line": 5,
+            "start_col": 4,
+            "end_line": 5,
+            "end_col": 35
+          },
+          {
+            "path": "fixture/broken/Intact.java",
+            "qualified_name": "fixture.broken.Intact",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 22
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf",
+            "kind": "class",
+            "start_line": 6,
+            "start_col": 0,
+            "end_line": 23,
+            "end_col": 1
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.cycleA",
+            "kind": "method",
+            "start_line": 16,
+            "start_col": 4,
+            "end_line": 16,
+            "end_col": 65
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.cycleB",
+            "kind": "method",
+            "start_line": 18,
+            "start_col": 4,
+            "end_line": 18,
+            "end_col": 65
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.dynamic",
+            "kind": "method",
+            "start_line": 20,
+            "start_col": 4,
+            "end_line": 22,
+            "end_col": 5
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.local",
+            "kind": "method",
+            "start_line": 14,
+            "start_col": 4,
+            "end_line": 14,
+            "end_col": 29
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.run",
+            "kind": "method",
+            "start_line": 7,
+            "start_col": 4,
+            "end_line": 12,
+            "end_col": 5
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.run.Local",
+            "kind": "class",
+            "start_line": 8,
+            "start_col": 8,
+            "end_line": 10,
+            "end_col": 9
+          },
+          {
+            "path": "fixture/leaf/Leaf.java",
+            "qualified_name": "fixture.leaf.Leaf.run.Local.nested",
+            "kind": "method",
+            "start_line": 9,
+            "start_col": 12,
+            "end_line": 9,
+            "end_col": 38
+          },
+          {
+            "path": "fixture/middle/Middle.java",
+            "qualified_name": "fixture.middle.Middle",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 35
+          },
+          {
+            "path": "fixture/rival/Rival.java",
+            "qualified_name": "fixture.rival.Rival",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 1
+          },
+          {
+            "path": "fixture/rival/Rival.java",
+            "qualified_name": "fixture.rival.Rival.shared",
+            "kind": "method",
+            "start_line": 4,
+            "start_col": 4,
+            "end_line": 4,
+            "end_col": 44
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.cycleA",
+            "dst": "fixture.leaf.Leaf.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.cycleB",
+            "dst": "fixture.leaf.Leaf.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.base.Base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.leaf.Leaf.local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.base.Base",
+            "dst": "fixture.base.Base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.base.Base",
+            "dst": "fixture.base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.leaf.Leaf.run.Local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf.run.Local",
+            "dst": "fixture.leaf.Leaf.run.Local.nested",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.rival.Rival",
+            "dst": "fixture.rival.Rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/api/Public.java",
+            "dst": "fixture.api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/base/Base.java",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/broken/Intact.java",
+            "dst": "fixture.broken.Intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/leaf/Leaf.java",
+            "dst": "fixture.leaf.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/middle/Middle.java",
+            "dst": "fixture.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture/rival/Rival.java",
+            "dst": "fixture.rival.Rival",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "fixture/api/Public.java",
+            "dst": "fixture/middle/Middle.java",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "fixture/leaf/Leaf.java",
+            "dst": "fixture/api/Public.java",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "fixture/leaf/Leaf.java",
+            "dst": "fixture/rival/Rival.java",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "fixture/middle/Middle.java",
+            "dst": "fixture/base/Base.java",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture.api.Public",
+            "dst": "fixture.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture.middle.Middle",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "fixture/api/Public.java",
+            "dst": "fixture.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "fixture/leaf/Leaf.java",
+            "dst": "fixture.api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "fixture/leaf/Leaf.java",
+            "dst": "fixture.rival.Rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "fixture/middle/Middle.java",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.8,
+              "f1": 0.8888888888888888,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.dynamic",
+                  "callbacks[index].getAsInt"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.8,
+              "f1": 0.8888888888888888,
+              "false_positives": [],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.dynamic",
+                  "callbacks[index].getAsInt",
+                  "unresolved"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.2
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 3,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "javascript": {
+      "export": {
+        "symbols": [
+          {
+            "path": "lib/base.js",
+            "qualified_name": "lib/base.Base",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 7,
+            "end_line": 9,
+            "end_col": 1
+          },
+          {
+            "path": "lib/base.js",
+            "qualified_name": "lib/base.Base.work",
+            "kind": "method",
+            "start_line": 6,
+            "start_col": 2,
+            "end_line": 8,
+            "end_col": 3
+          },
+          {
+            "path": "lib/base.js",
+            "qualified_name": "lib/base.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 1
+          },
+          {
+            "path": "lib/malformed.js",
+            "qualified_name": "lib/malformed.intact",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 5,
+            "end_col": 3
+          },
+          {
+            "path": "lib/middle.js",
+            "qualified_name": "lib/middle.Middle",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 37
+          },
+          {
+            "path": "lib/rival.js",
+            "qualified_name": "lib/rival.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.Leaf",
+            "kind": "class",
+            "start_line": 4,
+            "start_col": 7,
+            "end_line": 12,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.Leaf.run",
+            "kind": "method",
+            "start_line": 5,
+            "start_col": 2,
+            "end_line": 11,
+            "end_col": 3
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.Leaf.run.shared",
+            "kind": "function",
+            "start_line": 6,
+            "start_col": 4,
+            "end_line": 8,
+            "end_col": 5
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.cycleA",
+            "kind": "function",
+            "start_line": 14,
+            "start_col": 7,
+            "end_line": 16,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.cycleB",
+            "kind": "function",
+            "start_line": 18,
+            "start_col": 7,
+            "end_line": 20,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.js",
+            "qualified_name": "lib/use.dynamic",
+            "kind": "function",
+            "start_line": 22,
+            "start_col": 7,
+            "end_line": 24,
+            "end_col": 1
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "lib/base.Base.work",
+            "dst": "lib/base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.cycleA",
+            "dst": "lib/use.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.cycleB",
+            "dst": "lib/use.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.dynamic",
+            "dst": "callbacks[key]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.Base",
+            "dst": "lib/base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.js",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.js",
+            "dst": "lib/base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/malformed.js",
+            "dst": "lib/malformed.intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/middle.js",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/rival.js",
+            "dst": "lib/rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.Leaf",
+            "dst": "lib/use.Leaf.run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.js",
+            "dst": "lib/use.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.js",
+            "dst": "lib/use.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.js",
+            "dst": "lib/use.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.js",
+            "dst": "lib/use.dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/api/index.js",
+            "dst": "lib/middle.js",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/middle.js",
+            "dst": "lib/base.js",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/use.js",
+            "dst": "lib/api/index.js",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/use.js",
+            "dst": "lib/rival.js",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "lib/middle.Middle",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "lib/use.Leaf",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/api/index.js",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/middle.js",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/use.js",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 7,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.14285714285714285,
+            "expected_unresolved_rate": 0.14285714285714285
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "kotlin": {
+      "export": {
+        "symbols": [
+          {
+            "path": "src/api/Public.kt",
+            "qualified_name": "fixture.api.Public",
+            "kind": "type",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 25
+          },
+          {
+            "path": "src/base/Base.kt",
+            "qualified_name": "fixture.base.Base",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 1
+          },
+          {
+            "path": "src/base/Base.kt",
+            "qualified_name": "fixture.base.Base.work",
+            "kind": "method",
+            "start_line": 4,
+            "start_col": 4,
+            "end_line": 4,
+            "end_col": 23
+          },
+          {
+            "path": "src/base/Base.kt",
+            "qualified_name": "fixture.base.shared",
+            "kind": "function",
+            "start_line": 7,
+            "start_col": 0,
+            "end_line": 7,
+            "end_col": 21
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf",
+            "kind": "class",
+            "start_line": 6,
+            "start_col": 0,
+            "end_line": 17,
+            "end_col": 1
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf.cycleA",
+            "kind": "method",
+            "start_line": 14,
+            "start_col": 4,
+            "end_line": 14,
+            "end_col": 67
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf.cycleB",
+            "kind": "method",
+            "start_line": 16,
+            "start_col": 4,
+            "end_line": 16,
+            "end_col": 67
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf.local",
+            "kind": "method",
+            "start_line": 12,
+            "start_col": 4,
+            "end_line": 12,
+            "end_col": 24
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf.run",
+            "kind": "method",
+            "start_line": 7,
+            "start_col": 4,
+            "end_line": 10,
+            "end_col": 5
+          },
+          {
+            "path": "src/leaf/Leaf.kt",
+            "qualified_name": "fixture.leaf.Leaf.run.shared",
+            "kind": "function",
+            "start_line": 8,
+            "start_col": 8,
+            "end_line": 8,
+            "end_col": 29
+          },
+          {
+            "path": "src/malformed/Broken.kt",
+            "qualified_name": "fixture.malformed.intact",
+            "kind": "function",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 21
+          },
+          {
+            "path": "src/middle/Middle.kt",
+            "qualified_name": "fixture.middle.Middle",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 28
+          },
+          {
+            "path": "src/rival/Rival.kt",
+            "qualified_name": "fixture.rival.shared",
+            "kind": "function",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 21
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.cycleA",
+            "dst": "fixture.leaf.Leaf.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.cycleB",
+            "dst": "fixture.leaf.Leaf.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.leaf.Leaf.local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "shared",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.base.Base",
+            "dst": "fixture.base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.leaf.Leaf.run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture.leaf.Leaf.run",
+            "dst": "fixture.leaf.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/api/Public.kt",
+            "dst": "fixture.api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/base/Base.kt",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/base/Base.kt",
+            "dst": "fixture.base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf/Leaf.kt",
+            "dst": "fixture.leaf.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/malformed/Broken.kt",
+            "dst": "fixture.malformed.intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/middle/Middle.kt",
+            "dst": "fixture.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/rival/Rival.kt",
+            "dst": "fixture.rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/api/Public.kt",
+            "dst": "src/middle/Middle.kt",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf/Leaf.kt",
+            "dst": "src/api/Public.kt",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf/Leaf.kt",
+            "dst": "src/rival/Rival.kt",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/middle/Middle.kt",
+            "dst": "src/base/Base.kt",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture.leaf.Leaf",
+            "dst": "fixture.api.Public",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture.middle.Middle",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "src/api/Public.kt",
+            "dst": "fixture.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "src/middle/Middle.kt",
+            "dst": "fixture.base.Base",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9285714285714286,
+          "f1": 0.9629629629629629,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "src/leaf/Leaf.kt",
+              "fixture.leaf.dynamic",
+              "function",
+              19
+            ]
+          ]
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 2,
+              "precision": 0.8,
+              "recall": 0.6666666666666666,
+              "f1": 0.7272727272727273,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "shared"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.run.shared"
+                ],
+                [
+                  "fixture.leaf.dynamic",
+                  "callbacks[index]"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 3,
+              "fp": 2,
+              "fn": 3,
+              "precision": 0.6,
+              "recall": 0.5,
+              "f1": 0.5454545454545454,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.shared",
+                  "confirmed"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "shared",
+                  "unresolved"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.leaf.Leaf.run.shared",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.Leaf.run",
+                  "fixture.rival.shared",
+                  "inferred"
+                ],
+                [
+                  "fixture.leaf.dynamic",
+                  "callbacks[index]",
+                  "unresolved"
+                ]
+              ]
+            },
+            "confidence_disagreements": [
+              {
+                "src": "fixture.leaf.Leaf.run",
+                "dst": "fixture.rival.shared",
+                "expected": [
+                  "inferred"
+                ],
+                "actual": [
+                  "confirmed"
+                ]
+              }
+            ],
+            "exported_edges": 5,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.2,
+            "expected_unresolved_rate": 0.16666666666666666
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.api.Public"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.middle.Middle"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.api.Public",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture.leaf.Leaf",
+                  "fixture.middle.Middle",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "python": {
+      "export": {
+        "symbols": [
+          {
+            "path": "pkg/base.py",
+            "qualified_name": "pkg.base.Base",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 7,
+            "end_col": 23
+          },
+          {
+            "path": "pkg/base.py",
+            "qualified_name": "pkg.base.Base.work",
+            "kind": "method",
+            "start_line": 6,
+            "start_col": 4,
+            "end_line": 7,
+            "end_col": 23
+          },
+          {
+            "path": "pkg/base.py",
+            "qualified_name": "pkg.base.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 2,
+            "end_col": 12
+          },
+          {
+            "path": "pkg/malformed.py",
+            "qualified_name": "pkg.malformed.intact",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 2,
+            "end_col": 12
+          },
+          {
+            "path": "pkg/middle.py",
+            "qualified_name": "pkg.middle.Middle",
+            "kind": "class",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 8
+          },
+          {
+            "path": "pkg/rival.py",
+            "qualified_name": "pkg.rival.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 2,
+            "end_col": 12
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.Leaf",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 10,
+            "end_col": 40
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.Leaf.run",
+            "kind": "method",
+            "start_line": 6,
+            "start_col": 4,
+            "end_line": 10,
+            "end_col": 40
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.Leaf.run.shared",
+            "kind": "function",
+            "start_line": 7,
+            "start_col": 8,
+            "end_line": 8,
+            "end_col": 30
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.cycle_a",
+            "kind": "function",
+            "start_line": 13,
+            "start_col": 0,
+            "end_line": 14,
+            "end_col": 37
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.cycle_b",
+            "kind": "function",
+            "start_line": 17,
+            "start_col": 0,
+            "end_line": 18,
+            "end_col": 37
+          },
+          {
+            "path": "pkg/use.py",
+            "qualified_name": "pkg.use.dynamic",
+            "kind": "function",
+            "start_line": 21,
+            "start_col": 0,
+            "end_line": 22,
+            "end_col": 27
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "pkg.base.Base.work",
+            "dst": "pkg.base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.Leaf.run",
+            "dst": "pkg.rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.Leaf.run",
+            "dst": "pkg.use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.Leaf.run.shared",
+            "dst": "pkg.base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.cycle_a",
+            "dst": "pkg.use.cycle_b",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.cycle_b",
+            "dst": "pkg.use.cycle_a",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "pkg.use.dynamic",
+            "dst": "callbacks[key]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "pkg.base.Base",
+            "dst": "pkg.base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg.use.Leaf",
+            "dst": "pkg.use.Leaf.run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg.use.Leaf.run",
+            "dst": "pkg.use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/base.py",
+            "dst": "pkg.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/base.py",
+            "dst": "pkg.base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/malformed.py",
+            "dst": "pkg.malformed.intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/middle.py",
+            "dst": "pkg.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/rival.py",
+            "dst": "pkg.rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/use.py",
+            "dst": "pkg.use.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/use.py",
+            "dst": "pkg.use.cycle_a",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/use.py",
+            "dst": "pkg.use.cycle_b",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "pkg/use.py",
+            "dst": "pkg.use.dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "pkg/api.py",
+            "dst": "pkg/middle.py",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "pkg/middle.py",
+            "dst": "pkg/base.py",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "pkg/use.py",
+            "dst": "pkg/__init__.py",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "pkg/use.py",
+            "dst": "pkg/api.py",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "pkg/use.py",
+            "dst": "pkg/rival.py",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "pkg.middle.Middle",
+            "dst": "pkg.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "pkg.use.Leaf",
+            "dst": "pkg.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "pkg/api.py",
+            "dst": "pkg.middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "pkg/middle.py",
+            "dst": "pkg.base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "pkg/use.py",
+            "dst": "pkg.middle.Middle",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.8,
+              "recall": 1.0,
+              "f1": 0.8888888888888888,
+              "false_positives": [
+                [
+                  "pkg/use.py",
+                  "pkg/__init__.py"
+                ]
+              ],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.8,
+              "recall": 1.0,
+              "f1": 0.8888888888888888,
+              "false_positives": [
+                [
+                  "pkg/use.py",
+                  "pkg/__init__.py",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 5,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 7,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.14285714285714285,
+            "expected_unresolved_rate": 0.14285714285714285
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "rust": {
+      "export": {
+        "symbols": [
+          {
+            "path": "src/base.rs",
+            "qualified_name": "fixture_rust::base::Base",
+            "kind": "trait",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 1
+          },
+          {
+            "path": "src/base.rs",
+            "qualified_name": "fixture_rust::base::Base::work",
+            "kind": "method",
+            "start_line": 2,
+            "start_col": 4,
+            "end_line": 2,
+            "end_col": 38
+          },
+          {
+            "path": "src/base.rs",
+            "qualified_name": "fixture_rust::base::shared",
+            "kind": "function",
+            "start_line": 5,
+            "start_col": 0,
+            "end_line": 5,
+            "end_col": 28
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf",
+            "kind": "trait",
+            "start_line": 4,
+            "start_col": 0,
+            "end_line": 19,
+            "end_col": 1
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf::cycle_a",
+            "kind": "method",
+            "start_line": 12,
+            "start_col": 4,
+            "end_line": 14,
+            "end_col": 5
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf::cycle_b",
+            "kind": "method",
+            "start_line": 16,
+            "start_col": 4,
+            "end_line": 18,
+            "end_col": 5
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf::local",
+            "kind": "method",
+            "start_line": 5,
+            "start_col": 4,
+            "end_line": 5,
+            "end_col": 32
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf::run",
+            "kind": "method",
+            "start_line": 7,
+            "start_col": 4,
+            "end_line": 10,
+            "end_col": 5
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::Leaf::run::shared",
+            "kind": "function",
+            "start_line": 8,
+            "start_col": 8,
+            "end_line": 8,
+            "end_col": 32
+          },
+          {
+            "path": "src/leaf.rs",
+            "qualified_name": "fixture_rust::leaf::dynamic",
+            "kind": "function",
+            "start_line": 21,
+            "start_col": 0,
+            "end_line": 23,
+            "end_col": 1
+          },
+          {
+            "path": "src/middle.rs",
+            "qualified_name": "fixture_rust::middle::Middle",
+            "kind": "trait",
+            "start_line": 3,
+            "start_col": 0,
+            "end_line": 3,
+            "end_col": 27
+          },
+          {
+            "path": "src/rival.rs",
+            "qualified_name": "fixture_rust::rival::shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 0,
+            "end_line": 1,
+            "end_col": 28
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "fixture_rust::base::Base::work",
+            "dst": "fixture_rust::base::shared",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::Leaf::cycle_a",
+            "dst": "fixture_rust::leaf::Leaf::cycle_b",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::Leaf::cycle_b",
+            "dst": "fixture_rust::leaf::Leaf::cycle_a",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::Leaf::run",
+            "dst": "fixture_rust::leaf::Leaf::local",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::Leaf::run",
+            "dst": "fixture_rust::rival::shared",
+            "confidence": "inferred"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::Leaf::run",
+            "dst": "shared",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "calls",
+            "src": "fixture_rust::leaf::dynamic",
+            "dst": "(callbacks[index])",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::base::Base",
+            "dst": "fixture_rust::base::Base::work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::leaf::Leaf",
+            "dst": "fixture_rust::leaf::Leaf::cycle_a",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::leaf::Leaf",
+            "dst": "fixture_rust::leaf::Leaf::cycle_b",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::leaf::Leaf",
+            "dst": "fixture_rust::leaf::Leaf::local",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::leaf::Leaf",
+            "dst": "fixture_rust::leaf::Leaf::run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "fixture_rust::leaf::Leaf::run",
+            "dst": "fixture_rust::leaf::Leaf::run::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/base.rs",
+            "dst": "fixture_rust::base::Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/base.rs",
+            "dst": "fixture_rust::base::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.rs",
+            "dst": "fixture_rust::leaf::Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/leaf.rs",
+            "dst": "fixture_rust::leaf::dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/middle.rs",
+            "dst": "fixture_rust::middle::Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "src/rival.rs",
+            "dst": "fixture_rust::rival::shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/api.rs",
+            "dst": "src/middle.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.rs",
+            "dst": "src/api.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/leaf.rs",
+            "dst": "src/lib.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/api.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/base.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/leaf.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/malformed.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/middle.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/lib.rs",
+            "dst": "src/rival.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "src/middle.rs",
+            "dst": "src/base.rs",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture_rust::leaf::Leaf",
+            "dst": "Parent",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "inherits",
+            "src": "fixture_rust::middle::Middle",
+            "dst": "fixture_rust::base::Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "src/api.rs",
+            "dst": "fixture_rust::middle::Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "src/middle.rs",
+            "dst": "fixture_rust::base::Base",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9230769230769231,
+          "f1": 0.96,
+          "false_positives": [],
+          "false_negatives": [
+            [
+              "src/malformed.rs",
+              "fixture_rust.malformed.intact",
+              "function",
+              1
+            ]
+          ]
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 9,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.9,
+              "recall": 0.9,
+              "f1": 0.9,
+              "false_positives": [
+                [
+                  "src/leaf.rs",
+                  "src/lib.rs"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "src/leaf.rs",
+                  "src/rival.rs"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 9,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.9,
+              "recall": 0.9,
+              "f1": 0.9,
+              "false_positives": [
+                [
+                  "src/leaf.rs",
+                  "src/lib.rs",
+                  "confirmed"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "src/leaf.rs",
+                  "src/rival.rs",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 10,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 6,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.8571428571428571,
+              "recall": 0.8571428571428571,
+              "f1": 0.8571428571428571,
+              "false_positives": [
+                [
+                  "fixture_rust.leaf.Leaf.run",
+                  "shared"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture_rust.leaf.Leaf.run",
+                  "fixture_rust.leaf.Leaf.run.shared"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 6,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.8571428571428571,
+              "recall": 0.8571428571428571,
+              "f1": 0.8571428571428571,
+              "false_positives": [
+                [
+                  "fixture_rust.leaf.Leaf.run",
+                  "shared",
+                  "unresolved"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture_rust.leaf.Leaf.run",
+                  "fixture_rust.leaf.Leaf.run.shared",
+                  "inferred"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 7,
+            "unresolved_edges": 2,
+            "unresolved_rate": 0.2857142857142857,
+            "expected_unresolved_rate": 0.14285714285714285
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture_rust.leaf.Leaf",
+                  "Parent"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture_rust.leaf.Leaf",
+                  "fixture_rust.middle.Middle"
+                ]
+              ]
+            },
+            "full_match": {
+              "tp": 1,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.5,
+              "recall": 0.5,
+              "f1": 0.5,
+              "false_positives": [
+                [
+                  "fixture_rust.leaf.Leaf",
+                  "Parent",
+                  "unresolved"
+                ]
+              ],
+              "false_negatives": [
+                [
+                  "fixture_rust.leaf.Leaf",
+                  "fixture_rust.middle.Middle",
+                  "confirmed"
+                ]
+              ]
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.5,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    },
+    "typescript": {
+      "export": {
+        "symbols": [
+          {
+            "path": "lib/base.ts",
+            "qualified_name": "lib/base.Base",
+            "kind": "class",
+            "start_line": 5,
+            "start_col": 7,
+            "end_line": 9,
+            "end_col": 1
+          },
+          {
+            "path": "lib/base.ts",
+            "qualified_name": "lib/base.Base.work",
+            "kind": "method",
+            "start_line": 6,
+            "start_col": 2,
+            "end_line": 8,
+            "end_col": 3
+          },
+          {
+            "path": "lib/base.ts",
+            "qualified_name": "lib/base.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 1
+          },
+          {
+            "path": "lib/malformed.ts",
+            "qualified_name": "lib/malformed.intact",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 5,
+            "end_col": 3
+          },
+          {
+            "path": "lib/middle.ts",
+            "qualified_name": "lib/middle.Middle",
+            "kind": "class",
+            "start_line": 3,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 37
+          },
+          {
+            "path": "lib/rival.ts",
+            "qualified_name": "lib/rival.shared",
+            "kind": "function",
+            "start_line": 1,
+            "start_col": 7,
+            "end_line": 3,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.Leaf",
+            "kind": "class",
+            "start_line": 4,
+            "start_col": 7,
+            "end_line": 12,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.Leaf.run",
+            "kind": "method",
+            "start_line": 5,
+            "start_col": 2,
+            "end_line": 11,
+            "end_col": 3
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.Leaf.run.shared",
+            "kind": "function",
+            "start_line": 6,
+            "start_col": 4,
+            "end_line": 8,
+            "end_col": 5
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.cycleA",
+            "kind": "function",
+            "start_line": 14,
+            "start_col": 7,
+            "end_line": 16,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.cycleB",
+            "kind": "function",
+            "start_line": 18,
+            "start_col": 7,
+            "end_line": 20,
+            "end_col": 1
+          },
+          {
+            "path": "lib/use.ts",
+            "qualified_name": "lib/use.dynamic",
+            "kind": "function",
+            "start_line": 22,
+            "start_col": 7,
+            "end_line": 24,
+            "end_col": 1
+          }
+        ],
+        "edges": [
+          {
+            "type": "calls",
+            "src": "lib/base.Base.work",
+            "dst": "lib/base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.cycleA",
+            "dst": "lib/use.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.cycleB",
+            "dst": "lib/use.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "calls",
+            "src": "lib/use.dynamic",
+            "dst": "callbacks[key]",
+            "confidence": "unresolved"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.Base",
+            "dst": "lib/base.Base.work",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.ts",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/base.ts",
+            "dst": "lib/base.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/malformed.ts",
+            "dst": "lib/malformed.intact",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/middle.ts",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/rival.ts",
+            "dst": "lib/rival.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.Leaf",
+            "dst": "lib/use.Leaf.run",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.Leaf.run",
+            "dst": "lib/use.Leaf.run.shared",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.ts",
+            "dst": "lib/use.Leaf",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.ts",
+            "dst": "lib/use.cycleA",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.ts",
+            "dst": "lib/use.cycleB",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "defines",
+            "src": "lib/use.ts",
+            "dst": "lib/use.dynamic",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/api/index.ts",
+            "dst": "lib/middle.ts",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/middle.ts",
+            "dst": "lib/base.ts",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/use.ts",
+            "dst": "lib/api/index.ts",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "imports",
+            "src": "lib/use.ts",
+            "dst": "lib/rival.ts",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "lib/middle.Middle",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "inherits",
+            "src": "lib/use.Leaf",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/api/index.ts",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/middle.ts",
+            "dst": "lib/base.Base",
+            "confidence": "confirmed"
+          },
+          {
+            "type": "references",
+            "src": "lib/use.ts",
+            "dst": "lib/middle.Middle",
+            "confidence": "confirmed"
+          }
+        ]
+      },
+      "metrics": {
+        "declarations": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positives": [],
+          "false_negatives": []
+        },
+        "edges": {
+          "imports": {
+            "target_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 4,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "calls": {
+            "target_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 7,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 7,
+            "unresolved_edges": 1,
+            "unresolved_rate": 0.14285714285714285,
+            "expected_unresolved_rate": 0.14285714285714285
+          },
+          "inherits": {
+            "target_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 2,
+            "unresolved_edges": 0,
+            "unresolved_rate": 0.0,
+            "expected_unresolved_rate": 0.0
+          },
+          "implements": {
+            "target_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "full_match": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": null,
+              "recall": null,
+              "f1": null,
+              "false_positives": [],
+              "false_negatives": []
+            },
+            "confidence_disagreements": [],
+            "exported_edges": 0,
+            "unresolved_edges": 0,
+            "unresolved_rate": null,
+            "expected_unresolved_rate": null
+          }
+        }
+      }
+    }
+  }
+}

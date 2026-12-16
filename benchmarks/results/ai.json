@@ -1,0 +1,3990 @@
+{
+  "report": "ai",
+  "raw_output": "ai.json",
+  "command": "uv run --frozen python -m evals.run_ai --provider gemini --judge groq",
+  "inputs": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "judge_model": "openai/gpt-oss-120b",
+    "repositories": {
+      "flask": {
+        "repo": "pallets/flask",
+        "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+      },
+      "httpx": {
+        "repo": "encode/httpx",
+        "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+      },
+      "zod": {
+        "repo": "colinhacks/zod",
+        "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+      },
+      "cobra": {
+        "repo": "spf13/cobra",
+        "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+      }
+    },
+    "files": {
+      "evals/ai/questions.json": "f97101358ce2a827ef7dedfdb327fe31b1cc2b43d70fc0dd6458ebbc55b05b76",
+      "evals/retrieval/dev.json": "503635332a065a7062ab10bc2f3732c4d396a6c437202dc7e554fd16e1cc518d",
+      "evals/retrieval/repos.lock.json": "68b408d36823f63e9f9815844412db211b80c017ec4ce0d036e1258d68a6b507"
+    },
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "embedding_model_revision": "516f4baf13dec4ddddda8631e019b5737c8bc250"
+  },
+  "environment": {
+    "recorded_at": "2026-12-16T16:33:52.768951+00:00",
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpus": 22,
+    "ram_bytes": 15556407296,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "packages": {
+      "fastembed": "0.9.1",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "psutil": "7.2.2",
+      "tree-sitter": "0.27.0",
+      "tree-sitter-language-pack": "0.13.0"
+    },
+    "load_average_at_start": [
+      2.27490234375,
+      6.26513671875,
+      7.59521484375
+    ],
+    "available_ram_bytes_at_start": 11721621504,
+    "codeatlas_version": "codeatlas 0.1.0",
+    "codeatlas_commit": "08e13b51f02c2f4766bc19390830a5e0ca5c7f1b",
+    "codeatlas_uncommitted_files": [
+      "codeatlas/cli.py",
+      "codeatlas/search/service.py",
+      "codeatlas/store/app_store.py"
+    ],
+    "codeatlas_source_sha256": "f55e65db12aaec4ca5d8cc4319210c3889182cf6d7ba2b81e953733e4f2890e2"
+  },
+  "metrics": {
+    "questions": 25,
+    "failed": 8,
+    "citations_valid": 27,
+    "citations_removed": 0,
+    "citation_validity_rate": 1.0,
+    "answers_with_removed_citations": 0,
+    "claims": {
+      "supported": 20,
+      "weakly_supported": 1,
+      "unsupported": 0,
+      "unverified": 2,
+      "general": 0
+    },
+    "repository_claims": 23,
+    "unsupported_claim_rate": 0.0,
+    "unverified_claim_rate": 0.08695652173913043,
+    "weakly_supported_claim_rate": 0.043478260869565216,
+    "answerable": {
+      "answered": 13,
+      "declared_insufficient": 3,
+      "evidence_in_context": 4,
+      "evidence_cited": 4
+    },
+    "unanswerable": {
+      "answered": 4,
+      "declared_insufficient": 4
+    },
+    "wall_ms": {
+      "median": 6699.1672110016225,
+      "min": 3140.137207999942,
+      "max": 37730.581849999
+    },
+    "first_text_ms": {
+      "median": 6485.352576000878,
+      "min": 2431.949952002469,
+      "max": 36887.47989100011
+    },
+    "input_tokens": {
+      "median": 10161,
+      "min": 5604,
+      "max": 11478
+    },
+    "output_tokens": {
+      "median": 213,
+      "min": 85,
+      "max": 359
+    },
+    "total_input_tokens": 168993,
+    "total_output_tokens": 3559
+  },
+  "llm_judged": {
+    "note": "LLM-judged: one model's opinion against reference answers, not a measurement.",
+    "judge_provider": "groq",
+    "judge_model": "openai/gpt-oss-120b",
+    "counts": {
+      "correct": 6,
+      "partially_correct": 3,
+      "incorrect": 4
+    },
+    "judge_failures": 0,
+    "grades": [
+      {
+        "id": "flask-01",
+        "verdict": "correct",
+        "reason": "The answer correctly states that Flask.wsgi_app calls self.request_context(environ) to create the request context and that a try...finally block ensures ctx.pop(error) is called, matching the reference without contradictions."
+      },
+      {
+        "id": "flask-03",
+        "verdict": "partially_correct",
+        "reason": "The answer correctly notes that a before_request returning a non-None value stops further processing, matching the reference's behavior description, but it fails to identify the specific code (Flask.preprocess_request in src/flask/app.py) that implements this logic."
+      },
+      {
+        "id": "flask-07",
+        "verdict": "correct",
+        "reason": "The answer correctly describes that Config.from_prefixed_env removes the prefix, splits keys on double underscores, walks through nested dictionaries, creates missing intermediate dicts, and assigns the (parsed) value to the final key, matching the reference."
+      },
+      {
+        "id": "httpx-01",
+        "verdict": "correct",
+        "reason": "The answer correctly describes that BaseClient._merge_url ensures the base URL ends with a slash, strips leading slashes from the relative URL's raw path, and appends it to the base URL's raw path, matching the reference. No contradictory details are present."
+      },
+      {
+        "id": "zod-03",
+        "verdict": "correct",
+        "reason": "The answer correctly states that when a basic union fails to validate any option, issues from all options are collected and presented in the resulting ZodError, matching the reference description without contradiction."
+      },
+      {
+        "id": "zod-05",
+        "verdict": "incorrect",
+        "reason": "The answer claims the default value is returned without parsing the inner schema, contradicting the reference which states that after replacing undefined with the default, the value is then parsed with the inner type."
+      },
+      {
+        "id": "zod-07",
+        "verdict": "correct",
+        "reason": "The answer correctly identifies that ZodError.flatten in src/ZodError.ts (and also deno/lib/ZodError.ts) groups issues by the first path component into fieldErrors, matching the reference. It does not contradict any reference details."
+      },
+      {
+        "id": "zod-09",
+        "verdict": "incorrect",
+        "reason": "The answer omits the key function `addIssueToContext` and gets the order of error map precedence wrong; it lists built\u2011in first instead of call\u2011level first, contradicting the reference description."
+      },
+      {
+        "id": "cobra-01",
+        "verdict": "incorrect",
+        "reason": "The answer does not provide the factual description from the reference; it claims insufficient evidence instead of stating that Command.Find strips flags, uses findNext, recurses, and matches names/aliases with optional prefix matching."
+      },
+      {
+        "id": "cobra-03",
+        "verdict": "incorrect",
+        "reason": "The answer claims there is insufficient evidence about where positional arguments are validated, contradicting the reference which explicitly states that validation occurs in Command.execute via c.ValidateArgs before any pre-run hooks."
+      },
+      {
+        "id": "cobra-05",
+        "verdict": "partially_correct",
+        "reason": "The answer correctly notes that persistent flags are merged from parent commands into descendants via mergePersistentFlags and that they are first defined/collected on parent commands (e.g., root) using PersistentFlags(). However, it omits the specific steps described in the reference: calling updateParentsPflags, collecting into parentsPflags, and then adding both the command's own persistent flags and parentsPflags to c.Flags(). Thus it is missing key details but does not contradict the reference."
+      },
+      {
+        "id": "cobra-07",
+        "verdict": "correct",
+        "reason": "The answer correctly identifies that Cobra uses the ExactArgs(n) function (set on a command's Args field) to enforce an exact number of positional arguments, which aligns with the reference description of ExactArgs checking argument count."
+      },
+      {
+        "id": "cobra-09",
+        "verdict": "partially_correct",
+        "reason": "The answer correctly notes that RegisterFlagCompletionFunc stores the function in the global flagCompletionFunctions map protected by a mutex, but it omits the lookup mechanism (GetFlagCompletionFunc with a read lock) and the error conditions described in the reference."
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "flask-01",
+      "repo": "flask",
+      "question": "Where does a WSGI request get its request context, and what guarantees that context is popped?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 3140.137207999942,
+      "first_text_ms": 2431.949952002469,
+      "usage": {
+        "input_tokens": 9797,
+        "output_tokens": 296,
+        "latency_ms": 2400,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "docs/quickstart.rst",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/lifecycle.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/reqcontext.rst",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "docs/reqcontext.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/reqcontext.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/appcontext.rst",
+          "start_line": 101,
+          "end_line": 147,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/reqcontext.rst",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "src/flask/app.py",
+          "start_line": 1479,
+          "end_line": 1527,
+          "symbol": "flask.app.Flask.wsgi_app",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "src/flask/app.py",
+          "start_line": 1423,
+          "end_line": 1477,
+          "symbol": "flask.app.Flask.test_request_context",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGES.rst",
+          "start_line": 1201,
+          "end_line": 1260,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": true,
+      "answer": {
+        "answer_markdown": "In Flask, a WSGI request gets its request context created via `self.request_context(environ)` inside `Flask.wsgi_app` [C8:1506]. The guarantee that this context is popped comes from a Python `try...finally` block within that same `wsgi_app` method, which calls `ctx.pop(error)` regardless of whether exceptions occur during request dispatch [C8:1508-1527].",
+        "claims": [
+          {
+            "text": "In Flask, a WSGI request gets its request context created via self.request_context(environ) inside Flask.wsgi_app",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C8",
+                "path": "src/flask/app.py",
+                "start_line": 1506,
+                "end_line": 1506,
+                "symbol": "flask.app.Flask.wsgi_app",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "The guarantee that this context is popped comes from a Python try...finally block within that same wsgi_app method, which calls ctx.pop(error) regardless of whether exceptions occur during request dispatch",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C8",
+                "path": "src/flask/app.py",
+                "start_line": 1508,
+                "end_line": 1527,
+                "symbol": "flask.app.Flask.wsgi_app",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'Where does a WSGI request get its request context, and what guarantees that context is popped?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C8",
+            "path": "src/flask/app.py",
+            "start_line": 1506,
+            "end_line": 1506,
+            "symbol": "flask.app.Flask.wsgi_app",
+            "commit": null
+          },
+          {
+            "id": "C8",
+            "path": "src/flask/app.py",
+            "start_line": 1508,
+            "end_line": 1527,
+            "symbol": "flask.app.Flask.wsgi_app",
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "flask-03",
+      "repo": "flask",
+      "question": "Which code decides whether to stop preprocessing when a before-request callback produces a response?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 23909.851087999414,
+      "first_text_ms": 23190.533517001313,
+      "usage": {
+        "input_tokens": 10539,
+        "output_tokens": 261,
+        "latency_ms": 23518,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "docs/patterns/deferredcallbacks.rst",
+          "start_line": 1,
+          "end_line": 44,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/lifecycle.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/shell.rst",
+          "start_line": 51,
+          "end_line": 100,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "src/flask/sansio/scaffold.py",
+          "start_line": 486,
+          "end_line": 505,
+          "symbol": "flask.sansio.scaffold.Scaffold.after_request",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "src/flask/sansio/scaffold.py",
+          "start_line": 459,
+          "end_line": 484,
+          "symbol": "flask.sansio.scaffold.Scaffold.before_request",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "CHANGES.rst",
+          "start_line": 1101,
+          "end_line": 1160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/quickstart.rst",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "docs/reqcontext.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "CHANGES.rst",
+          "start_line": 1401,
+          "end_line": 1460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGES.rst",
+          "start_line": 1251,
+          "end_line": 1310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "src/flask/app.py",
+          "start_line": 1326,
+          "end_line": 1358,
+          "symbol": "flask.app.Flask.do_teardown_request",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "src/flask/app.py",
+          "start_line": 1298,
+          "end_line": 1324,
+          "symbol": "flask.app.Flask.process_response",
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "The provided excerpts do not contain the specific code implementation that decides whether to stop preprocessing when a before-request callback produces a response. However, documentation indicates that when any ``before_request`` function returns a non-``None`` value, further request handling and other before-request functions are skipped [C5, C8].",
+        "claims": [
+          {
+            "text": "The provided excerpts do not contain the specific code implementation that decides whether to stop preprocessing when a before-request callback produces a response.",
+            "kind": "repository",
+            "citations": [],
+            "validation": "unverified",
+            "validation_notes": [
+              "Repository claim without citations."
+            ]
+          },
+          {
+            "text": "When any before_request function returns a non-None value, further request handling and other before-request functions are skipped.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C5",
+                "path": "src/flask/sansio/scaffold.py",
+                "start_line": 459,
+                "end_line": 484,
+                "symbol": "flask.sansio.scaffold.Scaffold.before_request",
+                "commit": null
+              },
+              {
+                "id": "C8",
+                "path": "docs/reqcontext.rst",
+                "start_line": 101,
+                "end_line": 160,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": true,
+        "missing": "The code implementation (such as the method body of `preprocess_request` or equivalent) that checks the return value of before-request callbacks and decides to stop preprocessing is not present in the excerpts.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'Which code decides whether to stop preprocessing when a before-request callback produces a response?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C5",
+            "path": "src/flask/sansio/scaffold.py",
+            "start_line": 459,
+            "end_line": 484,
+            "symbol": "flask.sansio.scaffold.Scaffold.before_request",
+            "commit": null
+          },
+          {
+            "id": "C8",
+            "path": "docs/reqcontext.rst",
+            "start_line": 101,
+            "end_line": 160,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 1,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 1,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "flask-05",
+      "repo": "flask",
+      "question": "Where is a session cookie signed and marshalled into the response headers?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 8884.120988997893,
+      "first_text_ms": 8860.289481999644,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "src/flask/sessions.py",
+          "start_line": 52,
+          "end_line": 73,
+          "symbol": "flask.sessions.SecureCookieSession",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/web-security.rst",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/web-security.rst",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "docs/web-security.rst",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "src/flask/sessions.py",
+          "start_line": 298,
+          "end_line": 316,
+          "symbol": "flask.sessions.SecureCookieSessionInterface",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "src/flask/sessions.py",
+          "start_line": 351,
+          "end_line": 399,
+          "symbol": "flask.sessions.SecureCookieSessionInterface.save_session",
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/quickstart.rst",
+          "start_line": 601,
+          "end_line": 660,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "docs/config.rst",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "src/flask/sessions.py",
+          "start_line": 247,
+          "end_line": 261,
+          "symbol": "flask.sessions.SessionInterface.should_set_cookie",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGES.rst",
+          "start_line": 1151,
+          "end_line": 1210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "docs/api.rst",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "docs/quickstart.rst",
+          "start_line": 801,
+          "end_line": 860,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "flask-07",
+      "repo": "flask",
+      "question": "How are double underscores in prefixed environment variables turned into nested config keys?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 37730.581849999,
+      "first_text_ms": 36887.47989100011,
+      "usage": {
+        "input_tokens": 10805,
+        "output_tokens": 348,
+        "latency_ms": 37366,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "src/flask/config.py",
+          "start_line": 126,
+          "end_line": 185,
+          "symbol": "flask.config.Config.from_prefixed_env",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/config.rst",
+          "start_line": 601,
+          "end_line": 660,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/config.rst",
+          "start_line": 551,
+          "end_line": 610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "docs/config.rst",
+          "start_line": 501,
+          "end_line": 560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/config.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/config.rst",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "src/flask/config.py",
+          "start_line": 50,
+          "end_line": 93,
+          "symbol": "flask.config.Config",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "tests/test_config.py",
+          "start_line": 79,
+          "end_line": 107,
+          "symbol": "tests.test_config.test_from_prefixed_env_nested",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "docs/cli.rst",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGES.rst",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "docs/config.rst",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "docs/config.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": true,
+      "answer": {
+        "answer_markdown": "When `Config.from_prefixed_env` parses environment variables, keys containing double underscores (`__`) are split into parts to traverse and build nested configuration dictionaries. Specifically, `key.split(\"__\")` separates the config key name into intermediate parts and a final tail key. The method iterates through the intermediate parts, initializing any missing keys as empty dictionaries (`{}`), and finally assigns the loaded value to the tail key within the innermost dictionary.",
+        "claims": [
+          {
+            "text": "When Config.from_prefixed_env parses environment variables, keys containing double underscores (__] are split into parts to traverse and build nested configuration dictionaries.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "src/flask/config.py",
+                "start_line": 172,
+                "end_line": 183,
+                "symbol": "flask.config.Config.from_prefixed_env",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "Specifically, key.split(\"__\") separates the config key name into intermediate parts and a final tail key.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "src/flask/config.py",
+                "start_line": 174,
+                "end_line": 174,
+                "symbol": "flask.config.Config.from_prefixed_env",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "The method iterates through the intermediate parts, initializing any missing keys as empty dictionaries ({}), and finally assigns the loaded value to the tail key within the innermost dictionary.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "src/flask/config.py",
+                "start_line": 176,
+                "end_line": 183,
+                "symbol": "flask.config.Config.from_prefixed_env",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How are double underscores in prefixed environment variables turned into nested config keys?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "src/flask/config.py",
+            "start_line": 172,
+            "end_line": 183,
+            "symbol": "flask.config.Config.from_prefixed_env",
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "src/flask/config.py",
+            "start_line": 174,
+            "end_line": 174,
+            "symbol": "flask.config.Config.from_prefixed_env",
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "src/flask/config.py",
+            "start_line": 176,
+            "end_line": 183,
+            "symbol": "flask.config.Config.from_prefixed_env",
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 3,
+          "supported": 3,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "flask-09",
+      "repo": "flask",
+      "question": "Where do the signals around template rendering get sent?",
+      "answerable": true,
+      "error": "Gemini did not answer in time.",
+      "wall_ms": 60379.63048999882,
+      "first_text_ms": null,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "docs/signals.rst",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/api.rst",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/api.rst",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "docs/reqcontext.rst",
+          "start_line": 201,
+          "end_line": 243,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/patterns/viewdecorators.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/signals.rst",
+          "start_line": 151,
+          "end_line": 167,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/signals.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "docs/patterns/javascript.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "tests/test_signals.py",
+          "start_line": 4,
+          "end_line": 22,
+          "symbol": "tests.test_signals.test_template_rendered",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "tests/test_signals.py",
+          "start_line": 25,
+          "end_line": 47,
+          "symbol": "tests.test_signals.test_before_render_template",
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "docs/views.rst",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "docs/patterns/streaming.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "none-01",
+      "repo": "flask",
+      "question": "How does Flask's built-in rate limiter decide when to reject a client's request with status 429?",
+      "answerable": false,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 28537.847409999813,
+      "first_text_ms": null,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "docs/patterns/fileuploads.rst",
+          "start_line": 151,
+          "end_line": 182,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/errorhandling.rst",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/errorhandling.rst",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "CHANGES.rst",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/errorhandling.rst",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/errorhandling.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/patterns/fileuploads.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "docs/web-security.rst",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "docs/web-security.rst",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGES.rst",
+          "start_line": 1201,
+          "end_line": 1260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "src/flask/helpers.py",
+          "start_line": 273,
+          "end_line": 293,
+          "symbol": "flask.helpers.abort",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "tests/test_basic.py",
+          "start_line": 967,
+          "end_line": 996,
+          "symbol": "tests.test_basic.test_http_error_subclass_handling",
+          "commit": null
+        }
+      ],
+      "evidence_in_context": null,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "httpx-01",
+      "repo": "httpx",
+      "question": "How is a relative request URL combined with the client's base URL?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 10497.385861999646,
+      "first_text_ms": 9846.637425998779,
+      "usage": {
+        "input_tokens": 5604,
+        "output_tokens": 269,
+        "latency_ms": 10067,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "httpx/_client.py",
+          "start_line": 391,
+          "end_line": 411,
+          "symbol": "httpx._client.BaseClient._merge_url",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/advanced/extensions.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "httpx/_urls.py",
+          "start_line": 307,
+          "end_line": 317,
+          "symbol": "httpx._urls.URL.is_absolute_url",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "httpx/_client.py",
+          "start_line": 287,
+          "end_line": 292,
+          "symbol": "httpx._client.BaseClient.base_url",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "tests/client/test_client.py",
+          "start_line": 222,
+          "end_line": 229,
+          "symbol": "tests.client.test_client.test_merge_relative_url_with_encoded_slashes",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "tests/models/test_url.py",
+          "start_line": 423,
+          "end_line": 426,
+          "symbol": "tests.models.test_url.test_url_with_relative_path",
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "tests/client/test_proxies.py",
+          "start_line": 7,
+          "end_line": 13,
+          "symbol": "tests.client.test_proxies.url_to_origin",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "docs/advanced/transports.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "docs/advanced/proxies.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "tests/client/test_client.py",
+          "start_line": 184,
+          "end_line": 189,
+          "symbol": "tests.client.test_client.test_base_url",
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "httpx/_urls.py",
+          "start_line": 77,
+          "end_line": 124,
+          "symbol": "httpx._urls.URL.__init__",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "tests/client/test_client.py",
+          "start_line": 198,
+          "end_line": 201,
+          "symbol": "tests.client.test_client.test_merge_relative_url",
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": true,
+      "answer": {
+        "answer_markdown": "When a relative request URL is combined with a client's `base_url` (via `BaseClient._merge_url`), the client ensures that the base URL ends with a `/` separator and strips any leading `/` from the relative URL's raw path. It then appends the relative raw path to the base URL's raw path.",
+        "claims": [
+          {
+            "text": "When a relative request URL is combined with a client's base_url (via BaseClient._merge_url), the client ensures that the base URL ends with a '/' separator and strips any leading '/' from the relative URL's raw path.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "httpx/_client.py",
+                "start_line": 391,
+                "end_line": 410,
+                "symbol": "httpx._client.BaseClient._merge_url",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "It then appends the relative raw path to the base URL's raw path.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "httpx/_client.py",
+                "start_line": 409,
+                "end_line": 410,
+                "symbol": "httpx._client.BaseClient._merge_url",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for \"How is a relative request URL combined with the client's base URL?\" (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "httpx/_client.py",
+            "start_line": 391,
+            "end_line": 410,
+            "symbol": "httpx._client.BaseClient._merge_url",
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "httpx/_client.py",
+            "start_line": 409,
+            "end_line": 410,
+            "symbol": "httpx._client.BaseClient._merge_url",
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "httpx-03",
+      "repo": "httpx",
+      "question": "What rewrites the method to GET for certain redirect status codes?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 6721.233577998646,
+      "first_text_ms": 6325.326439997298,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "httpx/_client.py",
+          "start_line": 494,
+          "end_line": 515,
+          "symbol": "httpx._client.BaseClient._redirect_method",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "httpx/_models.py",
+          "start_line": 771,
+          "end_line": 792,
+          "symbol": "httpx._models.Response.has_redirect_location",
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "httpx/_status_codes.py",
+          "start_line": 8,
+          "end_line": 27,
+          "symbol": "httpx._status_codes.codes",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "httpx/_models.py",
+          "start_line": 738,
+          "end_line": 748,
+          "symbol": "httpx._models.Response.is_redirect",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "httpx/_models.py",
+          "start_line": 794,
+          "end_line": 829,
+          "symbol": "httpx._models.Response.raise_for_status",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "httpx/_status_codes.py",
+          "start_line": 86,
+          "end_line": 145,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "httpx/_client.py",
+          "start_line": 546,
+          "end_line": 571,
+          "symbol": "httpx._client.BaseClient._redirect_headers",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "CHANGELOG.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "httpx/_client.py",
+          "start_line": 573,
+          "end_line": 582,
+          "symbol": "httpx._client.BaseClient._redirect_stream",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGELOG.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "tests/models/test_responses.py",
+          "start_line": 91,
+          "end_line": 146,
+          "symbol": "tests.models.test_responses.test_raise_for_status",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "httpx/_status_codes.py",
+          "start_line": 59,
+          "end_line": 64,
+          "symbol": "httpx._status_codes.codes.is_redirect",
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "httpx-05",
+      "repo": "httpx",
+      "question": "Where can I see how a synchronous request follows redirects, retaining history and enforcing the redirect limit?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 15235.381610997138,
+      "first_text_ms": 14803.472081999644,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "CHANGELOG.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/compatibility.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "CHANGELOG.md",
+          "start_line": 951,
+          "end_line": 1010,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "CHANGELOG.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "CHANGELOG.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/quickstart.md",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "CHANGELOG.md",
+          "start_line": 851,
+          "end_line": 910,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "httpx/_client.py",
+          "start_line": 546,
+          "end_line": 571,
+          "symbol": "httpx._client.BaseClient._redirect_headers",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "httpx/_client.py",
+          "start_line": 1679,
+          "end_line": 1715,
+          "symbol": "httpx._client.AsyncClient._send_handling_redirects",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGELOG.md",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "httpx-07",
+      "repo": "httpx",
+      "question": "How does the WSGI transport build the application's environ from an HTTP request?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 2226.390841999091,
+      "first_text_ms": 1705.623881000065,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "docs/advanced/transports.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "tests/test_wsgi.py",
+          "start_line": 160,
+          "end_line": 185,
+          "symbol": "tests.test_wsgi.test_wsgi_server_port",
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "httpx/_transports/wsgi.py",
+          "start_line": 44,
+          "end_line": 76,
+          "symbol": "httpx._transports.wsgi.WSGITransport",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "httpx/_transports/wsgi.py",
+          "start_line": 91,
+          "end_line": 149,
+          "symbol": "httpx._transports.wsgi.WSGITransport.handle_request",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/advanced/transports.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "CHANGELOG.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/advanced/transports.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "httpx/_transports/wsgi.py",
+          "start_line": 1,
+          "end_line": 21,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "CHANGELOG.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGELOG.md",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "tests/test_wsgi.py",
+          "start_line": 188,
+          "end_line": 203,
+          "symbol": "tests.test_wsgi.test_wsgi_server_protocol",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "CHANGELOG.md",
+          "start_line": 551,
+          "end_line": 610,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "httpx-09",
+      "repo": "httpx",
+      "question": "Why does a response need to be read before the cached content property is available, and what populates it?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 3967.469863000588,
+      "first_text_ms": null,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "httpx/_models.py",
+          "start_line": 516,
+          "end_line": 569,
+          "symbol": "httpx._models.Response.__init__",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "docs/compatibility.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/quickstart.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "CHANGELOG.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "httpx/_models.py",
+          "start_line": 468,
+          "end_line": 480,
+          "symbol": "httpx._models.Request.read",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "httpx/_models.py",
+          "start_line": 482,
+          "end_line": 494,
+          "symbol": "httpx._models.Request.aread",
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "docs/quickstart.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "httpx/_models.py",
+          "start_line": 876,
+          "end_line": 882,
+          "symbol": "httpx._models.Response.read",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "CHANGELOG.md",
+          "start_line": 551,
+          "end_line": 610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "httpx/_models.py",
+          "start_line": 578,
+          "end_line": 589,
+          "symbol": "httpx._models.Response.elapsed",
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "httpx/_models.py",
+          "start_line": 974,
+          "end_line": 980,
+          "symbol": "httpx._models.Response.aread",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "docs/api.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "none-02",
+      "repo": "httpx",
+      "question": "Which class implements HTTPX's HTTP/3 support over QUIC, and which client option turns it on?",
+      "answerable": false,
+      "error": null,
+      "wall_ms": 10352.438206002262,
+      "first_text_ms": 10071.4635789991,
+      "usage": {
+        "input_tokens": 11478,
+        "output_tokens": 137,
+        "latency_ms": 9840,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "CHANGELOG.md",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "CHANGELOG.md",
+          "start_line": 701,
+          "end_line": 760,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "docs/http2.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "CHANGELOG.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "docs/index.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "CHANGELOG.md",
+          "start_line": 1051,
+          "end_line": 1110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "httpx/_client.py",
+          "start_line": 594,
+          "end_line": 638,
+          "symbol": "httpx._client.Client",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "README.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "docs/http2.md",
+          "start_line": 51,
+          "end_line": 68,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CHANGELOG.md",
+          "start_line": 551,
+          "end_line": 610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "CHANGELOG.md",
+          "start_line": 1101,
+          "end_line": 1130,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": null,
+      "evidence_cited": null,
+      "answer": {
+        "answer_markdown": "Based on the provided repository excerpts, there is insufficient evidence to determine which class implements HTTP/3 support over QUIC or which client option turns it on. The excerpts mention HTTP/2 support (`http2=True` option in `httpx.AsyncClient` or `httpx.Client`), but do not contain any references to HTTP/3 or QUIC.",
+        "claims": [],
+        "insufficient_evidence": true,
+        "missing": "The repository excerpts do not contain any information about HTTP/3 support, QUIC, or a corresponding client option.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for \"Which class implements HTTPX's HTTP/3 support over QUIC, and which client option turns it on?\" (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 0,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "none-03",
+      "repo": "httpx",
+      "question": "After how many consecutive connection failures does the HTTPX circuit breaker open, and when does it close again?",
+      "answerable": false,
+      "error": null,
+      "wall_ms": 5548.495487000764,
+      "first_text_ms": 5386.941574997763,
+      "usage": {
+        "input_tokens": 11361,
+        "output_tokens": 85,
+        "latency_ms": 5220,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "CHANGELOG.md",
+          "start_line": 851,
+          "end_line": 910,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "CHANGELOG.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "tests/test_asgi.py",
+          "start_line": 183,
+          "end_line": 215,
+          "symbol": "tests.test_asgi.test_asgi_disconnect_after_response_complete",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "CHANGELOG.md",
+          "start_line": 951,
+          "end_line": 1010,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "CHANGELOG.md",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "docs/advanced/resource-limits.md",
+          "start_line": 1,
+          "end_line": 13,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "tests/client/test_client.py",
+          "start_line": 305,
+          "end_line": 323,
+          "symbol": "tests.client.test_client.test_client_closed_state_using_implicit_open",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "CHANGELOG.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "CHANGELOG.md",
+          "start_line": 801,
+          "end_line": 860,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "docs/troubleshooting.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "CHANGELOG.md",
+          "start_line": 1101,
+          "end_line": 1130,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "docs/advanced/extensions.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": null,
+      "evidence_cited": null,
+      "answer": {
+        "answer_markdown": "There is insufficient evidence in the repository excerpts to determine whether HTTPX has a circuit breaker or after how many consecutive connection failures it might open or close.",
+        "claims": [],
+        "insufficient_evidence": true,
+        "missing": "Information regarding a circuit breaker mechanism, including its failure threshold and recovery behavior.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'After how many consecutive connection failures does the HTTPX circuit breaker open, and when does it close again?' (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 0,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "zod-01",
+      "repo": "zod",
+      "question": "Where does object validation decide whether extra keys are stripped, copied, or reported as errors?",
+      "answerable": true,
+      "error": "Gemini is temporarily unavailable (503). Try again in a moment. Gemini said: \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"",
+      "wall_ms": 5698.679606997757,
+      "first_text_ms": 5551.271656000608,
+      "usage": null,
+      "context": [
+        {
+          "id": "C1",
+          "path": "deno/lib/README.md",
+          "start_line": 1501,
+          "end_line": 1560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "README.md",
+          "start_line": 1501,
+          "end_line": 1560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "deno/lib/types.ts",
+          "start_line": 2588,
+          "end_line": 2694,
+          "symbol": "deno/lib/types.ZodObject._parse",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "src/types.ts",
+          "start_line": 2588,
+          "end_line": 2694,
+          "symbol": "src/types.ZodObject._parse",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "deno/lib/__tests__/object.test.ts",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "src/__tests__/object.test.ts",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "deno/lib/__tests__/object.test.ts",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "deno/lib/README.md",
+          "start_line": 2901,
+          "end_line": 2960,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "src/__tests__/object.test.ts",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "README_ZH.md",
+          "start_line": 801,
+          "end_line": 860,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "README.md",
+          "start_line": 2901,
+          "end_line": 2960,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": null,
+      "answer": null
+    },
+    {
+      "id": "zod-03",
+      "repo": "zod",
+      "question": "How are candidate failures accumulated when none of the alternatives in an ordinary union validates?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 8721.785186000488,
+      "first_text_ms": 8328.016788000241,
+      "usage": {
+        "input_tokens": 9491,
+        "output_tokens": 164,
+        "latency_ms": 8337,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "deno/lib/README.md",
+          "start_line": 1651,
+          "end_line": 1710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "README.md",
+          "start_line": 1651,
+          "end_line": 1710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "deno/lib/__tests__/error.test.ts",
+          "start_line": 141,
+          "end_line": 163,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "src/types.ts",
+          "start_line": 3331,
+          "end_line": 3339,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "src/__tests__/unions.test.ts",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "deno/lib/__tests__/error.test.ts",
+          "start_line": 534,
+          "end_line": 575,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "README_ZH.md",
+          "start_line": 1901,
+          "end_line": 1960,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "deno/lib/__tests__/unions.test.ts",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "src/__tests__/error.test.ts",
+          "start_line": 140,
+          "end_line": 162,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "src/__tests__/error.test.ts",
+          "start_line": 90,
+          "end_line": 149,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "README.md",
+          "start_line": 1951,
+          "end_line": 2010,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "src/__tests__/error.test.ts",
+          "start_line": 533,
+          "end_line": 574,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "With an ordinary (basic) union (`z.union`), if the input fails to validate against any of the options, issues for all the options are collected and shown in the resulting `ZodError` [C1:1697].",
+        "claims": [
+          {
+            "text": "With a basic union method (`z.union`), in the case of invalidity, issues for all options are shown in the Zod error.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "deno/lib/README.md",
+                "start_line": 1697,
+                "end_line": 1697,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "weakly_supported",
+            "validation_notes": [
+              "Not found in the cited excerpts: `z.union`"
+            ]
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How are candidate failures accumulated when none of the alternatives in an ordinary union validates?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "deno/lib/README.md",
+            "start_line": 1697,
+            "end_line": 1697,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 1,
+          "supported": 0,
+          "weakly_supported": 1,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "zod-05",
+      "repo": "zod",
+      "question": "What code assigns a value when an input is undefined and a schema has a default?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 4224.017265998555,
+      "first_text_ms": 3612.4653090009815,
+      "usage": {
+        "input_tokens": 11370,
+        "output_tokens": 280,
+        "latency_ms": 3833,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "README.md",
+          "start_line": 2451,
+          "end_line": 2510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "deno/lib/README.md",
+          "start_line": 2451,
+          "end_line": 2510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "deno/lib/README.md",
+          "start_line": 2501,
+          "end_line": 2560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "README.md",
+          "start_line": 2501,
+          "end_line": 2560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "deno/lib/__tests__/default.test.ts",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "deno/lib/README.md",
+          "start_line": 2151,
+          "end_line": 2210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "README.md",
+          "start_line": 2151,
+          "end_line": 2210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "README.md",
+          "start_line": 1251,
+          "end_line": 1310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "README.md",
+          "start_line": 751,
+          "end_line": 810,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "deno/lib/README.md",
+          "start_line": 751,
+          "end_line": 810,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "deno/lib/README.md",
+          "start_line": 1251,
+          "end_line": 1310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "In Zod, when an input is `undefined` and a schema has a default value defined via `.default(...)`, the default value is returned and the base schema is not parsed [C1]. Conceptually, Zod processes default values such that if the input is `undefined`, the default value is returned, and otherwise the data is parsed using the base schema [C1].",
+        "claims": [
+          {
+            "text": "In Zod, when an input is undefined and a schema has a default value defined via .default(...), the default value is returned and the base schema is not parsed.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "README.md",
+                "start_line": 2471,
+                "end_line": 2495,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "Conceptually, Zod processes default values such that if the input is undefined, the default value is returned, and otherwise the data is parsed using the base schema.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "README.md",
+                "start_line": 2491,
+                "end_line": 2495,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'What code assigns a value when an input is undefined and a schema has a default?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "README.md",
+            "start_line": 2471,
+            "end_line": 2495,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "README.md",
+            "start_line": 2491,
+            "end_line": 2495,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "zod-07",
+      "repo": "zod",
+      "question": "Where are issues grouped by their first path component for a flat form-error display?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 7617.923185000109,
+      "first_text_ms": 7007.789027000399,
+      "usage": {
+        "input_tokens": 10031,
+        "output_tokens": 279,
+        "latency_ms": 7176,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "src/ZodError.ts",
+          "start_line": 223,
+          "end_line": 270,
+          "symbol": "src/ZodError.ZodError.format",
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "deno/lib/ZodError.ts",
+          "start_line": 223,
+          "end_line": 270,
+          "symbol": "deno/lib/ZodError.ZodError.format",
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "deno/lib/ZodError.ts",
+          "start_line": 304,
+          "end_line": 318,
+          "symbol": "deno/lib/ZodError.ZodError.flatten",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "src/ZodError.ts",
+          "start_line": 304,
+          "end_line": 318,
+          "symbol": "src/ZodError.ZodError.flatten",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "src/__tests__/all-errors.test.ts",
+          "start_line": 151,
+          "end_line": 176,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": true,
+      "evidence_cited": true,
+      "answer": {
+        "answer_markdown": "Issues are grouped by their first path component using the `flatten()` method on `ZodError` in `src/ZodError.ts` and `deno/lib/ZodError.ts`, where each issue with a non-empty path has its message pushed to an array keyed by `sub.path[0]` under `fieldErrors`.",
+        "claims": [
+          {
+            "text": "Issues are grouped by their first path component using the flatten() method on ZodError in src/ZodError.ts and deno/lib/ZodError.ts",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C7",
+                "path": "deno/lib/ZodError.ts",
+                "start_line": 304,
+                "end_line": 318,
+                "symbol": "deno/lib/ZodError.ZodError.flatten",
+                "commit": null
+              },
+              {
+                "id": "C8",
+                "path": "src/ZodError.ts",
+                "start_line": 304,
+                "end_line": 318,
+                "symbol": "src/ZodError.ZodError.flatten",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "each issue with a non-empty path has its message pushed to an array keyed by sub.path[0] under fieldErrors",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C7",
+                "path": "deno/lib/ZodError.ts",
+                "start_line": 309,
+                "end_line": 313,
+                "symbol": "deno/lib/ZodError.ZodError.flatten",
+                "commit": null
+              },
+              {
+                "id": "C8",
+                "path": "src/ZodError.ts",
+                "start_line": 309,
+                "end_line": 313,
+                "symbol": "src/ZodError.ZodError.flatten",
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'Where are issues grouped by their first path component for a flat form-error display?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C7",
+            "path": "deno/lib/ZodError.ts",
+            "start_line": 304,
+            "end_line": 318,
+            "symbol": "deno/lib/ZodError.ZodError.flatten",
+            "commit": null
+          },
+          {
+            "id": "C8",
+            "path": "src/ZodError.ts",
+            "start_line": 304,
+            "end_line": 318,
+            "symbol": "src/ZodError.ZodError.flatten",
+            "commit": null
+          },
+          {
+            "id": "C7",
+            "path": "deno/lib/ZodError.ts",
+            "start_line": 309,
+            "end_line": 313,
+            "symbol": "deno/lib/ZodError.ZodError.flatten",
+            "commit": null
+          },
+          {
+            "id": "C8",
+            "path": "src/ZodError.ts",
+            "start_line": 309,
+            "end_line": 313,
+            "symbol": "src/ZodError.ZodError.flatten",
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "zod-09",
+      "repo": "zod",
+      "question": "Which code merges the built-in, global, schema-level and call-level error message maps?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 6627.600441999675,
+      "first_text_ms": 6125.618562000454,
+      "usage": {
+        "input_tokens": 10161,
+        "output_tokens": 260,
+        "latency_ms": 6232,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 151,
+          "end_line": 210,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "deno/lib/__tests__/error.test.ts",
+          "start_line": 368,
+          "end_line": 427,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "src/__tests__/error.test.ts",
+          "start_line": 367,
+          "end_line": 426,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "README.md",
+          "start_line": 1551,
+          "end_line": 1610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "deno/lib/README.md",
+          "start_line": 1551,
+          "end_line": 1610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "ERROR_HANDLING.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "Based on the provided excerpts, error messages are generated by passing metadata about a validation issue through a chain of error maps (built-in, global, schema-bound, and call-level/contextual error maps), where maps with higher priority override messages generated by lower priority maps.",
+        "claims": [
+          {
+            "text": "Error messages in Zod are generated by passing metadata about a validation issue through a chain of error maps.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C2",
+                "path": "ERROR_HANDLING.md",
+                "start_line": 193,
+                "end_line": 196,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "Error maps with higher priority override messages generated by maps with lower priority, moving from the lowest priority default error map up through global, schema-bound, and contextual call-level error maps.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "ERROR_HANDLING.md",
+                "start_line": 222,
+                "end_line": 225,
+                "symbol": null,
+                "commit": null
+              },
+              {
+                "id": "C2",
+                "path": "ERROR_HANDLING.md",
+                "start_line": 193,
+                "end_line": 210,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'Which code merges the built-in, global, schema-level and call-level error message maps?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C2",
+            "path": "ERROR_HANDLING.md",
+            "start_line": 193,
+            "end_line": 196,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "ERROR_HANDLING.md",
+            "start_line": 222,
+            "end_line": 225,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C2",
+            "path": "ERROR_HANDLING.md",
+            "start_line": 193,
+            "end_line": 210,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "none-04",
+      "repo": "zod",
+      "question": "How many operations per second did string parsing reach in the project's last recorded benchmark run?",
+      "answerable": false,
+      "error": null,
+      "wall_ms": 5851.07058200083,
+      "first_text_ms": 5548.6388910030655,
+      "usage": {
+        "input_tokens": 7501,
+        "output_tokens": 135,
+        "latency_ms": 5366,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "src/benchmarks/index.ts",
+          "start_line": 1,
+          "end_line": 59,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "src/benchmarks/string.ts",
+          "start_line": 1,
+          "end_line": 10,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "deno/lib/benchmarks/string.ts",
+          "start_line": 1,
+          "end_line": 10,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "src/benchmarks/object.ts",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "deno/lib/benchmarks/index.ts",
+          "start_line": 1,
+          "end_line": 59,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "README.md",
+          "start_line": 901,
+          "end_line": 960,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "src/benchmarks/object.ts",
+          "start_line": 51,
+          "end_line": 69,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "deno/lib/README.md",
+          "start_line": 901,
+          "end_line": 960,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "src/benchmarks/realworld.ts",
+          "start_line": 1,
+          "end_line": 24,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "README.md",
+          "start_line": 3001,
+          "end_line": 3060,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "src/benchmarks/realworld.ts",
+          "start_line": 29,
+          "end_line": 31,
+          "symbol": "src/benchmarks/realworld.str",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "deno/lib/README.md",
+          "start_line": 3001,
+          "end_line": 3060,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": null,
+      "evidence_cited": null,
+      "answer": {
+        "answer_markdown": "There is insufficient evidence in the repository excerpts to determine the number of operations per second reached during string parsing in the project's last recorded benchmark run.",
+        "claims": [],
+        "insufficient_evidence": true,
+        "missing": "The repository excerpts do not contain any recorded benchmark run results or output data for string parsing (e.g., `src/benchmarks/string.ts` or `src/benchmarks/index.ts`).",
+        "followups": [
+          "Check benchmark log files or CI artifact history if available in the repository environment."
+        ],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for \"How many operations per second did string parsing reach in the project's last recorded benchmark run?\" (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 0,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "cobra-01",
+      "repo": "cobra",
+      "question": "How does Cobra descend through command names and aliases to find the command the user asked for?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 4245.013564002875,
+      "first_text_ms": 4009.5159619995684,
+      "usage": {
+        "input_tokens": 10715,
+        "output_tokens": 93,
+        "latency_ms": 3762,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "command.go",
+          "start_line": 54,
+          "end_line": 173,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "README.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "site/content/completions/_index.md",
+          "start_line": 101,
+          "end_line": 160,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "site/content/user_guide.md",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "site/content/completions/_index.md",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "README.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "command.go",
+          "start_line": 164,
+          "end_line": 260,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "site/content/completions/zsh.md",
+          "start_line": 1,
+          "end_line": 48,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "site/content/active_help.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "Based on the provided repository excerpts, there is insufficient evidence to explain how Cobra descends through command names and aliases to find the command the user asked for.",
+        "claims": [],
+        "insufficient_evidence": true,
+        "missing": "The codebase excerpts do not contain the implementation details or methods responsible for descending through command names and aliases during command lookup.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How does Cobra descend through command names and aliases to find the command the user asked for?' (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 0,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "cobra-03",
+      "repo": "cobra",
+      "question": "Where are positional arguments validated before Cobra invokes the command's pre-run hooks?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 6699.1672110016225,
+      "first_text_ms": 6485.352576000878,
+      "usage": {
+        "input_tokens": 10825,
+        "output_tokens": 102,
+        "latency_ms": 6410,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "site/content/user_guide.md",
+          "start_line": 601,
+          "end_line": 660,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "site/content/user_guide.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "site/content/user_guide.md",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "site/content/user_guide.md",
+          "start_line": 701,
+          "end_line": 760,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "site/content/user_guide.md",
+          "start_line": 651,
+          "end_line": 710,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "args.go",
+          "start_line": 1,
+          "end_line": 27,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "args.go",
+          "start_line": 48,
+          "end_line": 50,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "cobra.go",
+          "start_line": 51,
+          "end_line": 84,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "site/content/user_guide.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "command.go",
+          "start_line": 164,
+          "end_line": 260,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "command.go",
+          "start_line": 54,
+          "end_line": 173,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "shell_completions.go",
+          "start_line": 1,
+          "end_line": 23,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "Based on the provided excerpts, there is insufficient evidence in the repository files to state where positional arguments are validated before Cobra invokes the command's pre-run hooks.",
+        "claims": [],
+        "insufficient_evidence": true,
+        "missing": "The code implementation file containing execution flow or hook invocation logic (such as command execution methods in command.go) is not present in the excerpts.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for \"Where are positional arguments validated before Cobra invokes the command's pre-run hooks?\" (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 0,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "cobra-05",
+      "repo": "cobra",
+      "question": "How are persistent flags merged in from parent commands, and where does Cobra collect them first?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 7752.846111998224,
+      "first_text_ms": 6940.750584999478,
+      "usage": {
+        "input_tokens": 9428,
+        "output_tokens": 359,
+        "latency_ms": 7465,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "site/content/user_guide.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "command.go",
+          "start_line": 164,
+          "end_line": 260,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "site/content/user_guide.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "README.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "README.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "site/content/user_guide.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "completions.go",
+          "start_line": 419,
+          "end_line": 538,
+          "symbol": "github.com/spf13/cobra.Command.getCompletions",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "command_test.go",
+          "start_line": 896,
+          "end_line": 925,
+          "symbol": "github.com/spf13/cobra.TestPersistentRequiredFlagsWithDisableFlagParsing",
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "command_test.go",
+          "start_line": 2291,
+          "end_line": 2295,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "command.go",
+          "start_line": 1680,
+          "end_line": 1682,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "Persistent flags are available to the command they are assigned to as well as every command under that command [C1]. Cobra merges persistent flags from parent commands down into descendant commands (such as via `mergePersistentFlags` and flag parsing/inheritance mechanisms) so that a complete `FlagSet` applies to a command [C9, C10]. In terms of collection, persistent flags are first defined and collected on the parent commands\u2014typically on the root command for global flags\u2014using `PersistentFlags()` [C1].",
+        "claims": [
+          {
+            "text": "A persistent flag is available to the command it's assigned to as well as every command under that command.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "site/content/user_guide.md",
+                "start_line": 268,
+                "end_line": 270,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "For global flags, users assign a flag as a persistent flag on the root command.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "site/content/user_guide.md",
+                "start_line": 268,
+                "end_line": 270,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "Cobra merges persistent flags from parents via methods like mergePersistentFlags into the complete FlagSet applying to a command.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C9",
+                "path": "command_test.go",
+                "start_line": 2292,
+                "end_line": 2294,
+                "symbol": null,
+                "commit": null
+              },
+              {
+                "id": "C10",
+                "path": "command.go",
+                "start_line": 1681,
+                "end_line": 1682,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How are persistent flags merged in from parent commands, and where does Cobra collect them first?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "site/content/user_guide.md",
+            "start_line": 268,
+            "end_line": 270,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C9",
+            "path": "command_test.go",
+            "start_line": 2292,
+            "end_line": 2294,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C10",
+            "path": "command.go",
+            "start_line": 1681,
+            "end_line": 1682,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 3,
+          "supported": 3,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "cobra-07",
+      "repo": "cobra",
+      "question": "Where does Cobra require exactly a given number of positional arguments to be present?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 7972.981492999679,
+      "first_text_ms": 7727.216089999274,
+      "usage": {
+        "input_tokens": 9398,
+        "output_tokens": 150,
+        "latency_ms": 7694,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "args.go",
+          "start_line": 1,
+          "end_line": 27,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "site/content/user_guide.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "args_test.go",
+          "start_line": 440,
+          "end_line": 486,
+          "symbol": "github.com/spf13/cobra.TestMatchAll",
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "site/content/user_guide.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "site/content/completions/zsh.md",
+          "start_line": 1,
+          "end_line": 48,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "flag_groups.go",
+          "start_line": 1,
+          "end_line": 32,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "command.go",
+          "start_line": 54,
+          "end_line": 173,
+          "symbol": "github.com/spf13/cobra.Command",
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "args.go",
+          "start_line": 124,
+          "end_line": 128,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "completions_test.go",
+          "start_line": 2850,
+          "end_line": 2894,
+          "symbol": "github.com/spf13/cobra.TestCompleteWithRootAndLegacyArgs",
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "args_test.go",
+          "start_line": 1,
+          "end_line": 22,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "args.go",
+          "start_line": 48,
+          "end_line": 50,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "site/content/completions/_index.md",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "In Cobra, you can require an exact number of positional arguments by specifying `ExactArgs(n)` on the `Args` field of a `Command` [C2:379].",
+        "claims": [
+          {
+            "text": "In Cobra, you can require an exact number of positional arguments by specifying ExactArgs(n) on the Args field of a Command.",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C2",
+                "path": "site/content/user_guide.md",
+                "start_line": 379,
+                "end_line": 379,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'Where does Cobra require exactly a given number of positional arguments to be present?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C2",
+            "path": "site/content/user_guide.md",
+            "start_line": 379,
+            "end_line": 379,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 1,
+          "supported": 1,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "cobra-09",
+      "repo": "cobra",
+      "question": "How is a flag-specific tab-completion function registered and later looked up?",
+      "answerable": true,
+      "error": null,
+      "wall_ms": 4838.129591000325,
+      "first_text_ms": 4151.597004001815,
+      "usage": {
+        "input_tokens": 9989,
+        "output_tokens": 213,
+        "latency_ms": 4619,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "site/content/completions/_index.md",
+          "start_line": 251,
+          "end_line": 310,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "site/content/completions/_index.md",
+          "start_line": 351,
+          "end_line": 410,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "site/content/completions/_index.md",
+          "start_line": 301,
+          "end_line": 360,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "shell_completions.go",
+          "start_line": 1,
+          "end_line": 23,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "site/content/completions/_index.md",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "site/content/completions/_index.md",
+          "start_line": 551,
+          "end_line": 586,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "site/content/completions/_index.md",
+          "start_line": 201,
+          "end_line": 260,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "site/content/completions/_index.md",
+          "start_line": 501,
+          "end_line": 560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "completions.go",
+          "start_line": 1,
+          "end_line": 46,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "completions.go",
+          "start_line": 119,
+          "end_line": 134,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "bash_completions.go",
+          "start_line": 536,
+          "end_line": 549,
+          "symbol": "github.com/spf13/cobra.prepareCustomAnnotationsForFlags",
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "site/content/completions/_index.md",
+          "start_line": 401,
+          "end_line": 460,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": false,
+      "evidence_cited": false,
+      "answer": {
+        "answer_markdown": "In Cobra, flag-specific tab-completion functions are registered via `command.RegisterFlagCompletionFunc()` and stored globally in a map (`flagCompletionFunctions`) guarded by a mutex (`flagCompletionMutex`).",
+        "claims": [
+          {
+            "text": "Flag-specific tab-completion functions are registered via command.RegisterFlagCompletionFunc()",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C1",
+                "path": "site/content/completions/_index.md",
+                "start_line": 293,
+                "end_line": 293,
+                "symbol": null,
+                "commit": null
+              },
+              {
+                "id": "C1",
+                "path": "site/content/completions/_index.md",
+                "start_line": 297,
+                "end_line": 297,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          },
+          {
+            "text": "Flag completion functions are stored in a global map named flagCompletionFunctions guarded by flagCompletionMutex",
+            "kind": "repository",
+            "citations": [
+              {
+                "id": "C9",
+                "path": "completions.go",
+                "start_line": 37,
+                "end_line": 41,
+                "symbol": null,
+                "commit": null
+              }
+            ],
+            "validation": "supported",
+            "validation_notes": []
+          }
+        ],
+        "insufficient_evidence": false,
+        "missing": null,
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How is a flag-specific tab-completion function registered and later looked up?' (top 12)"
+        ],
+        "citations": [
+          {
+            "id": "C1",
+            "path": "site/content/completions/_index.md",
+            "start_line": 293,
+            "end_line": 293,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C1",
+            "path": "site/content/completions/_index.md",
+            "start_line": 297,
+            "end_line": 297,
+            "symbol": null,
+            "commit": null
+          },
+          {
+            "id": "C9",
+            "path": "completions.go",
+            "start_line": 37,
+            "end_line": 41,
+            "symbol": null,
+            "commit": null
+          }
+        ],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 2,
+          "supported": 2,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 0,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    },
+    {
+      "id": "none-05",
+      "repo": "cobra",
+      "question": "How does Cobra upload anonymous usage telemetry, and how can a user opt out of it?",
+      "answerable": false,
+      "error": null,
+      "wall_ms": 3845.1039460014727,
+      "first_text_ms": 3544.085621000704,
+      "usage": {
+        "input_tokens": 10500,
+        "output_tokens": 128,
+        "latency_ms": 3599,
+        "cached": false
+      },
+      "context": [
+        {
+          "id": "C1",
+          "path": "README.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C2",
+          "path": "site/content/active_help.md",
+          "start_line": 1,
+          "end_line": 60,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C3",
+          "path": "site/content/user_guide.md",
+          "start_line": 601,
+          "end_line": 660,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C4",
+          "path": "README.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C5",
+          "path": "command.go",
+          "start_line": 474,
+          "end_line": 477,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C6",
+          "path": "site/content/user_guide.md",
+          "start_line": 451,
+          "end_line": 510,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C7",
+          "path": "site/content/user_guide.md",
+          "start_line": 501,
+          "end_line": 560,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C8",
+          "path": "site/content/active_help.md",
+          "start_line": 51,
+          "end_line": 110,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C9",
+          "path": "site/content/user_guide.md",
+          "start_line": 751,
+          "end_line": 810,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C10",
+          "path": "CONTRIBUTING.md",
+          "start_line": 1,
+          "end_line": 50,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C11",
+          "path": "site/content/user_guide.md",
+          "start_line": 551,
+          "end_line": 610,
+          "symbol": null,
+          "commit": null
+        },
+        {
+          "id": "C12",
+          "path": "CONDUCT.md",
+          "start_line": 1,
+          "end_line": 37,
+          "symbol": null,
+          "commit": null
+        }
+      ],
+      "evidence_in_context": null,
+      "evidence_cited": null,
+      "answer": {
+        "answer_markdown": "There is insufficient evidence in the repository excerpts to determine whether Cobra uploads anonymous usage telemetry or how a user can opt out of it.",
+        "claims": [
+          {
+            "text": "There is insufficient evidence in the repository excerpts to discuss telemetry upload or opt-out mechanisms.",
+            "kind": "repository",
+            "citations": [],
+            "validation": "unverified",
+            "validation_notes": [
+              "Repository claim without citations."
+            ]
+          }
+        ],
+        "insufficient_evidence": true,
+        "missing": "The provided repository excerpts do not contain any information about telemetry collection, usage tracking, or opt-out procedures.",
+        "followups": [],
+        "searched": [
+          "Retrieval signals: keyword, symbol, semantic, graph",
+          "hybrid+graph search for 'How does Cobra upload anonymous usage telemetry, and how can a user opt out of it?' (top 12)"
+        ],
+        "citations": [],
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "cached": false,
+        "validation": {
+          "claims": 1,
+          "supported": 0,
+          "weakly_supported": 0,
+          "unsupported": 0,
+          "unverified": 1,
+          "general": 0,
+          "removed_citation_ids": []
+        }
+      }
+    }
+  ]
+}

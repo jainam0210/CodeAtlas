@@ -1,0 +1,1278 @@
+{
+  "report": "indexing-large",
+  "raw_output": "indexing-large.json",
+  "command": "uv run --frozen python -m benchmarks.run_indexing large --runs 3 --embed-runs 1",
+  "inputs": {
+    "repository": {
+      "repo": "django/django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0"
+    },
+    "files": {
+      "evals/retrieval/repos.lock.json": "68b408d36823f63e9f9815844412db211b80c017ec4ce0d036e1258d68a6b507"
+    },
+    "edit_counts": [
+      1,
+      10,
+      100
+    ],
+    "rss_sample_interval_ms": 50.0,
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "embedding_model_revision": "516f4baf13dec4ddddda8631e019b5737c8bc250"
+  },
+  "environment": {
+    "recorded_at": "2026-12-16T13:38:21.099095+00:00",
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpus": 22,
+    "ram_bytes": 15556407296,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "packages": {
+      "fastembed": "0.9.1",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "psutil": "7.2.2",
+      "tree-sitter": "0.27.0",
+      "tree-sitter-language-pack": "0.13.0"
+    },
+    "load_average_at_start": [
+      5.19091796875,
+      7.8642578125,
+      8.2431640625
+    ],
+    "available_ram_bytes_at_start": 6706876416,
+    "codeatlas_version": "codeatlas 0.1.0",
+    "codeatlas_commit": "08e13b51f02c2f4766bc19390830a5e0ca5c7f1b",
+    "codeatlas_uncommitted_files": [
+      "codeatlas/cli.py",
+      "codeatlas/search/service.py",
+      "codeatlas/store/app_store.py"
+    ],
+    "codeatlas_source_sha256": "f55e65db12aaec4ca5d8cc4319210c3889182cf6d7ba2b81e953733e4f2890e2"
+  },
+  "structural": {
+    "runs": [
+      {
+        "full": {
+          "wall_ms": 30594.56856900033,
+          "job_ms": 30583,
+          "peak_rss_bytes": 585478144,
+          "rss_samples": 545,
+          "codeatlas_peak_tree_rss_mb": 558.7,
+          "index_db_bytes": 314830848,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53139,
+          "files_skipped": 1395,
+          "file_errors": 3,
+          "phases_first_seen_ms": {
+            "discover": 110.29345899987675,
+            "parse": 628.423082000154,
+            "resolve": 8839.068184000098,
+            "analyze": 18608.800156000143,
+            "chunk": 18816.292026000156,
+            "embed": 30594.56073599995
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": []
+        },
+        "edit_1": {
+          "wall_ms": 4357.948934999513,
+          "job_ms": 4259,
+          "peak_rss_bytes": 381374464,
+          "rss_samples": 79,
+          "codeatlas_peak_tree_rss_mb": 359.0,
+          "index_db_bytes": 315826176,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53140,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.74615199989057,
+            "parse": 636.7263639995144,
+            "resolve": 2248.9941829999225,
+            "analyze": 4046.3006219997624,
+            "chunk": 4150.460167999881,
+            "embed": 4253.510776999974
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py"
+          ]
+        },
+        "edit_10": {
+          "wall_ms": 4641.673678999723,
+          "job_ms": 4594,
+          "peak_rss_bytes": 380932096,
+          "rss_samples": 84,
+          "codeatlas_peak_tree_rss_mb": 363.2,
+          "index_db_bytes": 316157952,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53148,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.73289099961403,
+            "parse": 634.4724099999439,
+            "resolve": 2167.552418000014,
+            "analyze": 4331.121881999934,
+            "chunk": 4538.1319790003545,
+            "embed": 4641.665611999997
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/core/handlers/exception.py",
+            "django/utils/lorem_ipsum.py",
+            "tests/backends/oracle/tests.py",
+            "tests/empty_models/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/proxy_models/admin.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py"
+          ]
+        },
+        "edit_100": {
+          "wall_ms": 13156.97189399998,
+          "job_ms": 13109,
+          "peak_rss_bytes": 613576704,
+          "rss_samples": 235,
+          "codeatlas_peak_tree_rss_mb": 574.2,
+          "index_db_bytes": 318767104,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53225,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.28730299979361,
+            "parse": 628.4815669996533,
+            "resolve": 2885.4508529993836,
+            "analyze": 12641.233856999861,
+            "chunk": 12846.999655999753,
+            "embed": 13156.965952999599
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/conf/locale/da/__init__.py",
+            "django/conf/locale/es_NI/__init__.py",
+            "django/conf/locale/he/__init__.py",
+            "django/conf/locale/lt/__init__.py",
+            "django/conf/locale/sk/__init__.py",
+            "django/conf/locale/uz/formats.py",
+            "django/contrib/admin/templatetags/admin_list.py",
+            "django/contrib/auth/handlers/modwsgi.py",
+            "django/contrib/contenttypes/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/contrib/gis/db/backends/postgis/const.py",
+            "django/contrib/gis/gdal/__init__.py",
+            "django/contrib/gis/geos/base.py",
+            "django/contrib/gis/ptr.py",
+            "django/contrib/messages/test.py",
+            "django/contrib/postgres/signals.py",
+            "django/contrib/sessions/serializers.py",
+            "django/contrib/staticfiles/testing.py",
+            "django/core/checks/model_checks.py",
+            "django/core/handlers/exception.py",
+            "django/core/management/commands/optimizemigration.py",
+            "django/core/validators.py",
+            "django/db/backends/oracle/client.py",
+            "django/db/backends/sqlite3/operations.py",
+            "django/db/models/enums.py",
+            "django/db/models/signals.py",
+            "django/middleware/cache.py",
+            "django/template/loaders/base.py",
+            "django/utils/__init__.py",
+            "django/utils/lorem_ipsum.py",
+            "django/views/decorators/vary.py",
+            "tests/admin_checks/tests.py",
+            "tests/admin_ordering/models.py",
+            "tests/admin_scripts/complex_app/models/bar.py",
+            "tests/admin_utils/admin.py",
+            "tests/admin_widgets/test_autocomplete_widget.py",
+            "tests/apps/two_configs_app/__init__.py",
+            "tests/auth_tests/models/uuid_pk.py",
+            "tests/auth_tests/urls.py",
+            "tests/backends/oracle/tests.py",
+            "tests/builtin_server/__init__.py",
+            "tests/check_framework/template_test_apps/same_tags_app_2/apps.py",
+            "tests/check_framework/urls/name_with_colon.py",
+            "tests/conditional_processing/tests.py",
+            "tests/csrf_tests/views.py",
+            "tests/datetimes/tests.py",
+            "tests/db_functions/math/test_log.py",
+            "tests/db_functions/text/test_right.py",
+            "tests/decorators/test_gzip.py",
+            "tests/empty_models/models.py",
+            "tests/file_storage/tests.py",
+            "tests/flatpages_tests/test_middleware.py",
+            "tests/forms_tests/field_tests/filepathfield_test_dir/c/e.py",
+            "tests/forms_tests/field_tests/test_timefield.py",
+            "tests/forms_tests/widget_tests/test_colorinput.py",
+            "tests/generic_inline_admin/tests.py",
+            "tests/gis_tests/__init__.py",
+            "tests/gis_tests/geoapp/test_expressions.py",
+            "tests/gis_tests/layermap/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/i18n/patterns/urls/disabled.py",
+            "tests/indexes/tests.py",
+            "tests/lookup/test_decimalfield.py",
+            "tests/m2m_through_regress/tests.py",
+            "tests/messages_tests/test_fallback.py",
+            "tests/migration_test_data_persistence/models.py",
+            "tests/migrations/migrations_test_apps/lookuperror_a/models.py",
+            "tests/migrations/migrations_test_apps/normal/__init__.py",
+            "tests/migrations/test_exceptions.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/migrations/test_migrations_non_atomic/0001_initial.py",
+            "tests/migrations/test_migrations_squashed_complex/3_squashed_5.py",
+            "tests/migrations/test_migrations_squashed_no_replaces/__init__.py",
+            "tests/migrations2/test_migrations_2_no_deps/__init__.py",
+            "tests/model_fields/test_slugfield.py",
+            "tests/model_meta/results.py",
+            "tests/multiple_database/models.py",
+            "tests/order_with_respect_to/tests.py",
+            "tests/postgres_tests/test_integration.py",
+            "tests/proxy_models/admin.py",
+            "tests/requests_tests/tests.py",
+            "tests/select_related/models.py",
+            "tests/servers/urls.py",
+            "tests/sitemaps_tests/urls/__init__.py",
+            "tests/staticfiles_tests/test_forms.py",
+            "tests/template_backends/apps/good/templatetags/__init__.py",
+            "tests/template_tests/filter_tests/test_default.py",
+            "tests/template_tests/filter_tests/test_safe.py",
+            "tests/template_tests/syntax_tests/i18n/test_get_current_language.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py",
+            "tests/template_tests/test_engine.py",
+            "tests/test_client_regress/tests.py",
+            "tests/test_runner_apps/tagged/__init__.py",
+            "tests/unmanaged_models/tests.py",
+            "tests/urlpatterns_reverse/method_view_urls.py",
+            "tests/user_commands/management/commands/common_args.py",
+            "tests/utils_tests/test_choices.py",
+            "tests/utils_tests/test_module/main_module.py",
+            "tests/view_tests/app0/__init__.py"
+          ]
+        }
+      },
+      {
+        "full": {
+          "wall_ms": 30992.641763999927,
+          "job_ms": 30969,
+          "peak_rss_bytes": 587456512,
+          "rss_samples": 553,
+          "codeatlas_peak_tree_rss_mb": 552.8,
+          "index_db_bytes": 314834944,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53139,
+          "files_skipped": 1395,
+          "file_errors": 3,
+          "phases_first_seen_ms": {
+            "discover": 110.33701299948007,
+            "parse": 629.7366329999932,
+            "resolve": 9154.398527000012,
+            "analyze": 19026.674964999984,
+            "chunk": 19143.493632000173,
+            "embed": 30992.63783100014
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": []
+        },
+        "edit_1": {
+          "wall_ms": 4335.216081999533,
+          "job_ms": 4234,
+          "peak_rss_bytes": 381095936,
+          "rss_samples": 78,
+          "codeatlas_peak_tree_rss_mb": 359.3,
+          "index_db_bytes": 315830272,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53140,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 108.20550599964918,
+            "parse": 634.7789040000862,
+            "resolve": 2215.199864999704,
+            "analyze": 4023.620893000043,
+            "chunk": 4127.699358999962,
+            "embed": 4231.151280999256
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py"
+          ]
+        },
+        "edit_10": {
+          "wall_ms": 4614.151445999596,
+          "job_ms": 4560,
+          "peak_rss_bytes": 377933824,
+          "rss_samples": 83,
+          "codeatlas_peak_tree_rss_mb": 359.6,
+          "index_db_bytes": 316162048,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53148,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 108.00175700023829,
+            "parse": 635.3349639994121,
+            "resolve": 2167.298278999624,
+            "analyze": 4303.5742080001,
+            "chunk": 4509.96851599939,
+            "embed": 4614.143060999595
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/core/handlers/exception.py",
+            "django/utils/lorem_ipsum.py",
+            "tests/backends/oracle/tests.py",
+            "tests/empty_models/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/proxy_models/admin.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py"
+          ]
+        },
+        "edit_100": {
+          "wall_ms": 12889.350918000673,
+          "job_ms": 12814,
+          "peak_rss_bytes": 613556224,
+          "rss_samples": 230,
+          "codeatlas_peak_tree_rss_mb": 574.0,
+          "index_db_bytes": 318763008,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53225,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 106.78212600032566,
+            "parse": 936.6694770005779,
+            "resolve": 2707.1300349998637,
+            "analyze": 12364.220672000556,
+            "chunk": 12473.044858000321,
+            "embed": 12786.275622000176
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/conf/locale/da/__init__.py",
+            "django/conf/locale/es_NI/__init__.py",
+            "django/conf/locale/he/__init__.py",
+            "django/conf/locale/lt/__init__.py",
+            "django/conf/locale/sk/__init__.py",
+            "django/conf/locale/uz/formats.py",
+            "django/contrib/admin/templatetags/admin_list.py",
+            "django/contrib/auth/handlers/modwsgi.py",
+            "django/contrib/contenttypes/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/contrib/gis/db/backends/postgis/const.py",
+            "django/contrib/gis/gdal/__init__.py",
+            "django/contrib/gis/geos/base.py",
+            "django/contrib/gis/ptr.py",
+            "django/contrib/messages/test.py",
+            "django/contrib/postgres/signals.py",
+            "django/contrib/sessions/serializers.py",
+            "django/contrib/staticfiles/testing.py",
+            "django/core/checks/model_checks.py",
+            "django/core/handlers/exception.py",
+            "django/core/management/commands/optimizemigration.py",
+            "django/core/validators.py",
+            "django/db/backends/oracle/client.py",
+            "django/db/backends/sqlite3/operations.py",
+            "django/db/models/enums.py",
+            "django/db/models/signals.py",
+            "django/middleware/cache.py",
+            "django/template/loaders/base.py",
+            "django/utils/__init__.py",
+            "django/utils/lorem_ipsum.py",
+            "django/views/decorators/vary.py",
+            "tests/admin_checks/tests.py",
+            "tests/admin_ordering/models.py",
+            "tests/admin_scripts/complex_app/models/bar.py",
+            "tests/admin_utils/admin.py",
+            "tests/admin_widgets/test_autocomplete_widget.py",
+            "tests/apps/two_configs_app/__init__.py",
+            "tests/auth_tests/models/uuid_pk.py",
+            "tests/auth_tests/urls.py",
+            "tests/backends/oracle/tests.py",
+            "tests/builtin_server/__init__.py",
+            "tests/check_framework/template_test_apps/same_tags_app_2/apps.py",
+            "tests/check_framework/urls/name_with_colon.py",
+            "tests/conditional_processing/tests.py",
+            "tests/csrf_tests/views.py",
+            "tests/datetimes/tests.py",
+            "tests/db_functions/math/test_log.py",
+            "tests/db_functions/text/test_right.py",
+            "tests/decorators/test_gzip.py",
+            "tests/empty_models/models.py",
+            "tests/file_storage/tests.py",
+            "tests/flatpages_tests/test_middleware.py",
+            "tests/forms_tests/field_tests/filepathfield_test_dir/c/e.py",
+            "tests/forms_tests/field_tests/test_timefield.py",
+            "tests/forms_tests/widget_tests/test_colorinput.py",
+            "tests/generic_inline_admin/tests.py",
+            "tests/gis_tests/__init__.py",
+            "tests/gis_tests/geoapp/test_expressions.py",
+            "tests/gis_tests/layermap/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/i18n/patterns/urls/disabled.py",
+            "tests/indexes/tests.py",
+            "tests/lookup/test_decimalfield.py",
+            "tests/m2m_through_regress/tests.py",
+            "tests/messages_tests/test_fallback.py",
+            "tests/migration_test_data_persistence/models.py",
+            "tests/migrations/migrations_test_apps/lookuperror_a/models.py",
+            "tests/migrations/migrations_test_apps/normal/__init__.py",
+            "tests/migrations/test_exceptions.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/migrations/test_migrations_non_atomic/0001_initial.py",
+            "tests/migrations/test_migrations_squashed_complex/3_squashed_5.py",
+            "tests/migrations/test_migrations_squashed_no_replaces/__init__.py",
+            "tests/migrations2/test_migrations_2_no_deps/__init__.py",
+            "tests/model_fields/test_slugfield.py",
+            "tests/model_meta/results.py",
+            "tests/multiple_database/models.py",
+            "tests/order_with_respect_to/tests.py",
+            "tests/postgres_tests/test_integration.py",
+            "tests/proxy_models/admin.py",
+            "tests/requests_tests/tests.py",
+            "tests/select_related/models.py",
+            "tests/servers/urls.py",
+            "tests/sitemaps_tests/urls/__init__.py",
+            "tests/staticfiles_tests/test_forms.py",
+            "tests/template_backends/apps/good/templatetags/__init__.py",
+            "tests/template_tests/filter_tests/test_default.py",
+            "tests/template_tests/filter_tests/test_safe.py",
+            "tests/template_tests/syntax_tests/i18n/test_get_current_language.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py",
+            "tests/template_tests/test_engine.py",
+            "tests/test_client_regress/tests.py",
+            "tests/test_runner_apps/tagged/__init__.py",
+            "tests/unmanaged_models/tests.py",
+            "tests/urlpatterns_reverse/method_view_urls.py",
+            "tests/user_commands/management/commands/common_args.py",
+            "tests/utils_tests/test_choices.py",
+            "tests/utils_tests/test_module/main_module.py",
+            "tests/view_tests/app0/__init__.py"
+          ]
+        }
+      },
+      {
+        "full": {
+          "wall_ms": 30596.870277999187,
+          "job_ms": 30517,
+          "peak_rss_bytes": 582307840,
+          "rss_samples": 545,
+          "codeatlas_peak_tree_rss_mb": 551.7,
+          "index_db_bytes": 314834944,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53139,
+          "files_skipped": 1395,
+          "file_errors": 3,
+          "phases_first_seen_ms": {
+            "discover": 108.40942399954656,
+            "parse": 625.7958189999044,
+            "resolve": 9039.91752499951,
+            "analyze": 18711.137357999178,
+            "chunk": 18925.501758999417,
+            "embed": 30493.397557999742
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": []
+        },
+        "edit_1": {
+          "wall_ms": 4347.921662999397,
+          "job_ms": 4286,
+          "peak_rss_bytes": 380604416,
+          "rss_samples": 79,
+          "codeatlas_peak_tree_rss_mb": 358.5,
+          "index_db_bytes": 315830272,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53140,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 110.88220100009494,
+            "parse": 637.4489459994948,
+            "resolve": 2239.549559999432,
+            "analyze": 4037.9752119997647,
+            "chunk": 4244.377084999542,
+            "embed": 4347.912113999882
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py"
+          ]
+        },
+        "edit_10": {
+          "wall_ms": 4587.936431999879,
+          "job_ms": 4533,
+          "peak_rss_bytes": 379711488,
+          "rss_samples": 83,
+          "codeatlas_peak_tree_rss_mb": 362.1,
+          "index_db_bytes": 316162048,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53148,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.36465799982398,
+            "parse": 642.6084200002151,
+            "resolve": 2148.3582619994195,
+            "analyze": 4277.961508999397,
+            "chunk": 4484.487761999844,
+            "embed": 4587.928535000174
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/core/handlers/exception.py",
+            "django/utils/lorem_ipsum.py",
+            "tests/backends/oracle/tests.py",
+            "tests/empty_models/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/proxy_models/admin.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py"
+          ]
+        },
+        "edit_100": {
+          "wall_ms": 12941.420215000107,
+          "job_ms": 12862,
+          "peak_rss_bytes": 614350848,
+          "rss_samples": 231,
+          "codeatlas_peak_tree_rss_mb": 541.5,
+          "index_db_bytes": 318767104,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53225,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 106.96520599958603,
+            "parse": 624.4495860000825,
+            "resolve": 2846.14294199946,
+            "analyze": 12422.091505000026,
+            "chunk": 12526.066219999848,
+            "embed": 12836.5594779998
+          },
+          "before_embed_ms": null,
+          "embed_ms": null,
+          "chunks_embedded": 0,
+          "edits": [
+            "django/__init__.py",
+            "django/conf/locale/da/__init__.py",
+            "django/conf/locale/es_NI/__init__.py",
+            "django/conf/locale/he/__init__.py",
+            "django/conf/locale/lt/__init__.py",
+            "django/conf/locale/sk/__init__.py",
+            "django/conf/locale/uz/formats.py",
+            "django/contrib/admin/templatetags/admin_list.py",
+            "django/contrib/auth/handlers/modwsgi.py",
+            "django/contrib/contenttypes/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/contrib/gis/db/backends/postgis/const.py",
+            "django/contrib/gis/gdal/__init__.py",
+            "django/contrib/gis/geos/base.py",
+            "django/contrib/gis/ptr.py",
+            "django/contrib/messages/test.py",
+            "django/contrib/postgres/signals.py",
+            "django/contrib/sessions/serializers.py",
+            "django/contrib/staticfiles/testing.py",
+            "django/core/checks/model_checks.py",
+            "django/core/handlers/exception.py",
+            "django/core/management/commands/optimizemigration.py",
+            "django/core/validators.py",
+            "django/db/backends/oracle/client.py",
+            "django/db/backends/sqlite3/operations.py",
+            "django/db/models/enums.py",
+            "django/db/models/signals.py",
+            "django/middleware/cache.py",
+            "django/template/loaders/base.py",
+            "django/utils/__init__.py",
+            "django/utils/lorem_ipsum.py",
+            "django/views/decorators/vary.py",
+            "tests/admin_checks/tests.py",
+            "tests/admin_ordering/models.py",
+            "tests/admin_scripts/complex_app/models/bar.py",
+            "tests/admin_utils/admin.py",
+            "tests/admin_widgets/test_autocomplete_widget.py",
+            "tests/apps/two_configs_app/__init__.py",
+            "tests/auth_tests/models/uuid_pk.py",
+            "tests/auth_tests/urls.py",
+            "tests/backends/oracle/tests.py",
+            "tests/builtin_server/__init__.py",
+            "tests/check_framework/template_test_apps/same_tags_app_2/apps.py",
+            "tests/check_framework/urls/name_with_colon.py",
+            "tests/conditional_processing/tests.py",
+            "tests/csrf_tests/views.py",
+            "tests/datetimes/tests.py",
+            "tests/db_functions/math/test_log.py",
+            "tests/db_functions/text/test_right.py",
+            "tests/decorators/test_gzip.py",
+            "tests/empty_models/models.py",
+            "tests/file_storage/tests.py",
+            "tests/flatpages_tests/test_middleware.py",
+            "tests/forms_tests/field_tests/filepathfield_test_dir/c/e.py",
+            "tests/forms_tests/field_tests/test_timefield.py",
+            "tests/forms_tests/widget_tests/test_colorinput.py",
+            "tests/generic_inline_admin/tests.py",
+            "tests/gis_tests/__init__.py",
+            "tests/gis_tests/geoapp/test_expressions.py",
+            "tests/gis_tests/layermap/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/i18n/patterns/urls/disabled.py",
+            "tests/indexes/tests.py",
+            "tests/lookup/test_decimalfield.py",
+            "tests/m2m_through_regress/tests.py",
+            "tests/messages_tests/test_fallback.py",
+            "tests/migration_test_data_persistence/models.py",
+            "tests/migrations/migrations_test_apps/lookuperror_a/models.py",
+            "tests/migrations/migrations_test_apps/normal/__init__.py",
+            "tests/migrations/test_exceptions.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/migrations/test_migrations_non_atomic/0001_initial.py",
+            "tests/migrations/test_migrations_squashed_complex/3_squashed_5.py",
+            "tests/migrations/test_migrations_squashed_no_replaces/__init__.py",
+            "tests/migrations2/test_migrations_2_no_deps/__init__.py",
+            "tests/model_fields/test_slugfield.py",
+            "tests/model_meta/results.py",
+            "tests/multiple_database/models.py",
+            "tests/order_with_respect_to/tests.py",
+            "tests/postgres_tests/test_integration.py",
+            "tests/proxy_models/admin.py",
+            "tests/requests_tests/tests.py",
+            "tests/select_related/models.py",
+            "tests/servers/urls.py",
+            "tests/sitemaps_tests/urls/__init__.py",
+            "tests/staticfiles_tests/test_forms.py",
+            "tests/template_backends/apps/good/templatetags/__init__.py",
+            "tests/template_tests/filter_tests/test_default.py",
+            "tests/template_tests/filter_tests/test_safe.py",
+            "tests/template_tests/syntax_tests/i18n/test_get_current_language.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py",
+            "tests/template_tests/test_engine.py",
+            "tests/test_client_regress/tests.py",
+            "tests/test_runner_apps/tagged/__init__.py",
+            "tests/unmanaged_models/tests.py",
+            "tests/urlpatterns_reverse/method_view_urls.py",
+            "tests/user_commands/management/commands/common_args.py",
+            "tests/utils_tests/test_choices.py",
+            "tests/utils_tests/test_module/main_module.py",
+            "tests/view_tests/app0/__init__.py"
+          ]
+        }
+      }
+    ],
+    "summary": {
+      "full": {
+        "job_ms": {
+          "min": 30517,
+          "median": 30583,
+          "max": 30969
+        },
+        "wall_ms": {
+          "min": 30594.56856900033,
+          "median": 30596.870277999187,
+          "max": 30992.641763999927
+        },
+        "peak_rss_bytes": {
+          "min": 582307840,
+          "median": 585478144,
+          "max": 587456512
+        },
+        "index_db_bytes": {
+          "min": 314830848,
+          "median": 314834944,
+          "max": 314834944
+        },
+        "index_wal_bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "files": {
+          "min": 5413,
+          "median": 5413,
+          "max": 5413
+        },
+        "symbols": {
+          "min": 53162,
+          "median": 53162,
+          "max": 53162
+        },
+        "edges": {
+          "min": 238698,
+          "median": 238698,
+          "max": 238698
+        },
+        "chunks": {
+          "min": 53139,
+          "median": 53139,
+          "max": 53139
+        }
+      },
+      "edit_1": {
+        "job_ms": {
+          "min": 4234,
+          "median": 4259,
+          "max": 4286
+        },
+        "wall_ms": {
+          "min": 4335.216081999533,
+          "median": 4347.921662999397,
+          "max": 4357.948934999513
+        },
+        "peak_rss_bytes": {
+          "min": 380604416,
+          "median": 381095936,
+          "max": 381374464
+        },
+        "index_db_bytes": {
+          "min": 315826176,
+          "median": 315830272,
+          "max": 315830272
+        },
+        "index_wal_bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "files": {
+          "min": 5413,
+          "median": 5413,
+          "max": 5413
+        },
+        "symbols": {
+          "min": 53162,
+          "median": 53162,
+          "max": 53162
+        },
+        "edges": {
+          "min": 238698,
+          "median": 238698,
+          "max": 238698
+        },
+        "chunks": {
+          "min": 53140,
+          "median": 53140,
+          "max": 53140
+        }
+      },
+      "edit_10": {
+        "job_ms": {
+          "min": 4533,
+          "median": 4560,
+          "max": 4594
+        },
+        "wall_ms": {
+          "min": 4587.936431999879,
+          "median": 4614.151445999596,
+          "max": 4641.673678999723
+        },
+        "peak_rss_bytes": {
+          "min": 377933824,
+          "median": 379711488,
+          "max": 380932096
+        },
+        "index_db_bytes": {
+          "min": 316157952,
+          "median": 316162048,
+          "max": 316162048
+        },
+        "index_wal_bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "files": {
+          "min": 5413,
+          "median": 5413,
+          "max": 5413
+        },
+        "symbols": {
+          "min": 53162,
+          "median": 53162,
+          "max": 53162
+        },
+        "edges": {
+          "min": 238698,
+          "median": 238698,
+          "max": 238698
+        },
+        "chunks": {
+          "min": 53148,
+          "median": 53148,
+          "max": 53148
+        }
+      },
+      "edit_100": {
+        "job_ms": {
+          "min": 12814,
+          "median": 12862,
+          "max": 13109
+        },
+        "wall_ms": {
+          "min": 12889.350918000673,
+          "median": 12941.420215000107,
+          "max": 13156.97189399998
+        },
+        "peak_rss_bytes": {
+          "min": 613556224,
+          "median": 613576704,
+          "max": 614350848
+        },
+        "index_db_bytes": {
+          "min": 318763008,
+          "median": 318767104,
+          "max": 318767104
+        },
+        "index_wal_bytes": {
+          "min": 0,
+          "median": 0,
+          "max": 0
+        },
+        "files": {
+          "min": 5413,
+          "median": 5413,
+          "max": 5413
+        },
+        "symbols": {
+          "min": 53162,
+          "median": 53162,
+          "max": 53162
+        },
+        "edges": {
+          "min": 238698,
+          "median": 238698,
+          "max": 238698
+        },
+        "chunks": {
+          "min": 53225,
+          "median": 53225,
+          "max": 53225
+        }
+      }
+    }
+  },
+  "embedding": {
+    "runs": [
+      {
+        "full": {
+          "wall_ms": 10236724.756793,
+          "job_ms": 10236619,
+          "peak_rss_bytes": 1495437312,
+          "rss_samples": 170019,
+          "codeatlas_peak_tree_rss_mb": 1426.2,
+          "index_db_bytes": 564019200,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53139,
+          "files_skipped": 1395,
+          "file_errors": 3,
+          "phases_first_seen_ms": {
+            "discover": 112.15164999975968,
+            "parse": 634.161635000055,
+            "resolve": 9203.549748000114,
+            "analyze": 18813.584317999812,
+            "chunk": 19020.939320999787,
+            "embed": 30473.451801999545
+          },
+          "before_embed_ms": 30473.451801999545,
+          "embed_ms": 10206251.304991,
+          "chunks_embedded": 53119,
+          "edits": []
+        },
+        "edit_1": {
+          "wall_ms": 10039.605849000509,
+          "job_ms": 9986,
+          "peak_rss_bytes": 1472249856,
+          "rss_samples": 180,
+          "codeatlas_peak_tree_rss_mb": 1401.5,
+          "index_db_bytes": 565018624,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53140,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.77233999760938,
+            "parse": 837.8621579977334,
+            "resolve": 2986.5408849982487,
+            "analyze": 5372.262682998553,
+            "chunk": 5580.2926489996025,
+            "embed": 7239.016973999242
+          },
+          "before_embed_ms": 7239.016973999242,
+          "embed_ms": 2800.5888750012673,
+          "chunks_embedded": 1,
+          "edits": [
+            "django/__init__.py"
+          ]
+        },
+        "edit_10": {
+          "wall_ms": 9138.573899999756,
+          "job_ms": 9071,
+          "peak_rss_bytes": 1493995520,
+          "rss_samples": 164,
+          "codeatlas_peak_tree_rss_mb": 1424.8,
+          "index_db_bytes": 565387264,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53148,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 109.02292099854094,
+            "parse": 746.0113900015131,
+            "resolve": 2450.554604998615,
+            "analyze": 4663.069170001108,
+            "chunk": 4871.43957599983,
+            "embed": 6323.94121499965
+          },
+          "before_embed_ms": 6323.94121499965,
+          "embed_ms": 2814.632685000106,
+          "chunks_embedded": 10,
+          "edits": [
+            "django/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/core/handlers/exception.py",
+            "django/utils/lorem_ipsum.py",
+            "tests/backends/oracle/tests.py",
+            "tests/empty_models/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/proxy_models/admin.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py"
+          ]
+        },
+        "edit_100": {
+          "wall_ms": 21067.36724700022,
+          "job_ms": 21025,
+          "peak_rss_bytes": 1712332800,
+          "rss_samples": 376,
+          "codeatlas_peak_tree_rss_mb": 1606.4,
+          "index_db_bytes": 567894016,
+          "index_wal_bytes": 0,
+          "files": 5413,
+          "symbols": 53162,
+          "edges": 238698,
+          "chunks": 53225,
+          "files_skipped": 1395,
+          "file_errors": 0,
+          "phases_first_seen_ms": {
+            "discover": 107.87813100250787,
+            "parse": 633.3851350027544,
+            "resolve": 3040.5255850018875,
+            "analyze": 13283.650004002993,
+            "chunk": 13385.690792001697,
+            "embed": 15247.924735002016
+          },
+          "before_embed_ms": 15247.924735002016,
+          "embed_ms": 5819.442511998204,
+          "chunks_embedded": 101,
+          "edits": [
+            "django/__init__.py",
+            "django/conf/locale/da/__init__.py",
+            "django/conf/locale/es_NI/__init__.py",
+            "django/conf/locale/he/__init__.py",
+            "django/conf/locale/lt/__init__.py",
+            "django/conf/locale/sk/__init__.py",
+            "django/conf/locale/uz/formats.py",
+            "django/contrib/admin/templatetags/admin_list.py",
+            "django/contrib/auth/handlers/modwsgi.py",
+            "django/contrib/contenttypes/__init__.py",
+            "django/contrib/gis/__init__.py",
+            "django/contrib/gis/db/backends/postgis/const.py",
+            "django/contrib/gis/gdal/__init__.py",
+            "django/contrib/gis/geos/base.py",
+            "django/contrib/gis/ptr.py",
+            "django/contrib/messages/test.py",
+            "django/contrib/postgres/signals.py",
+            "django/contrib/sessions/serializers.py",
+            "django/contrib/staticfiles/testing.py",
+            "django/core/checks/model_checks.py",
+            "django/core/handlers/exception.py",
+            "django/core/management/commands/optimizemigration.py",
+            "django/core/validators.py",
+            "django/db/backends/oracle/client.py",
+            "django/db/backends/sqlite3/operations.py",
+            "django/db/models/enums.py",
+            "django/db/models/signals.py",
+            "django/middleware/cache.py",
+            "django/template/loaders/base.py",
+            "django/utils/__init__.py",
+            "django/utils/lorem_ipsum.py",
+            "django/views/decorators/vary.py",
+            "tests/admin_checks/tests.py",
+            "tests/admin_ordering/models.py",
+            "tests/admin_scripts/complex_app/models/bar.py",
+            "tests/admin_utils/admin.py",
+            "tests/admin_widgets/test_autocomplete_widget.py",
+            "tests/apps/two_configs_app/__init__.py",
+            "tests/auth_tests/models/uuid_pk.py",
+            "tests/auth_tests/urls.py",
+            "tests/backends/oracle/tests.py",
+            "tests/builtin_server/__init__.py",
+            "tests/check_framework/template_test_apps/same_tags_app_2/apps.py",
+            "tests/check_framework/urls/name_with_colon.py",
+            "tests/conditional_processing/tests.py",
+            "tests/csrf_tests/views.py",
+            "tests/datetimes/tests.py",
+            "tests/db_functions/math/test_log.py",
+            "tests/db_functions/text/test_right.py",
+            "tests/decorators/test_gzip.py",
+            "tests/empty_models/models.py",
+            "tests/file_storage/tests.py",
+            "tests/flatpages_tests/test_middleware.py",
+            "tests/forms_tests/field_tests/filepathfield_test_dir/c/e.py",
+            "tests/forms_tests/field_tests/test_timefield.py",
+            "tests/forms_tests/widget_tests/test_colorinput.py",
+            "tests/generic_inline_admin/tests.py",
+            "tests/gis_tests/__init__.py",
+            "tests/gis_tests/geoapp/test_expressions.py",
+            "tests/gis_tests/layermap/models.py",
+            "tests/httpwrappers/__init__.py",
+            "tests/i18n/patterns/urls/disabled.py",
+            "tests/indexes/tests.py",
+            "tests/lookup/test_decimalfield.py",
+            "tests/m2m_through_regress/tests.py",
+            "tests/messages_tests/test_fallback.py",
+            "tests/migration_test_data_persistence/models.py",
+            "tests/migrations/migrations_test_apps/lookuperror_a/models.py",
+            "tests/migrations/migrations_test_apps/normal/__init__.py",
+            "tests/migrations/test_exceptions.py",
+            "tests/migrations/test_migrations_custom_user/__init__.py",
+            "tests/migrations/test_migrations_non_atomic/0001_initial.py",
+            "tests/migrations/test_migrations_squashed_complex/3_squashed_5.py",
+            "tests/migrations/test_migrations_squashed_no_replaces/__init__.py",
+            "tests/migrations2/test_migrations_2_no_deps/__init__.py",
+            "tests/model_fields/test_slugfield.py",
+            "tests/model_meta/results.py",
+            "tests/multiple_database/models.py",
+            "tests/order_with_respect_to/tests.py",
+            "tests/postgres_tests/test_integration.py",
+            "tests/proxy_models/admin.py",
+            "tests/requests_tests/tests.py",
+            "tests/select_related/models.py",
+            "tests/servers/urls.py",
+            "tests/sitemaps_tests/urls/__init__.py",
+            "tests/staticfiles_tests/test_forms.py",
+            "tests/template_backends/apps/good/templatetags/__init__.py",
+            "tests/template_tests/filter_tests/test_default.py",
+            "tests/template_tests/filter_tests/test_safe.py",
+            "tests/template_tests/syntax_tests/i18n/test_get_current_language.py",
+            "tests/template_tests/syntax_tests/test_named_endblock.py",
+            "tests/template_tests/test_engine.py",
+            "tests/test_client_regress/tests.py",
+            "tests/test_runner_apps/tagged/__init__.py",
+            "tests/unmanaged_models/tests.py",
+            "tests/urlpatterns_reverse/method_view_urls.py",
+            "tests/user_commands/management/commands/common_args.py",
+            "tests/utils_tests/test_choices.py",
+            "tests/utils_tests/test_module/main_module.py",
+            "tests/view_tests/app0/__init__.py"
+          ]
+        }
+      }
+    ],
+    "summary": {
+      "full": {
+        "embed_ms": {
+          "min": 10206251.304991,
+          "median": 10206251.304991,
+          "max": 10206251.304991
+        },
+        "chunks_embedded": {
+          "min": 53119,
+          "median": 53119,
+          "max": 53119
+        },
+        "before_embed_ms": {
+          "min": 30473.451801999545,
+          "median": 30473.451801999545,
+          "max": 30473.451801999545
+        },
+        "job_ms": {
+          "min": 10236619,
+          "median": 10236619,
+          "max": 10236619
+        },
+        "peak_rss_bytes": {
+          "min": 1495437312,
+          "median": 1495437312,
+          "max": 1495437312
+        },
+        "index_db_bytes": {
+          "min": 564019200,
+          "median": 564019200,
+          "max": 564019200
+        }
+      },
+      "edit_1": {
+        "embed_ms": {
+          "min": 2800.5888750012673,
+          "median": 2800.5888750012673,
+          "max": 2800.5888750012673
+        },
+        "chunks_embedded": {
+          "min": 1,
+          "median": 1,
+          "max": 1
+        },
+        "before_embed_ms": {
+          "min": 7239.016973999242,
+          "median": 7239.016973999242,
+          "max": 7239.016973999242
+        },
+        "job_ms": {
+          "min": 9986,
+          "median": 9986,
+          "max": 9986
+        },
+        "peak_rss_bytes": {
+          "min": 1472249856,
+          "median": 1472249856,
+          "max": 1472249856
+        },
+        "index_db_bytes": {
+          "min": 565018624,
+          "median": 565018624,
+          "max": 565018624
+        }
+      },
+      "edit_10": {
+        "embed_ms": {
+          "min": 2814.632685000106,
+          "median": 2814.632685000106,
+          "max": 2814.632685000106
+        },
+        "chunks_embedded": {
+          "min": 10,
+          "median": 10,
+          "max": 10
+        },
+        "before_embed_ms": {
+          "min": 6323.94121499965,
+          "median": 6323.94121499965,
+          "max": 6323.94121499965
+        },
+        "job_ms": {
+          "min": 9071,
+          "median": 9071,
+          "max": 9071
+        },
+        "peak_rss_bytes": {
+          "min": 1493995520,
+          "median": 1493995520,
+          "max": 1493995520
+        },
+        "index_db_bytes": {
+          "min": 565387264,
+          "median": 565387264,
+          "max": 565387264
+        }
+      },
+      "edit_100": {
+        "embed_ms": {
+          "min": 5819.442511998204,
+          "median": 5819.442511998204,
+          "max": 5819.442511998204
+        },
+        "chunks_embedded": {
+          "min": 101,
+          "median": 101,
+          "max": 101
+        },
+        "before_embed_ms": {
+          "min": 15247.924735002016,
+          "median": 15247.924735002016,
+          "max": 15247.924735002016
+        },
+        "job_ms": {
+          "min": 21025,
+          "median": 21025,
+          "max": 21025
+        },
+        "peak_rss_bytes": {
+          "min": 1712332800,
+          "median": 1712332800,
+          "max": 1712332800
+        },
+        "index_db_bytes": {
+          "min": 567894016,
+          "median": 567894016,
+          "max": 567894016
+        }
+      }
+    }
+  }
+}

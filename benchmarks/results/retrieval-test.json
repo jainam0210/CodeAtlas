@@ -1,0 +1,2497 @@
+{
+  "report": "retrieval-test",
+  "raw_output": "retrieval-test.json",
+  "command": "uv run --frozen python -m evals.run_retrieval --split test",
+  "inputs": {
+    "repositories": {
+      "flask": {
+        "repo": "pallets/flask",
+        "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a"
+      },
+      "httpx": {
+        "repo": "encode/httpx",
+        "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+      },
+      "zod": {
+        "repo": "colinhacks/zod",
+        "commit": "e30870369d5b8f31ff4d0130d4439fd997deb523"
+      },
+      "cobra": {
+        "repo": "spf13/cobra",
+        "commit": "40b5bc1437a564fc795d388b23835e84f54cd1d1"
+      }
+    },
+    "files": {
+      "evals/retrieval/repos.lock.json": "68b408d36823f63e9f9815844412db211b80c017ec4ce0d036e1258d68a6b507",
+      "evals/retrieval/test.json": "ee400d3210857c1424b8078663a8eb65b12ea10d92b0658fa427727658cd0621"
+    },
+    "questions": 20,
+    "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+    "embedding_model_revision": "516f4baf13dec4ddddda8631e019b5737c8bc250"
+  },
+  "environment": {
+    "recorded_at": "2026-12-16T12:23:36.761222+00:00",
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpus": 22,
+    "ram_bytes": 15556407296,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "packages": {
+      "fastembed": "0.9.1",
+      "networkx": "3.7",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "psutil": "7.2.2",
+      "tree-sitter": "0.27.0",
+      "tree-sitter-language-pack": "0.13.0"
+    },
+    "load_average_at_start": [
+      1.419921875,
+      4.8671875,
+      5.4384765625
+    ],
+    "available_ram_bytes_at_start": 5826117632,
+    "codeatlas_version": "codeatlas 0.1.0",
+    "codeatlas_commit": "08e13b51f02c2f4766bc19390830a5e0ca5c7f1b",
+    "codeatlas_uncommitted_files": [
+      "codeatlas/cli.py",
+      "codeatlas/search/service.py",
+      "codeatlas/store/app_store.py"
+    ],
+    "codeatlas_source_sha256": "f55e65db12aaec4ca5d8cc4319210c3889182cf6d7ba2b81e953733e4f2890e2"
+  },
+  "split": "test",
+  "selection": {
+    "mode": "semantic",
+    "chosen_by": "retrieval-dev.json"
+  },
+  "indexes": {
+    "flask": {
+      "embedded_chunks": 1477,
+      "index_job_ms": 233157,
+      "warm_up_ms": {
+        "semantic": 189.9686369997653
+      }
+    },
+    "httpx": {
+      "embedded_chunks": 1615,
+      "index_job_ms": 236775,
+      "warm_up_ms": {
+        "semantic": 136.4570810001169
+      }
+    },
+    "zod": {
+      "embedded_chunks": 2244,
+      "index_job_ms": 324226,
+      "warm_up_ms": {
+        "semantic": 161.47423399979743
+      }
+    },
+    "cobra": {
+      "embedded_chunks": 972,
+      "index_job_ms": 129787,
+      "warm_up_ms": {
+        "semantic": 77.67175000026327
+      }
+    }
+  },
+  "modes": {
+    "semantic": {
+      "metrics": {
+        "file": {
+          "mrr": 0.606845238095238,
+          "recall@5": 0.85,
+          "precision@5": 0.17,
+          "recall@10": 0.95,
+          "precision@10": 0.095
+        },
+        "symbol": {
+          "mrr": 0.4390873015873016,
+          "recall@5": 0.5666666666666667,
+          "precision@5": 0.14,
+          "recall@10": 0.7333333333333333,
+          "precision@10": 0.09000000000000001
+        },
+        "latency_ms": {
+          "p50": 88.77659199970367,
+          "p95": 108.05699000002278
+        }
+      },
+      "by_repository": {
+        "flask": {
+          "file": {
+            "mrr": 0.5738095238095238,
+            "recall@5": 0.8,
+            "precision@5": 0.16,
+            "recall@10": 0.8,
+            "precision@10": 0.08
+          },
+          "symbol": {
+            "mrr": 0.5738095238095238,
+            "recall@5": 0.6666666666666666,
+            "precision@5": 0.2,
+            "recall@10": 0.7333333333333333,
+            "precision@10": 0.12000000000000001
+          },
+          "latency_ms": {
+            "p50": 105.87129999976241,
+            "p95": 108.05699000002278
+          }
+        },
+        "httpx": {
+          "file": {
+            "mrr": 0.725,
+            "recall@5": 0.8,
+            "precision@5": 0.16,
+            "recall@10": 1.0,
+            "precision@10": 0.1
+          },
+          "symbol": {
+            "mrr": 0.4033333333333333,
+            "recall@5": 0.5,
+            "precision@5": 0.12000000000000001,
+            "recall@10": 0.9,
+            "precision@10": 0.1
+          },
+          "latency_ms": {
+            "p50": 95.08809000044494,
+            "p95": 103.54593299962289
+          }
+        },
+        "zod": {
+          "file": {
+            "mrr": 0.49523809523809526,
+            "recall@5": 0.8,
+            "precision@5": 0.16,
+            "recall@10": 1.0,
+            "precision@10": 0.1
+          },
+          "symbol": {
+            "mrr": 0.4380952380952381,
+            "recall@5": 0.5,
+            "precision@5": 0.12000000000000001,
+            "recall@10": 0.7,
+            "precision@10": 0.08
+          },
+          "latency_ms": {
+            "p50": 88.77659199970367,
+            "p95": 113.99240299988378
+          }
+        },
+        "cobra": {
+          "file": {
+            "mrr": 0.6333333333333333,
+            "recall@5": 1.0,
+            "precision@5": 0.2,
+            "recall@10": 1.0,
+            "precision@10": 0.1
+          },
+          "symbol": {
+            "mrr": 0.3411111111111111,
+            "recall@5": 0.6,
+            "precision@5": 0.12000000000000001,
+            "recall@10": 0.6,
+            "precision@10": 0.060000000000000005
+          },
+          "latency_ms": {
+            "p50": 83.8966410001376,
+            "p95": 100.99544400009108
+          }
+        }
+      },
+      "queries": [
+        {
+          "id": "flask-11",
+          "repo": "flask",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 107.47231200002716,
+          "server_took_ms": 86.08,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "src/flask/helpers.py",
+              "start_line": 63,
+              "end_line": 143,
+              "symbol": "flask.helpers.stream_with_context"
+            },
+            {
+              "rank": 2,
+              "path": "tests/test_testing.py",
+              "start_line": 371,
+              "end_line": 385,
+              "symbol": "tests.test_testing.test_client_pop_all_preserved"
+            },
+            {
+              "rank": 3,
+              "path": "docs/patterns/streaming.rst",
+              "start_line": 51,
+              "end_line": 85,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "src/flask/ctx.py",
+              "start_line": 309,
+              "end_line": 335,
+              "symbol": "flask.ctx.RequestContext.__init__"
+            },
+            {
+              "rank": 5,
+              "path": "docs/quickstart.rst",
+              "start_line": 451,
+              "end_line": 510,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "tests/test_helpers.py",
+              "start_line": 237,
+              "end_line": 248,
+              "symbol": "tests.test_helpers.TestStreaming.test_streaming_with_context"
+            },
+            {
+              "rank": 7,
+              "path": "tests/test_basic.py",
+              "start_line": 713,
+              "end_line": 737,
+              "symbol": "tests.test_basic.test_request_preprocessing_early_return"
+            },
+            {
+              "rank": 8,
+              "path": "tests/test_basic.py",
+              "start_line": 688,
+              "end_line": 710,
+              "symbol": "tests.test_basic.test_request_processing"
+            },
+            {
+              "rank": 9,
+              "path": "src/flask/ctx.py",
+              "start_line": 107,
+              "end_line": 108,
+              "symbol": "flask.ctx._AppCtxGlobals.__iter__"
+            },
+            {
+              "rank": 10,
+              "path": "tests/test_basic.py",
+              "start_line": 740,
+              "end_line": 752,
+              "symbol": "tests.test_basic.test_after_request_processing"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/flask/helpers.py",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/flask/helpers.py",
+              "symbol": "flask.helpers.stream_with_context",
+              "rank": 1
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "flask-12",
+          "repo": "flask",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 105.87129999976241,
+          "server_took_ms": 90.73,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "src/flask/app.py",
+              "start_line": 966,
+              "end_line": 978,
+              "symbol": "flask.app.Flask.ensure_sync"
+            },
+            {
+              "rank": 2,
+              "path": "src/flask/app.py",
+              "start_line": 980,
+              "end_line": 1001,
+              "symbol": "flask.app.Flask.async_to_sync"
+            },
+            {
+              "rank": 3,
+              "path": "docs/lifecycle.rst",
+              "start_line": 101,
+              "end_line": 160,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "docs/async-await.rst",
+              "start_line": 51,
+              "end_line": 110,
+              "symbol": null
+            },
+            {
+              "rank": 5,
+              "path": "src/flask/app.py",
+              "start_line": 1529,
+              "end_line": 1536,
+              "symbol": "flask.app.Flask.__call__"
+            },
+            {
+              "rank": 6,
+              "path": "src/flask/app.py",
+              "start_line": 1479,
+              "end_line": 1527,
+              "symbol": "flask.app.Flask.wsgi_app"
+            },
+            {
+              "rank": 7,
+              "path": "tests/test_helpers.py",
+              "start_line": 309,
+              "end_line": 330,
+              "symbol": "tests.test_helpers.TestStreaming.test_async_view"
+            },
+            {
+              "rank": 8,
+              "path": "docs/lifecycle.rst",
+              "start_line": 51,
+              "end_line": 110,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "src/flask/app.py",
+              "start_line": 922,
+              "end_line": 951,
+              "symbol": "flask.app.Flask.finalize_request"
+            },
+            {
+              "rank": 10,
+              "path": "docs/async-await.rst",
+              "start_line": 1,
+              "end_line": 60,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/flask/app.py",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/flask/app.py",
+              "symbol": "flask.app.Flask.ensure_sync",
+              "rank": 1
+            },
+            {
+              "path": "src/flask/app.py",
+              "symbol": "flask.app.Flask.async_to_sync",
+              "rank": 2
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.4,
+              "recall@10": 1.0,
+              "precision@10": 0.2
+            }
+          }
+        },
+        {
+          "id": "flask-13",
+          "repo": "flask",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 65.87182900011612,
+          "server_took_ms": 51.09,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "tests/test_basic.py",
+              "start_line": 1308,
+              "end_line": 1314,
+              "symbol": "tests.test_basic.test_jsonify_no_prettyprint"
+            },
+            {
+              "rank": 2,
+              "path": "src/flask/json/__init__.py",
+              "start_line": 138,
+              "end_line": 170,
+              "symbol": "flask.json.jsonify"
+            },
+            {
+              "rank": 3,
+              "path": "src/flask/json/provider.py",
+              "start_line": 189,
+              "end_line": 215,
+              "symbol": "flask.json.provider.DefaultJSONProvider.response"
+            },
+            {
+              "rank": 4,
+              "path": "src/flask/json/tag.py",
+              "start_line": 321,
+              "end_line": 323,
+              "symbol": "flask.json.tag.TaggedJSONSerializer.dumps"
+            },
+            {
+              "rank": 5,
+              "path": "src/flask/json/tag.py",
+              "start_line": 184,
+              "end_line": 185,
+              "symbol": "flask.json.tag.TagMarkup.to_json"
+            },
+            {
+              "rank": 6,
+              "path": "src/flask/json/tag.py",
+              "start_line": 110,
+              "end_line": 112,
+              "symbol": "flask.json.tag.TagDict.to_json"
+            },
+            {
+              "rank": 7,
+              "path": "src/flask/testing.py",
+              "start_line": 88,
+              "end_line": 94,
+              "symbol": "flask.testing.EnvironBuilder.json_dumps"
+            },
+            {
+              "rank": 8,
+              "path": "src/flask/json/provider.py",
+              "start_line": 124,
+              "end_line": 165,
+              "symbol": "flask.json.provider.DefaultJSONProvider"
+            },
+            {
+              "rank": 9,
+              "path": "src/flask/json/tag.py",
+              "start_line": 125,
+              "end_line": 128,
+              "symbol": "flask.json.tag.PassDict.to_json"
+            },
+            {
+              "rank": 10,
+              "path": "src/flask/json/tag.py",
+              "start_line": 155,
+              "end_line": 158,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/flask/json/provider.py",
+              "rank": 3
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/flask/json/provider.py",
+              "symbol": "flask.json.provider.DefaultJSONProvider.response",
+              "rank": 3
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "flask-14",
+          "repo": "flask",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 108.05699000002278,
+          "server_took_ms": 82.21,
+          "total_results": 200,
+          "results_examined": 40,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "docs/errorhandling.rst",
+              "start_line": 101,
+              "end_line": 160,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "docs/errorhandling.rst",
+              "start_line": 151,
+              "end_line": 210,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "docs/errorhandling.rst",
+              "start_line": 251,
+              "end_line": 310,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "docs/errorhandling.rst",
+              "start_line": 201,
+              "end_line": 260,
+              "symbol": null
+            },
+            {
+              "rank": 5,
+              "path": "docs/errorhandling.rst",
+              "start_line": 401,
+              "end_line": 460,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "docs/errorhandling.rst",
+              "start_line": 351,
+              "end_line": 410,
+              "symbol": null
+            },
+            {
+              "rank": 7,
+              "path": "docs/blueprints.rst",
+              "start_line": 301,
+              "end_line": 315,
+              "symbol": null
+            },
+            {
+              "rank": 8,
+              "path": "tests/test_user_error_handler.py",
+              "start_line": 269,
+              "end_line": 281,
+              "symbol": "tests.test_user_error_handler.TestGenericHandlers.test_handle_generic_http"
+            },
+            {
+              "rank": 9,
+              "path": "docs/errorhandling.rst",
+              "start_line": 451,
+              "end_line": 510,
+              "symbol": null
+            },
+            {
+              "rank": 10,
+              "path": "docs/errorhandling.rst",
+              "start_line": 301,
+              "end_line": 360,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/flask/sansio/app.py",
+              "rank": 28
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/flask/sansio/app.py",
+              "symbol": "flask.sansio.app.App._find_error_handler",
+              "rank": 28
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.03571428571428571,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 0.0,
+              "precision@10": 0.0
+            },
+            "symbol": {
+              "mrr": 0.03571428571428571,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 0.0,
+              "precision@10": 0.0
+            }
+          }
+        },
+        {
+          "id": "flask-15",
+          "repo": "flask",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 71.15781399988919,
+          "server_took_ms": 59.33,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "tests/test_testing.py",
+              "start_line": 371,
+              "end_line": 385,
+              "symbol": "tests.test_testing.test_client_pop_all_preserved"
+            },
+            {
+              "rank": 2,
+              "path": "src/flask/testing.py",
+              "start_line": 249,
+              "end_line": 253,
+              "symbol": "flask.testing.FlaskClient.__enter__"
+            },
+            {
+              "rank": 3,
+              "path": "tests/test_appctx.py",
+              "start_line": 167,
+              "end_line": 190,
+              "symbol": "tests.test_appctx.test_context_refcounts"
+            },
+            {
+              "rank": 4,
+              "path": "src/flask/testing.py",
+              "start_line": 109,
+              "end_line": 124,
+              "symbol": "flask.testing.FlaskClient"
+            },
+            {
+              "rank": 5,
+              "path": "tests/test_reqctx.py",
+              "start_line": 123,
+              "end_line": 132,
+              "symbol": "tests.test_reqctx.test_context_test"
+            },
+            {
+              "rank": 6,
+              "path": "src/flask/testing.py",
+              "start_line": 255,
+              "end_line": 262,
+              "symbol": "flask.testing.FlaskClient.__exit__"
+            },
+            {
+              "rank": 7,
+              "path": "tests/test_testing.py",
+              "start_line": 185,
+              "end_line": 190,
+              "symbol": "tests.test_testing.test_session_transactions_keep_context"
+            },
+            {
+              "rank": 8,
+              "path": "tests/conftest.py",
+              "start_line": 84,
+              "end_line": 95,
+              "symbol": "tests.conftest.leak_detector"
+            },
+            {
+              "rank": 9,
+              "path": "tests/test_appctx.py",
+              "start_line": 44,
+              "end_line": 54,
+              "symbol": "tests.test_appctx.test_app_tearing_down"
+            },
+            {
+              "rank": 10,
+              "path": "src/flask/testing.py",
+              "start_line": 125,
+              "end_line": 133,
+              "symbol": "flask.testing.FlaskClient.__init__"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/flask/testing.py",
+              "rank": 2
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/flask/testing.py",
+              "symbol": "flask.testing.FlaskClient.__enter__",
+              "rank": 2
+            },
+            {
+              "path": "src/flask/testing.py",
+              "symbol": "flask.testing.FlaskClient.__exit__",
+              "rank": 6
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.5,
+              "recall@5": 0.3333333333333333,
+              "precision@5": 0.2,
+              "recall@10": 0.6666666666666666,
+              "precision@10": 0.2
+            }
+          }
+        },
+        {
+          "id": "httpx-11",
+          "repo": "httpx",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 80.88937000002261,
+          "server_took_ms": 66.08,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "httpx/_multipart.py",
+              "start_line": 284,
+              "end_line": 286,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "httpx/_multipart.py",
+              "start_line": 224,
+              "end_line": 228,
+              "symbol": "httpx._multipart.MultipartStream"
+            },
+            {
+              "rank": 3,
+              "path": "httpx/_multipart.py",
+              "start_line": 115,
+              "end_line": 121,
+              "symbol": "httpx._multipart.FileField"
+            },
+            {
+              "rank": 4,
+              "path": "httpx/_multipart.py",
+              "start_line": 265,
+              "end_line": 283,
+              "symbol": "httpx._multipart.MultipartStream.get_content_length"
+            },
+            {
+              "rank": 5,
+              "path": "httpx/_multipart.py",
+              "start_line": 1,
+              "end_line": 32,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "tests/test_multipart.py",
+              "start_line": 382,
+              "end_line": 420,
+              "symbol": "tests.test_multipart.test_multipart_encode_non_seekable_filelike"
+            },
+            {
+              "rank": 7,
+              "path": "tests/test_multipart.py",
+              "start_line": 323,
+              "end_line": 342,
+              "symbol": "tests.test_multipart.test_multipart_encode_files_allows_bytes_content"
+            },
+            {
+              "rank": 8,
+              "path": "httpx/_multipart.py",
+              "start_line": 229,
+              "end_line": 242,
+              "symbol": "httpx._multipart.MultipartStream.__init__"
+            },
+            {
+              "rank": 9,
+              "path": "httpx/_multipart.py",
+              "start_line": 122,
+              "end_line": 169,
+              "symbol": "httpx._multipart.FileField.__init__"
+            },
+            {
+              "rank": 10,
+              "path": "httpx/_multipart.py",
+              "start_line": 258,
+              "end_line": 263,
+              "symbol": "httpx._multipart.MultipartStream.iter_chunks"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "httpx/_multipart.py",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "httpx/_multipart.py",
+              "symbol": "httpx._multipart.MultipartStream.get_content_length",
+              "rank": 4
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.25,
+              "recall@5": 0.5,
+              "precision@5": 0.2,
+              "recall@10": 0.5,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "httpx-12",
+          "repo": "httpx",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 95.08809000044494,
+          "server_took_ms": 77.83,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "tests/test_auth.py",
+              "start_line": 44,
+              "end_line": 66,
+              "symbol": "tests.test_auth.test_digest_auth_with_401"
+            },
+            {
+              "rank": 2,
+              "path": "tests/client/test_auth.py",
+              "start_line": 556,
+              "end_line": 593,
+              "symbol": "tests.client.test_auth.test_digest_auth_resets_nonce_count_after_401"
+            },
+            {
+              "rank": 3,
+              "path": "tests/client/test_auth.py",
+              "start_line": 52,
+              "end_line": 57,
+              "symbol": "tests.client.test_auth.DigestApp.__call__"
+            },
+            {
+              "rank": 4,
+              "path": "tests/test_auth.py",
+              "start_line": 69,
+              "end_line": 104,
+              "symbol": "tests.test_auth.test_digest_auth_with_401_nonce_counting"
+            },
+            {
+              "rank": 5,
+              "path": "tests/test_auth.py",
+              "start_line": 146,
+              "end_line": 188,
+              "symbol": "tests.test_auth.test_digest_auth_rfc_2069"
+            },
+            {
+              "rank": 6,
+              "path": "tests/test_auth.py",
+              "start_line": 29,
+              "end_line": 41,
+              "symbol": "tests.test_auth.test_digest_auth_with_200"
+            },
+            {
+              "rank": 7,
+              "path": "tests/client/test_auth.py",
+              "start_line": 59,
+              "end_line": 84,
+              "symbol": "tests.client.test_auth.DigestApp.challenge_send"
+            },
+            {
+              "rank": 8,
+              "path": "httpx/_auth.py",
+              "start_line": 224,
+              "end_line": 253,
+              "symbol": "httpx._auth.DigestAuth._parse_challenge"
+            },
+            {
+              "rank": 9,
+              "path": "tests/client/test_auth.py",
+              "start_line": 526,
+              "end_line": 536,
+              "symbol": "tests.client.test_auth.test_digest_auth_incorrect_credentials"
+            },
+            {
+              "rank": 10,
+              "path": "httpx/_auth.py",
+              "start_line": 193,
+              "end_line": 222,
+              "symbol": "httpx._auth.DigestAuth.auth_flow"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "httpx/_auth.py",
+              "rank": 8
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "httpx/_auth.py",
+              "symbol": "httpx._auth.DigestAuth.auth_flow",
+              "rank": 10
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.125,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.1,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "httpx-13",
+          "repo": "httpx",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 103.54593299962289,
+          "server_took_ms": 90.66,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "httpx/_decoders.py",
+              "start_line": 56,
+              "end_line": 62,
+              "symbol": "httpx._decoders.DeflateDecoder"
+            },
+            {
+              "rank": 2,
+              "path": "tests/test_decoders.py",
+              "start_line": 33,
+              "end_line": 48,
+              "symbol": "tests.test_decoders.test_zlib"
+            },
+            {
+              "rank": 3,
+              "path": "tests/test_decoders.py",
+              "start_line": 14,
+              "end_line": 30,
+              "symbol": "tests.test_decoders.test_deflate"
+            },
+            {
+              "rank": 4,
+              "path": "httpx/_decoders.py",
+              "start_line": 63,
+              "end_line": 65,
+              "symbol": "httpx._decoders.DeflateDecoder.__init__"
+            },
+            {
+              "rank": 5,
+              "path": "httpx/_decoders.py",
+              "start_line": 92,
+              "end_line": 93,
+              "symbol": "httpx._decoders.GZipDecoder.__init__"
+            },
+            {
+              "rank": 6,
+              "path": "httpx/_decoders.py",
+              "start_line": 67,
+              "end_line": 76,
+              "symbol": "httpx._decoders.DeflateDecoder.decode"
+            },
+            {
+              "rank": 7,
+              "path": "httpx/_decoders.py",
+              "start_line": 85,
+              "end_line": 91,
+              "symbol": "httpx._decoders.GZipDecoder"
+            },
+            {
+              "rank": 8,
+              "path": "httpx/_decoders.py",
+              "start_line": 170,
+              "end_line": 178,
+              "symbol": "httpx._decoders.ZStandardDecoder.__init__"
+            },
+            {
+              "rank": 9,
+              "path": "httpx/_decoders.py",
+              "start_line": 78,
+              "end_line": 82,
+              "symbol": "httpx._decoders.DeflateDecoder.flush"
+            },
+            {
+              "rank": 10,
+              "path": "tests/test_decoders.py",
+              "start_line": 51,
+              "end_line": 62,
+              "symbol": "tests.test_decoders.test_gzip"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "httpx/_decoders.py",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "httpx/_decoders.py",
+              "symbol": "httpx._decoders.DeflateDecoder.decode",
+              "rank": 6
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.16666666666666666,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "httpx-14",
+          "repo": "httpx",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 103.07360100023288,
+          "server_took_ms": 88.09,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "docs/advanced/timeouts.md",
+              "start_line": 51,
+              "end_line": 71,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "httpx/_config.py",
+              "start_line": 86,
+              "end_line": 130,
+              "symbol": "httpx._config.Timeout.__init__"
+            },
+            {
+              "rank": 3,
+              "path": "httpx/_config.py",
+              "start_line": 72,
+              "end_line": 85,
+              "symbol": "httpx._config.Timeout"
+            },
+            {
+              "rank": 4,
+              "path": "tests/test_timeouts.py",
+              "start_line": 36,
+              "end_line": 44,
+              "symbol": "tests.test_timeouts.test_pool_timeout"
+            },
+            {
+              "rank": 5,
+              "path": "tests/test_config.py",
+              "start_line": 108,
+              "end_line": 110,
+              "symbol": "tests.test_config.test_timeout_all_parameters_set"
+            },
+            {
+              "rank": 6,
+              "path": "tests/test_timeouts.py",
+              "start_line": 25,
+              "end_line": 33,
+              "symbol": "tests.test_timeouts.test_connect_timeout"
+            },
+            {
+              "rank": 7,
+              "path": "httpx/_config.py",
+              "start_line": 149,
+              "end_line": 156,
+              "symbol": "httpx._config.Timeout.__repr__"
+            },
+            {
+              "rank": 8,
+              "path": "tests/test_timeouts.py",
+              "start_line": 15,
+              "end_line": 22,
+              "symbol": "tests.test_timeouts.test_write_timeout"
+            },
+            {
+              "rank": 9,
+              "path": "httpx/_exceptions.py",
+              "start_line": 158,
+              "end_line": 161,
+              "symbol": "httpx._exceptions.PoolTimeout"
+            },
+            {
+              "rank": 10,
+              "path": "httpx/_client.py",
+              "start_line": 253,
+              "end_line": 255,
+              "symbol": "httpx._client.BaseClient.timeout"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "httpx/_config.py",
+              "rank": 2
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "httpx/_config.py",
+              "symbol": "httpx._config.Timeout.__init__",
+              "rank": 2
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "httpx-15",
+          "repo": "httpx",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 86.84546499989665,
+          "server_took_ms": 70.99,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "httpx/_urls.py",
+              "start_line": 282,
+              "end_line": 297,
+              "symbol": "httpx._urls.URL.raw_path"
+            },
+            {
+              "rank": 2,
+              "path": "docs/advanced/extensions.md",
+              "start_line": 151,
+              "end_line": 210,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "tests/client/test_client.py",
+              "start_line": 204,
+              "end_line": 207,
+              "symbol": "tests.client.test_client.test_merge_relative_url_with_path"
+            },
+            {
+              "rank": 4,
+              "path": "tests/client/test_client.py",
+              "start_line": 198,
+              "end_line": 201,
+              "symbol": "tests.client.test_client.test_merge_relative_url"
+            },
+            {
+              "rank": 5,
+              "path": "tests/client/test_client.py",
+              "start_line": 216,
+              "end_line": 219,
+              "symbol": "tests.client.test_client.test_merge_relative_url_with_path_including_colon"
+            },
+            {
+              "rank": 6,
+              "path": "tests/client/test_client.py",
+              "start_line": 210,
+              "end_line": 213,
+              "symbol": "tests.client.test_client.test_merge_relative_url_with_dotted_path"
+            },
+            {
+              "rank": 7,
+              "path": "httpx/_urls.py",
+              "start_line": 244,
+              "end_line": 255,
+              "symbol": "httpx._urls.URL.path"
+            },
+            {
+              "rank": 8,
+              "path": "tests/client/test_proxies.py",
+              "start_line": 7,
+              "end_line": 13,
+              "symbol": "tests.client.test_proxies.url_to_origin"
+            },
+            {
+              "rank": 9,
+              "path": "tests/client/test_client.py",
+              "start_line": 222,
+              "end_line": 229,
+              "symbol": "tests.client.test_client.test_merge_relative_url_with_encoded_slashes"
+            },
+            {
+              "rank": 10,
+              "path": "httpx/_urls.py",
+              "start_line": 1,
+              "end_line": 14,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "httpx/_urls.py",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "httpx/_urls.py",
+              "symbol": "httpx._urls.URL.raw_path",
+              "rank": 1
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "zod-11",
+          "repo": "zod",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 113.99240299988378,
+          "server_took_ms": 92.85,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "CHANGELOG.md",
+              "start_line": 201,
+              "end_line": 255,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "src/types.ts",
+              "start_line": 2542,
+              "end_line": 2570,
+              "symbol": "src/types.deepPartialify"
+            },
+            {
+              "rank": 3,
+              "path": "deno/lib/types.ts",
+              "start_line": 2542,
+              "end_line": 2570,
+              "symbol": "deno/lib/types.deepPartialify"
+            },
+            {
+              "rank": 4,
+              "path": "README_ZH.md",
+              "start_line": 751,
+              "end_line": 810,
+              "symbol": null
+            },
+            {
+              "rank": 5,
+              "path": "CHANGELOG.md",
+              "start_line": 101,
+              "end_line": 160,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "README_KO.md",
+              "start_line": 1401,
+              "end_line": 1460,
+              "symbol": null
+            },
+            {
+              "rank": 7,
+              "path": "CHANGELOG.md",
+              "start_line": 51,
+              "end_line": 110,
+              "symbol": null
+            },
+            {
+              "rank": 8,
+              "path": "src/__tests__/partials.test.ts",
+              "start_line": 101,
+              "end_line": 160,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "src/types.ts",
+              "start_line": 2588,
+              "end_line": 2694,
+              "symbol": "src/types.ZodObject._parse"
+            },
+            {
+              "rank": 10,
+              "path": "src/__tests__/generics.test.ts",
+              "start_line": 8,
+              "end_line": 20,
+              "symbol": "src/__tests__/generics.test.stripOuter"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/types.ts",
+              "rank": 2
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/types.ts",
+              "symbol": "src/types.deepPartialify",
+              "rank": 2
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "zod-12",
+          "repo": "zod",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 88.77659199970367,
+          "server_took_ms": 72.28,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "deno/lib/types.ts",
+              "start_line": 3468,
+              "end_line": 3521,
+              "symbol": "deno/lib/types.ZodIntersection._parse"
+            },
+            {
+              "rank": 2,
+              "path": "src/types.ts",
+              "start_line": 3468,
+              "end_line": 3521,
+              "symbol": "src/types.ZodIntersection._parse"
+            },
+            {
+              "rank": 3,
+              "path": "src/__tests__/intersection.test.ts",
+              "start_line": 1,
+              "end_line": 60,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "deno/lib/__tests__/intersection.test.ts",
+              "start_line": 51,
+              "end_line": 110,
+              "symbol": null
+            },
+            {
+              "rank": 5,
+              "path": "deno/lib/types.ts",
+              "start_line": 504,
+              "end_line": 506,
+              "symbol": "deno/lib/types.ZodType.and"
+            },
+            {
+              "rank": 6,
+              "path": "src/__tests__/intersection.test.ts",
+              "start_line": 51,
+              "end_line": 110,
+              "symbol": null
+            },
+            {
+              "rank": 7,
+              "path": "src/types.ts",
+              "start_line": 504,
+              "end_line": 506,
+              "symbol": "src/types.ZodType.and"
+            },
+            {
+              "rank": 8,
+              "path": "deno/lib/__tests__/intersection.test.ts",
+              "start_line": 1,
+              "end_line": 60,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "deno/lib/types.ts",
+              "start_line": 3460,
+              "end_line": 3467,
+              "symbol": "deno/lib/types.ZodIntersection"
+            },
+            {
+              "rank": 10,
+              "path": "src/types.ts",
+              "start_line": 3460,
+              "end_line": 3467,
+              "symbol": "src/types.ZodIntersection"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/types.ts",
+              "rank": 2
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/types.ts",
+              "symbol": "src/types.ZodIntersection._parse",
+              "rank": 2
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.5,
+              "recall@5": 0.5,
+              "precision@5": 0.2,
+              "recall@10": 0.5,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "zod-13",
+          "repo": "zod",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 99.50057199966977,
+          "server_took_ms": 83.09,
+          "total_results": 200,
+          "results_examined": 40,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "src/standard-schema.ts",
+              "start_line": 54,
+              "end_line": 57,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "deno/lib/standard-schema.ts",
+              "start_line": 54,
+              "end_line": 57,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "src/types.ts",
+              "start_line": 4228,
+              "end_line": 4230,
+              "symbol": "src/types.ZodLazy.schema"
+            },
+            {
+              "rank": 4,
+              "path": "deno/lib/types.ts",
+              "start_line": 4228,
+              "end_line": 4230,
+              "symbol": "deno/lib/types.ZodLazy.schema"
+            },
+            {
+              "rank": 5,
+              "path": "src/standard-schema.ts",
+              "start_line": 88,
+              "end_line": 91,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "src/standard-schema.ts",
+              "start_line": 35,
+              "end_line": 43,
+              "symbol": null
+            },
+            {
+              "rank": 7,
+              "path": "deno/lib/standard-schema.ts",
+              "start_line": 88,
+              "end_line": 91,
+              "symbol": null
+            },
+            {
+              "rank": 8,
+              "path": "deno/lib/standard-schema.ts",
+              "start_line": 35,
+              "end_line": 43,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "src/standard-schema.ts",
+              "start_line": 64,
+              "end_line": 67,
+              "symbol": null
+            },
+            {
+              "rank": 10,
+              "path": "src/standard-schema.ts",
+              "start_line": 102,
+              "end_line": 119,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/types.ts",
+              "rank": 3
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/types.ts",
+              "symbol": "src/types.ZodLazy._parse",
+              "rank": 21
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.047619047619047616,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 0.0,
+              "precision@10": 0.0
+            }
+          }
+        },
+        {
+          "id": "zod-14",
+          "repo": "zod",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 54.78994299983242,
+          "server_took_ms": 44.78,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "deno/lib/README.md",
+              "start_line": 1951,
+              "end_line": 2010,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "deno/lib/__tests__/promise.test.ts",
+              "start_line": 1,
+              "end_line": 32,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "deno/lib/types.ts",
+              "start_line": 4534,
+              "end_line": 4561,
+              "symbol": "deno/lib/types.ZodPromise._parse"
+            },
+            {
+              "rank": 4,
+              "path": "deno/lib/__tests__/promise.test.ts",
+              "start_line": 59,
+              "end_line": 59,
+              "symbol": "deno/lib/__tests__/promise.test.bad"
+            },
+            {
+              "rank": 5,
+              "path": "README_ZH.md",
+              "start_line": 1351,
+              "end_line": 1410,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "README.md",
+              "start_line": 1951,
+              "end_line": 2010,
+              "symbol": null
+            },
+            {
+              "rank": 7,
+              "path": "src/types.ts",
+              "start_line": 4534,
+              "end_line": 4561,
+              "symbol": "src/types.ZodPromise._parse"
+            },
+            {
+              "rank": 8,
+              "path": "deno/lib/__tests__/promise.test.ts",
+              "start_line": 60,
+              "end_line": 95,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "deno/lib/types.ts",
+              "start_line": 268,
+              "end_line": 315,
+              "symbol": "deno/lib/types.ZodType.~validate"
+            },
+            {
+              "rank": 10,
+              "path": "deno/lib/__tests__/promise.test.ts",
+              "start_line": 39,
+              "end_line": 58,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/types.ts",
+              "rank": 7
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/types.ts",
+              "symbol": "src/types.ZodPromise._parse",
+              "rank": 7
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.14285714285714285,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.14285714285714285,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "zod-15",
+          "repo": "zod",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 55.90009699972143,
+          "server_took_ms": 45.91,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "src/types.ts",
+              "start_line": 4628,
+              "end_line": 4747,
+              "symbol": "src/types.ZodEffects._parse"
+            },
+            {
+              "rank": 2,
+              "path": "deno/lib/types.ts",
+              "start_line": 4628,
+              "end_line": 4747,
+              "symbol": "deno/lib/types.ZodEffects._parse"
+            },
+            {
+              "rank": 3,
+              "path": "deno/lib/__tests__/async-parsing.test.ts",
+              "start_line": 353,
+              "end_line": 392,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "src/__tests__/async-parsing.test.ts",
+              "start_line": 352,
+              "end_line": 391,
+              "symbol": null
+            },
+            {
+              "rank": 5,
+              "path": "deno/lib/__tests__/async-parsing.test.ts",
+              "start_line": 346,
+              "end_line": 352,
+              "symbol": "deno/lib/__tests__/async-parsing.test.base"
+            },
+            {
+              "rank": 6,
+              "path": "src/types.ts",
+              "start_line": 228,
+              "end_line": 234,
+              "symbol": "src/types.ZodType._parseSync"
+            },
+            {
+              "rank": 7,
+              "path": "src/__tests__/async-parsing.test.ts",
+              "start_line": 345,
+              "end_line": 351,
+              "symbol": "src/__tests__/async-parsing.test.base"
+            },
+            {
+              "rank": 8,
+              "path": "deno/lib/__tests__/async-refinements.test.ts",
+              "start_line": 1,
+              "end_line": 47,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "deno/lib/types.ts",
+              "start_line": 5106,
+              "end_line": 5149,
+              "symbol": "deno/lib/types.ZodPipeline._parse"
+            },
+            {
+              "rank": 10,
+              "path": "src/types.ts",
+              "start_line": 236,
+              "end_line": 239,
+              "symbol": "src/types.ZodType._parseAsync"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "src/types.ts",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "src/types.ts",
+              "symbol": "src/types.ZodEffects._parse",
+              "rank": 1
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "cobra-11",
+          "repo": "cobra",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 83.20658000002368,
+          "server_took_ms": 65.89,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "command.go",
+              "start_line": 1969,
+              "end_line": 2035,
+              "symbol": "github.com/spf13/cobra.defaultUsageFunc"
+            },
+            {
+              "rank": 2,
+              "path": "command_test.go",
+              "start_line": 1106,
+              "end_line": 1114,
+              "symbol": "github.com/spf13/cobra.TestFlagsInUsage"
+            },
+            {
+              "rank": 3,
+              "path": "doc/md_docs.go",
+              "start_line": 32,
+              "end_line": 49,
+              "symbol": "github.com/spf13/cobra/doc.printOptions"
+            },
+            {
+              "rank": 4,
+              "path": "command.go",
+              "start_line": 478,
+              "end_line": 480,
+              "symbol": "github.com/spf13/cobra.Command.Usage"
+            },
+            {
+              "rank": 5,
+              "path": "doc/rest_docs.go",
+              "start_line": 30,
+              "end_line": 49,
+              "symbol": "github.com/spf13/cobra/doc.printOptionsReST"
+            },
+            {
+              "rank": 6,
+              "path": "command.go",
+              "start_line": 2042,
+              "end_line": 2057,
+              "symbol": "github.com/spf13/cobra.defaultHelpFunc"
+            },
+            {
+              "rank": 7,
+              "path": "command_test.go",
+              "start_line": 1904,
+              "end_line": 1905,
+              "symbol": null
+            },
+            {
+              "rank": 8,
+              "path": "command.go",
+              "start_line": 1936,
+              "end_line": 1968,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "command.go",
+              "start_line": 474,
+              "end_line": 477,
+              "symbol": null
+            },
+            {
+              "rank": 10,
+              "path": "command.go",
+              "start_line": 524,
+              "end_line": 525,
+              "symbol": null
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "command.go",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "command.go",
+              "symbol": "github.com/spf13/cobra.defaultUsageFunc",
+              "rank": 1
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "cobra-12",
+          "repo": "cobra",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 83.8966410001376,
+          "server_took_ms": 72.53,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "doc/util.go",
+              "start_line": 26,
+              "end_line": 37,
+              "symbol": "github.com/spf13/cobra/doc.hasSeeAlso"
+            },
+            {
+              "rank": 2,
+              "path": "doc/util.go",
+              "start_line": 1,
+              "end_line": 25,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "command.go",
+              "start_line": 1602,
+              "end_line": 1616,
+              "symbol": "github.com/spf13/cobra.Command.IsAvailableCommand"
+            },
+            {
+              "rank": 4,
+              "path": "command_test.go",
+              "start_line": 1906,
+              "end_line": 1911,
+              "symbol": "github.com/spf13/cobra.TestHiddenCommandIsHidden"
+            },
+            {
+              "rank": 5,
+              "path": "command_test.go",
+              "start_line": 1904,
+              "end_line": 1905,
+              "symbol": null
+            },
+            {
+              "rank": 6,
+              "path": "command.go",
+              "start_line": 1657,
+              "end_line": 1669,
+              "symbol": "github.com/spf13/cobra.Command.HasAvailableSubCommands"
+            },
+            {
+              "rank": 7,
+              "path": "command_test.go",
+              "start_line": 1116,
+              "end_line": 1127,
+              "symbol": "github.com/spf13/cobra.TestHelpExecutedOnNonRunnableChild"
+            },
+            {
+              "rank": 8,
+              "path": "command_test.go",
+              "start_line": 1219,
+              "end_line": 1230,
+              "symbol": "github.com/spf13/cobra.TestLongVersionFlagOnlyInHelpWhenShortPredefined"
+            },
+            {
+              "rank": 9,
+              "path": "command_test.go",
+              "start_line": 1208,
+              "end_line": 1217,
+              "symbol": "github.com/spf13/cobra.TestShortAndLongVersionFlagInHelp"
+            },
+            {
+              "rank": 10,
+              "path": "command.go",
+              "start_line": 1969,
+              "end_line": 2035,
+              "symbol": "github.com/spf13/cobra.defaultUsageFunc"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "command.go",
+              "rank": 3
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "command.go",
+              "symbol": "github.com/spf13/cobra.Command.IsAvailableCommand",
+              "rank": 3
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "cobra-13",
+          "repo": "cobra",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 79.52871600036815,
+          "server_took_ms": 66.75,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "command.go",
+              "start_line": 524,
+              "end_line": 525,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "command.go",
+              "start_line": 1534,
+              "end_line": 1535,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "command_test.go",
+              "start_line": 953,
+              "end_line": 964,
+              "symbol": "github.com/spf13/cobra.TestHelpCommandExecutedOnChild"
+            },
+            {
+              "rank": 4,
+              "path": "command_test.go",
+              "start_line": 1116,
+              "end_line": 1127,
+              "symbol": "github.com/spf13/cobra.TestHelpExecutedOnNonRunnableChild"
+            },
+            {
+              "rank": 5,
+              "path": "command_test.go",
+              "start_line": 941,
+              "end_line": 951,
+              "symbol": "github.com/spf13/cobra.TestHelpCommandExecuted"
+            },
+            {
+              "rank": 6,
+              "path": "command_test.go",
+              "start_line": 1075,
+              "end_line": 1086,
+              "symbol": "github.com/spf13/cobra.TestHelpFlagExecutedOnChild"
+            },
+            {
+              "rank": 7,
+              "path": "command.go",
+              "start_line": 1969,
+              "end_line": 2035,
+              "symbol": "github.com/spf13/cobra.defaultUsageFunc"
+            },
+            {
+              "rank": 8,
+              "path": "command.go",
+              "start_line": 478,
+              "end_line": 480,
+              "symbol": "github.com/spf13/cobra.Command.Usage"
+            },
+            {
+              "rank": 9,
+              "path": "doc/util.go",
+              "start_line": 47,
+              "end_line": 49,
+              "symbol": null
+            },
+            {
+              "rank": 10,
+              "path": "command_test.go",
+              "start_line": 1106,
+              "end_line": 1114,
+              "symbol": "github.com/spf13/cobra.TestFlagsInUsage"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "command.go",
+              "rank": 1
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "command.go",
+              "symbol": "github.com/spf13/cobra.Command.Name",
+              "rank": 15
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 1.0,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.06666666666666667,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 0.0,
+              "precision@10": 0.0
+            }
+          }
+        },
+        {
+          "id": "cobra-14",
+          "repo": "cobra",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 97.35645799992199,
+          "server_took_ms": 84.48,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "site/content/user_guide.md",
+              "start_line": 651,
+              "end_line": 710,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "cobra.go",
+              "start_line": 1,
+              "end_line": 60,
+              "symbol": null
+            },
+            {
+              "rank": 3,
+              "path": "command.go",
+              "start_line": 818,
+              "end_line": 820,
+              "symbol": null
+            },
+            {
+              "rank": 4,
+              "path": "command.go",
+              "start_line": 1337,
+              "end_line": 1363,
+              "symbol": "github.com/spf13/cobra.Command.AddCommand"
+            },
+            {
+              "rank": 5,
+              "path": "command.go",
+              "start_line": 1887,
+              "end_line": 1889,
+              "symbol": "github.com/spf13/cobra.Command.Parent"
+            },
+            {
+              "rank": 6,
+              "path": "command.go",
+              "start_line": 164,
+              "end_line": 260,
+              "symbol": "github.com/spf13/cobra.Command"
+            },
+            {
+              "rank": 7,
+              "path": "command.go",
+              "start_line": 1,
+              "end_line": 44,
+              "symbol": null
+            },
+            {
+              "rank": 8,
+              "path": "site/content/user_guide.md",
+              "start_line": 701,
+              "end_line": 760,
+              "symbol": null
+            },
+            {
+              "rank": 9,
+              "path": "command_test.go",
+              "start_line": 1402,
+              "end_line": 1429,
+              "symbol": "github.com/spf13/cobra.TestVisitParents"
+            },
+            {
+              "rank": 10,
+              "path": "command_test.go",
+              "start_line": 1719,
+              "end_line": 1786,
+              "symbol": "github.com/spf13/cobra.testPersistentHooks"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "command.go",
+              "rank": 3
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "command.go",
+              "symbol": "github.com/spf13/cobra.Command.AddCommand",
+              "rank": 4
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.3333333333333333,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.25,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            }
+          }
+        },
+        {
+          "id": "cobra-15",
+          "repo": "cobra",
+          "effective_signals": [
+            "semantic"
+          ],
+          "embedding_model": "jinaai/jina-embeddings-v2-base-code",
+          "notice": null,
+          "http_latency_ms": 100.99544400009108,
+          "server_took_ms": 87.79,
+          "total_results": 200,
+          "results_examined": 20,
+          "top_results": [
+            {
+              "rank": 1,
+              "path": "shell_completions.go",
+              "start_line": 1,
+              "end_line": 23,
+              "symbol": null
+            },
+            {
+              "rank": 2,
+              "path": "completions.go",
+              "start_line": 47,
+              "end_line": 50,
+              "symbol": "github.com/spf13/cobra.flagCompError"
+            },
+            {
+              "rank": 3,
+              "path": "completions_test.go",
+              "start_line": 3584,
+              "end_line": 3646,
+              "symbol": "github.com/spf13/cobra.TestArgsNotDetectedAsFlagsCompletionInGo"
+            },
+            {
+              "rank": 4,
+              "path": "command_test.go",
+              "start_line": 2498,
+              "end_line": 2507,
+              "symbol": "github.com/spf13/cobra.TestFParseErrWhitelistBackwardCompatibility"
+            },
+            {
+              "rank": 5,
+              "path": "completions_test.go",
+              "start_line": 1931,
+              "end_line": 2042,
+              "symbol": "github.com/spf13/cobra.TestFlagCompletionWithNotInterspersedArgs"
+            },
+            {
+              "rank": 6,
+              "path": "completions_test.go",
+              "start_line": 2787,
+              "end_line": 2848,
+              "symbol": "github.com/spf13/cobra.TestCompleteWithDisableFlagParsing"
+            },
+            {
+              "rank": 7,
+              "path": "command_test.go",
+              "start_line": 604,
+              "end_line": 614,
+              "symbol": "github.com/spf13/cobra.TestFlagInvalidInput"
+            },
+            {
+              "rank": 8,
+              "path": "bash_completions.go",
+              "start_line": 696,
+              "end_line": 698,
+              "symbol": "github.com/spf13/cobra.nonCompletableFlag"
+            },
+            {
+              "rank": 9,
+              "path": "completions_test.go",
+              "start_line": 844,
+              "end_line": 963,
+              "symbol": "github.com/spf13/cobra.TestRequiredFlagNameCompletionInGo"
+            },
+            {
+              "rank": 10,
+              "path": "completions.go",
+              "start_line": 581,
+              "end_line": 612,
+              "symbol": "github.com/spf13/cobra.getFlagNameCompletions"
+            }
+          ],
+          "file_hits": [
+            {
+              "path": "completions.go",
+              "rank": 2
+            }
+          ],
+          "symbol_hits": [
+            {
+              "path": "completions.go",
+              "symbol": "github.com/spf13/cobra.checkIfFlagCompletion",
+              "rank": 18
+            }
+          ],
+          "metrics": {
+            "file": {
+              "mrr": 0.5,
+              "recall@5": 1.0,
+              "precision@5": 0.2,
+              "recall@10": 1.0,
+              "precision@10": 0.1
+            },
+            "symbol": {
+              "mrr": 0.05555555555555555,
+              "recall@5": 0.0,
+              "precision@5": 0.0,
+              "recall@10": 0.0,
+              "precision@10": 0.0
+            }
+          }
+        }
+      ]
+    }
+  }
+}

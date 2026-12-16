@@ -106,12 +106,12 @@ The last column names the regression tests. Python tests are in `tests/`. What t
 | L06 | Medium | FIXED | B | `test_markdown_export_keeps_inline_values_and_multiline_blocks_inert` (`test_export.py`) |
 | L07 | Medium | FIXED | B | `test_insufficient_interpretation_status_and_learning_evidence_match_api` (`test_export.py`) |
 | T01 | High | FIXED | B | `e2e/tests/teardown.spec.ts`: `teardown preserves the caller-owned scratch directory` |
-| T02 | Medium | Step 7 (evaluation runners) | – | – |
-| T03 | Medium | Step 7 (evaluation runners) | – | – |
+| T02 | Medium | FIXED | Step 7 | `test_a_failed_query_embedding_is_rejected_although_the_index_is_available` (`evals/test_evals.py`)<br>`test_degraded_pages_are_rejected` (`evals/test_evals.py`)<br>`test_each_query_records_its_signals_and_model` (`evals/test_evals.py`) |
+| T03 | Medium | FIXED | Step 7 | `test_static_confidence_mismatch_is_a_target_match_but_not_a_full_match` (`evals/test_evals.py`)<br>`test_static_wrong_target_fails_both_metrics` (`evals/test_evals.py`) |
 | T04 | Medium | FIXED | A | `test_search_terms_follow_an_edit_that_keeps_every_count` (`test_incremental.py`)<br>`test_go_package_and_manifest_changes_match_a_full_rebuild` (`test_incremental.py`) |
 | T05 | Medium | FIXED | A | `test_a_sampler_that_fails_fails_the_test` (`test_memory_budget.py`)<br>`test_a_job_that_takes_too_long_is_stopped_with_its_children` (`test_memory_budget.py`) |
 | T06 | Low | FIXED | B | `test_serve_hands_an_already_bound_ephemeral_socket_to_uvicorn` (`test_cli.py`) |
-| T07 | Low | Step 7 (evaluation runners) | – | – |
+| T07 | Low | FIXED | Step 7 | `test_reports_need_a_command_inputs_and_an_environment` (`evals/test_evals.py`)<br>Note: the older figures were not measured again. They are marked as unverified in DESIGN_DECISIONS. |
 
 ## Index integrity, jobs and resource limits
 
