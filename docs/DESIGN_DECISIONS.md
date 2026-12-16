@@ -385,6 +385,17 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
 - **Problem:** the embed phase ran before git history and before the repository became `ready`, so a first import was unusable until all embeddings were computed.
 - **Decision:** the order is now chunk, git, embed. The repository is published as `ready` before embedding starts, while the job continues with `embed` progress. If that phase is interrupted, the run fails but the repository stays `ready`.
 
+## Integration round 3
+
+### Semantic search while embeddings are computed
+- The repository is `ready` while its job is still in the `embed` phase. The UI polls that job and shows progress in the status bar and on Overview, Search and Ask, so partial semantic results are not mistaken for complete ones.
+
+### Git insights for unknown paths
+- `/git/history` and `/git/cochange` answer `404 path-not-found` for a path that is neither in the index nor in the recorded history. They used to answer an empty 200, which reads as "this file has no history". Deleted and renamed files still work.
+
+### Evaluation runners and the git sandbox
+- `evals/common.py` keeps its own copy of the sandbox flags, because the runners only use the installed CLI. `tests/test_repo_rules.py` fails if the two lists differ.
+
 ## Tooling
 
 ### Frontend toolchain
