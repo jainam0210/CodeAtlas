@@ -16,12 +16,15 @@ from __future__ import annotations
 
 import builtins
 import sys
-from dataclasses import dataclass
+from collections import Counter, deque
+from dataclasses import dataclass, field
 
 from codeatlas.parsing.facts import FileFacts, ImportFact
 from codeatlas.resolve.common import (
     CLASS_KINDS,
     IMPORT_CYCLE,
+    LOCAL_VALUE,
+    Conf,
     EdgeSink,
     ImportPath,
     Target,
@@ -30,9 +33,11 @@ from codeatlas.resolve.common import (
     enclosing_class,
     member,
     method_by_name,
+    one_of,
+    stronger,
     top_level,
     unique_by_name,
-    walk_mro,
+    weakest,
 )
 from codeatlas.resolve.context import EdgeOut, FileRow, Lookup, SymRow, dirname
 
@@ -41,6 +46,9 @@ DYNAMIC_EVAL = frozenset({"eval", "exec", "compile", "__import__"})
 STDLIB = frozenset(sys.stdlib_module_names)
 PY = frozenset({"python"})
 MAX_DEPTH = 8
+MAX_MRO = 200  # classes considered for one method resolution order
+MAX_BASE_DEPTH = 50
+NOT_CLASSES = ("object", "Generic", "Protocol")  # bases that define no methods of interest
 
 
 def _is_ancestor(prefix: str, directory: str) -> bool:
@@ -54,10 +62,21 @@ def external_for(module: str) -> Target:
 
 @dataclass(slots=True)
 class Binding:
-    """A local name bound by an import."""
+    """What a name is bound to."""
 
     target: Target
     module: str | None = None  # dotted module name for module bindings
+    #: The name has a value here that cannot be determined, so a definition of the same name
+    #: elsewhere in the repository is not a candidate.
+    opaque: bool = False
+
+
+@dataclass(slots=True)
+class ScopeImports:
+    """The import statements that bind names in one scope."""
+
+    named: dict[str, list[tuple[ImportFact, str]]] = field(default_factory=dict)
+    stars: list[ImportFact] = field(default_factory=list)
 
 
 class PythonModules:
@@ -136,50 +155,104 @@ class PythonModules:
         return target
 
 
+@dataclass(slots=True)
+class MroEntry:
+    """A class in a method resolution order; ``sym`` is None for one outside the
+    repository, which is identified by its package and name."""
+
+    key: int | tuple[str, str]
+    sym: SymRow | None
+    confidence: Conf  # of the inheritance edges that lead to it
+
+
+def merge_c3(orders: list[list[MroEntry]]) -> tuple[list[MroEntry], bool]:
+    """The C3 merge. When no consistent order exists, the first remaining class is taken
+    and the second value is False."""
+    best: dict[int | tuple[str, str], MroEntry] = {}
+    for entry in (e for order in orders for e in order):
+        known = best.get(entry.key)
+        if known is None or stronger(entry.confidence, known.confidence):
+            best[entry.key] = entry
+    queues = [deque(e.key for e in order) for order in orders if order]
+    later = Counter(key for queue in queues for key in list(queue)[1:])
+    out: list[MroEntry] = []
+    consistent = True
+    while queues:
+        key = next((q[0] for q in queues if not later[q[0]]), None)
+        if key is None:
+            consistent = False
+            key = queues[0][0]
+        out.append(best[key])
+        for queue in queues:
+            if queue[0] == key:
+                queue.popleft()
+                if queue:
+                    later[queue[0]] -= 1
+            elif not consistent and key in queue:
+                queue.remove(key)
+                later[key] -= 1
+        queues = [q for q in queues if q]
+    return out, consistent
+
+
 class PythonResolver:
     def __init__(self, ctx: Lookup):
         self.ctx = ctx
         self.modules = PythonModules(ctx)
 
-    def _import_sources(
-        self, file_id: int
-    ) -> tuple[dict[str, tuple[ImportFact, str]], list[ImportFact]]:
-        """Collect the declarations without following any imports."""
-        named: dict[str, tuple[ImportFact, str]] = {}
-        stars: list[ImportFact] = []
+    def _import_sources(self, file_id: int) -> dict[int | None, ScopeImports]:
+        """The imports of each scope (symbol index, None for the module), without following
+        any. ``global`` names belong to the module."""
+        scopes: dict[int | None, ScopeImports] = {}
         facts = self.ctx.facts(file_id)
+
+        def bind(imp: ImportFact, name: str, original: str) -> None:
+            scope = imp.enclosing
+            if facts is not None and scope is not None and name in facts.symbols[scope].globals:
+                scope = None
+            named = scopes.setdefault(scope, ScopeImports()).named
+            named.setdefault(name, []).append((imp, original))
+
         for imp in facts.imports if facts is not None else ():
             if imp.kind == "import":
                 name = imp.alias or imp.module.split(".", 1)[0]
-                named[name] = (imp, name)
+                bind(imp, name, name)
             elif imp.kind == "from":
                 for n in imp.names:
                     if n.name == "*":
-                        stars.append(imp)
+                        scopes.setdefault(imp.enclosing, ScopeImports()).stars.append(imp)
                     else:
-                        named[n.alias or n.name] = (imp, n.name)
-        return named, stars
+                        bind(imp, n.alias or n.name, n.name)
+        return scopes
 
-    def _binding(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Binding | None:
-        named, stars = self.ctx.memo(
+    def _binding(
+        self,
+        file_id: int,
+        name: str,
+        depth: int,
+        seen: ImportPath,
+        scope: int | None = None,
+    ) -> Binding | None:
+        """What the imports of one scope bind ``name`` to."""
+        scopes = self.ctx.memo(
             ("py-import-sources", file_id), lambda: self._import_sources(file_id)
         )
+        imports = scopes.get(scope)
+        if imports is None:
+            return None
         importer = self.ctx.index.files[file_id].path
-        source = named.get(name)
-        if source is not None:
-            imp, original = source
-            if imp.kind == "import":
-                if imp.alias:
-                    return Binding(self.modules.resolve(imp, importer), imp.module)
-                return Binding(
-                    self.modules.resolve(ImportFact(original, "import", imp.line), importer),
-                    original,
-                )
-            mod = self.modules.resolve(imp, importer)
-            return self._from_name(imp, original, mod, importer, depth, seen)
+        sources = imports.named.get(name)
+        if sources is not None:
+            bindings = [
+                self._imported(imp, original, importer, depth, seen) for imp, original in sources
+            ]
+            target = one_of(self.ctx, [b.target for b in bindings], f"imports bind {name!r}")
+            same = [b for b in bindings if b.target.file_id == target.file_id]
+            conflict = target.kind == "none" and any(b.target.kind != "none" for b in bindings)
+            return Binding(target, same[-1].module if same else None, conflict)
 
         cycle = None
-        for imp in stars:
+        for imp in imports.stars:
             mod = self.modules.resolve(imp, importer)
             if mod.kind != "file" or mod.file_id is None:
                 continue
@@ -198,6 +271,18 @@ class PythonResolver:
             if found.reason == IMPORT_CYCLE:
                 cycle = Binding(found)
         return cycle
+
+    def _imported(
+        self, imp: ImportFact, original: str, importer: str, depth: int, seen: ImportPath
+    ) -> Binding:
+        """What one import statement binds for the name ``original``."""
+        if imp.kind != "import":
+            mod = self.modules.resolve(imp, importer)
+            return self._from_name(imp, original, mod, importer, depth, seen)
+        if imp.alias:
+            return Binding(self.modules.resolve(imp, importer), imp.module)
+        head = ImportFact(original, "import", imp.line)
+        return Binding(self.modules.resolve(head, importer), original)
 
     def _from_name(
         self, imp: ImportFact, name: str, mod: Target, importer: str, depth: int, seen: ImportPath
@@ -271,23 +356,72 @@ class PythonResolver:
         return self.ctx.memo(("py-bases", cls.id), lambda: self._bases(cls))
 
     def _bases(self, cls: SymRow) -> list[Target]:
-        out: list[Target] = []
-        for base in cls.fact.bases:
-            if base.name in ("object", "Generic", "Protocol"):
-                continue
-            out.append(self.resolve_dotted(cls.file_id, base.name, None))
-        return out
+        return [
+            self.resolve_dotted(cls.file_id, base.name, cls.fact.parent)
+            for base in cls.fact.bases
+            if base.name not in NOT_CLASSES
+        ]
 
-    def mro(self, cls: SymRow, include_self: bool = True) -> tuple[list[tuple[SymRow, str]], bool]:
-        return walk_mro(self.ctx, cls, self.bases_of, include_self=include_self)  # type: ignore[return-value]
+    def mro(self, cls: SymRow) -> tuple[list[tuple[SymRow, Conf]], bool]:
+        """Python's method resolution order (C3) over the bases in the repository, and
+        whether some base is not in it.
+
+        A base that is external or unresolved keeps its place in the order: it may define
+        any method, so the classes after it are ``inferred``. So is everything when the
+        bases have no consistent order (Python raises TypeError for such a class)."""
+        return self.ctx.memo(("py-mro", cls.id), lambda: self._mro(cls))
+
+    def _mro(self, cls: SymRow) -> tuple[list[tuple[SymRow, Conf]], bool]:
+        done: dict[int, list[MroEntry]] = {}
+        consistent = True
+
+        def linearize(sym: SymRow, path: frozenset[int]) -> list[MroEntry]:
+            nonlocal consistent
+            if sym.id in done:
+                return done[sym.id]
+            path = path | {sym.id}
+            orders: list[list[MroEntry]] = []
+            direct: list[MroEntry] = []
+            names = [b.name for b in sym.fact.bases if b.name not in NOT_CLASSES]
+            for name, base in zip(names, self.bases_of(sym), strict=True):
+                known = base.sym if base.kind == "symbol" else None
+                if known is None or known.kind not in CLASS_KINDS or len(done) > MAX_MRO:
+                    package = base.external[0] if base.external else ""
+                    order = [MroEntry((package, name.rsplit(".", 1)[-1]), None, "confirmed")]
+                elif known.id in path or len(path) > MAX_BASE_DEPTH:
+                    consistent = False
+                    continue
+                else:
+                    order = [
+                        MroEntry(e.key, e.sym, weakest(e.confidence, base.confidence))
+                        for e in linearize(known, path)
+                    ]
+                orders.append(order)
+                direct.append(order[0])
+            merged, ok = merge_c3([*orders, direct])
+            consistent = consistent and ok
+            done[sym.id] = [MroEntry(sym.id, sym, "confirmed"), *merged]
+            return done[sym.id]
+
+        order = linearize(cls, frozenset())
+        out: list[tuple[SymRow, Conf]] = []
+        certain: Conf = "confirmed"
+        for entry in order:
+            if entry.sym is None:
+                certain = weakest(certain, "inferred")
+                continue
+            certain = weakest(certain, entry.confidence)
+            own = entry.sym.id == cls.id
+            out.append((entry.sym, certain if consistent or own else weakest(certain, "inferred")))
+        return out, any(e.sym is None for e in order)
 
     def find_method(self, cls: SymRow, name: str, include_self: bool = True) -> Target:
-        chain, incomplete = self.mro(cls, include_self)
-        for owner, conf in chain:
+        chain, incomplete = self.mro(cls)
+        for owner, conf in chain if include_self else chain[1:]:
             found = member(self.ctx, owner, name)
             if found is not None:
                 via = None if owner.id == cls.id else f"inherited from {owner.qn}"
-                return Target.of_sym(found, conf, via)  # type: ignore[arg-type]
+                return Target.of_sym(found, conf, via)
         if incomplete:
             return Target.none(f"{name!r} may be inherited from an unresolved or external base")
         return Target.none(f"{name!r} is not defined on {cls.qn} or its bases")
@@ -329,8 +463,8 @@ class PythonResolver:
         """Resolve the leading part of a dotted name. ``import a.b`` makes ``a.b`` usable
         even when ``a`` itself is a namespace package, so the longest imported module
         prefix is tried first."""
-        binding = self._binding(file_id, parts[0], 0, frozenset())
-        if binding is not None and binding.module is not None and len(parts) > 1:
+        binding = self._scoped(file_id, parts[0], enclosing)
+        if binding.module is not None and len(parts) > 1:
             facts = self.ctx.facts(file_id)
             imported = {
                 i.module
@@ -343,31 +477,44 @@ class PythonResolver:
                     importer = self.ctx.index.files[file_id].path
                     target = self.modules.resolve(ImportFact(candidate, "import", 0), importer)
                     return target, parts[k:], candidate
-        head = self.resolve_name(file_id, parts[0], enclosing)
-        return head, parts[1:], binding.module if binding is not None else None
+        return binding.target, parts[1:], binding.module
 
-    def resolve_name(self, file_id: int, name: str, enclosing: int | None) -> Target:
+    def _scoped(self, file_id: int, name: str, enclosing: int | None) -> Binding:
+        """Resolve a name as Python does: in the innermost scope that binds it, by a
+        definition, an import, a parameter or an assignment."""
         row = self.ctx.file(file_id)
         if row is None or row.facts is None:
-            return Target.none("file has no facts")
+            return Binding(Target.none("file has no facts"))
         syms = self.ctx.symbols_of(file_id)
         facts = row.facts
         for idx in enclosing_chain(facts, enclosing):
             scope = syms[idx]
             if scope.kind in CLASS_KINDS and idx != enclosing:
                 continue  # class bodies are not enclosing scopes for nested functions
+            if name in scope.fact.globals:
+                break
             local = member(self.ctx, scope, name)
+            binding = self._binding(file_id, name, 0, frozenset(), idx)
+            assigned = name in scope.fact.locals
             if local is not None:
-                return Target.of_sym(local, "confirmed")
+                certain = not assigned and binding is None
+                return Binding(Target.of_sym(local, "confirmed" if certain else "inferred"))
+            if binding is not None:
+                # `from a import f` and `f = None` in one function: either may be called.
+                return (
+                    Binding(binding.target.weaken("inferred"), binding.module)
+                    if assigned
+                    else binding
+                )
+            if assigned:
+                return Binding(Target.none(f"{name!r} {LOCAL_VALUE}"), opaque=True)
         sym = top_level(syms, name)
         if sym is not None and sym.kind not in ("variable", "constant"):
-            return Target.of_sym(sym, "confirmed")
+            return Binding(Target.of_sym(sym, "confirmed"))
         binding = self._binding(file_id, name, 0, frozenset())
         if sym is not None and (binding is None or binding.target.kind == "none"):
-            return Target.of_sym(sym, "confirmed")
-        if binding is not None:
-            return binding.target
-        return Target.none(f"name {name!r} is not defined or imported")
+            return Binding(Target.of_sym(sym, "confirmed"))
+        return binding or Binding(Target.none(f"name {name!r} is not defined or imported"))
 
     # -- per-file resolution ---------------------------------------------------------------------
     def resolve_file(self, row: FileRow) -> list[EdgeOut]:
@@ -434,7 +581,7 @@ class PythonResolver:
         for sym in syms:
             if sym.kind not in CLASS_KINDS:
                 continue
-            bases = [b for b in sym.fact.bases if b.name not in ("object", "Generic", "Protocol")]
+            bases = [b for b in sym.fact.bases if b.name not in NOT_CLASSES]
             for base, target in zip(bases, self.bases_of(sym), strict=True):
                 sink.add("inherits", ("symbol", sym.id), target, name=base.name, line=base.line)
 
@@ -450,6 +597,7 @@ class PythonResolver:
                 call.receiver_kind,
                 call.enclosing,
                 call.reason,
+                call.shadowed,
             )
             if target is None:
                 continue  # builtin or external call: no edge (SPEC §6.4)
@@ -466,14 +614,20 @@ class PythonResolver:
         kind: str,
         enclosing: int | None,
         reason: str | None,
+        shadowed: bool,
     ) -> Target | None:
         if kind == "dynamic":
             return Target.none(reason or "dynamic call")
+        if shadowed:
+            if receiver is not None:
+                return method_by_name(self.ctx, name, PY, receiver)
+            return Target.none(f"{name!r} {LOCAL_VALUE}")
         if kind == "bare":
             if name in DYNAMIC_EVAL:
                 return Target.none("dynamic evaluation (eval/exec)")
-            target = self.resolve_name(row.id, name, enclosing)
-            if target.kind == "none" and target.reason != IMPORT_CYCLE:
+            bound = self._scoped(row.id, name, enclosing)
+            target = bound.target
+            if target.kind == "none" and target.reason != IMPORT_CYCLE and not bound.opaque:
                 if name in BUILTINS:
                     return None
                 return unique_by_name(

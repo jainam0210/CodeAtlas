@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import functools
 import re
 from collections.abc import Callable
+from dataclasses import dataclass, field
 
-import tree_sitter_language_pack as tslp
-from tree_sitter import Node, Query, QueryCursor
+from tree_sitter import Node
 
 from codeatlas.parsing.facts import (
     AssignFact,
@@ -34,18 +33,24 @@ NEXT_METHODS = frozenset({"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTI
 JS_WEB_FRAMEWORKS = ("express", "fastify", "koa", "@koa/router", "koa-router", "hono", "restify")
 _NEXT_APP_ROUTE = re.compile(r"(?:^|/)app/(.*?)/?route\.[cm]?[jt]sx?$")
 _NEXT_PAGES_API = re.compile(r"(?:^|/)pages/(api/.*?)(?:/index)?\.[cm]?[jt]sx?$")
-_SIMPLE = frozenset({"identifier", "this", "super", "property_identifier", "member_expression"})
-
-_ROUTE_QUERY = """
-(call_expression
-  function: (member_expression object: (_) @obj property: (property_identifier) @method)
-  arguments: (arguments . [(string) (template_string)] @path)) @call
-"""
-
-
-@functools.cache
-def _route_query(grammar: str) -> Query:
-    return Query(tslp.get_language(grammar), _ROUTE_QUERY)  # type: ignore[arg-type]
+#: Names by which routers are usually passed to the module that registers the routes.
+ROUTER_NAMES = frozenset({"app", "router", "server", "fastify"})
+ROUTER_TYPES = frozenset(
+    {"Express", "Application", "Router", "IRouter", "FastifyInstance", "Koa", "Hono"}
+)
+_FUNCTION_VALUES = frozenset({"arrow_function", "function_expression", "generator_function"})
+_FUNCTIONS = _FUNCTION_VALUES | {
+    "function_declaration",
+    "generator_function_declaration",
+    "method_definition",
+}
+_BLOCKS = frozenset(
+    {"statement_block", "for_statement", "for_in_statement", "switch_body", "catch_clause"}
+)
+_CLASSES = frozenset({"class_declaration", "abstract_class_declaration"})
+_LITERALS = frozenset(
+    {"object", "array", "string", "template_string", "number", "true", "false", "null"}
+)
 
 
 def member_text(node: Node | None) -> str | None:
@@ -65,6 +70,126 @@ def member_text(node: Node | None) -> str | None:
     return None
 
 
+def required_module(node: Node | None) -> str | None:
+    """The specifier of a ``require("...")`` call."""
+    if node is None or node.type != "call_expression":
+        return None
+    if text_of(node.child_by_field_name("function")) != "require":
+        return None
+    args = node.child_by_field_name("arguments")
+    first = args.named_children[0] if args is not None and args.named_children else None
+    return string_value(first) if first is not None and first.type == "string" else None
+
+
+@dataclass(slots=True)
+class Declaration:
+    #: "definition" (a function or class: a symbol), "import" (``require``) or "value".
+    kind: str
+    node: Node | None = None  # the initial value, or the type of a parameter
+
+
+@dataclass(slots=True)
+class Scope:
+    """A function or block and the names it declares; the program has no parent."""
+
+    parent: Scope | None
+    is_function: bool
+    names: dict[str, Declaration] = field(default_factory=dict)
+
+    def find(self, name: str) -> tuple[Scope, Declaration] | None:
+        scope: Scope | None = self
+        while scope is not None:
+            if name in scope.names:
+                return scope, scope.names[name]
+            scope = scope.parent
+        return None
+
+    def shadows(self, name: str) -> bool:
+        """Whether ``name`` is a local value here: no symbol, import or module variable."""
+        found = self.find(name)
+        return found is not None and found[0].parent is not None and found[1].kind == "value"
+
+
+def _pattern_names(node: Node | None) -> list[str]:
+    """Names bound by a parameter or destructuring pattern (default values excluded)."""
+    if node is None:
+        return []
+    if node.type in ("identifier", "shorthand_property_identifier_pattern"):
+        return [text_of(node)]
+    only = {
+        "required_parameter": "pattern",
+        "optional_parameter": "pattern",
+        "assignment_pattern": "left",
+        "object_assignment_pattern": "left",
+        "pair_pattern": "value",
+    }.get(node.type)
+    if only is not None:
+        return _pattern_names(node.child_by_field_name(only))
+    if node.type in ("object_pattern", "array_pattern", "rest_pattern", "formal_parameters"):
+        return [name for child in node.named_children for name in _pattern_names(child)]
+    return []
+
+
+def _declarator(node: Node) -> Declaration:
+    value = node.child_by_field_name("value")
+    if value is not None and value.type in _FUNCTION_VALUES:
+        return Declaration("definition", value)
+    source = value
+    if value is not None and value.type == "member_expression":
+        name = node.child_by_field_name("name")
+        if name is not None and name.type == "identifier":
+            source = value.child_by_field_name("object")
+    return Declaration("import" if required_module(source) is not None else "value", value)
+
+
+def lexical_scopes(root: Node) -> tuple[list[tuple[Node, Scope]], list[tuple[Node, Scope]]]:
+    """Every call and every variable declarator of a file with the scope it is in."""
+    calls: list[tuple[Node, Scope]] = []
+    declarators: list[tuple[Node, Scope]] = []
+    stack = [(root, Scope(None, True))]
+    while stack:
+        node, scope = stack.pop()
+        kind = node.type
+        if kind in ("call_expression", "new_expression"):
+            calls.append((node, scope))
+        elif kind in _CLASSES:
+            scope.names[text_of(node.child_by_field_name("name"))] = Declaration("definition")
+        elif kind == "variable_declarator":
+            declarators.append((node, scope))
+            owner = scope
+            if node.parent is not None and node.parent.type == "variable_declaration":  # var
+                while not owner.is_function and owner.parent is not None:
+                    owner = owner.parent
+            declared = _declarator(node)
+            for name in _pattern_names(node.child_by_field_name("name")):
+                owner.names[name] = declared
+        elif kind in _FUNCTIONS:
+            own_name = node.child_by_field_name("name")
+            inner = Scope(scope, True)
+            if own_name is not None and kind != "method_definition":
+                owner = inner if kind in _FUNCTION_VALUES else scope
+                owner.names[text_of(own_name)] = Declaration("definition")
+            params = node.child_by_field_name("parameters")
+            for param in params.named_children if params is not None else ():
+                typ = param.child_by_field_name("type")
+                for name in _pattern_names(param):
+                    inner.names[name] = Declaration("value", typ)
+            for name in _pattern_names(node.child_by_field_name("parameter")):
+                inner.names[name] = Declaration("value")
+            scope = inner
+        elif kind in _BLOCKS:
+            scope = Scope(scope, False)
+            bound = None
+            if kind == "catch_clause":
+                bound = node.child_by_field_name("parameter")
+            elif kind == "for_in_statement" and node.child_by_field_name("kind") is not None:
+                bound = node.child_by_field_name("left")
+            for name in _pattern_names(bound):
+                scope.names[name] = Declaration("value")
+        stack.extend((child, scope) for child in reversed(node.named_children))
+    return calls, declarators
+
+
 def _exported_ancestor(node: Node) -> bool:
     cur: Node | None = node.parent
     for _ in range(3):
@@ -81,7 +206,6 @@ def _exported_ancestor(node: Node) -> bool:
 class TypeScriptAdapter(Adapter):
     language = "typescript"
     query_dir = "typescript"
-    grammar_for_routes = "typescript"
 
     def module_name(self, path: str, context: dict[str, str]) -> str:
         return ts_module(path)
@@ -217,10 +341,19 @@ class TypeScriptAdapter(Adapter):
             return [ImportFact(module=spec, kind="dynamic", line=line)]
         fact = ImportFact(module=spec, kind="require", line=line)
         parent = node.parent
+        member = None  # const run = require("./lib").run
+        if parent is not None and parent.type == "member_expression":
+            member = text_of(parent.child_by_field_name("property"))
+            parent = parent.parent
         if parent is not None and parent.type == "variable_declarator":
             target = parent.child_by_field_name("name")
             if target is not None and target.type == "identifier":
-                fact.alias = text_of(target)
+                if member:
+                    fact.names.append(ImportedName(member, text_of(target)))
+                else:
+                    fact.alias = text_of(target)
+            elif member:
+                pass  # destructured from a member: not a binding we can name
             elif target is not None and target.type == "object_pattern":
                 for c in target.named_children:
                     if c.type == "shorthand_property_identifier_pattern":
@@ -280,8 +413,13 @@ class TypeScriptAdapter(Adapter):
         for sym in facts.symbols:
             if sym.parent is None and sym.name in exported_locals:
                 sym.exported = True
-        self._assigns(root, facts, enclosing)
-        self._endpoints(root, facts, enclosing)
+        calls, declarators = lexical_scopes(root)
+        scope_at = {(n.start_point.row + 1, n.start_point.column): s for n, s in calls}
+        for fact in facts.calls:
+            scope = scope_at.get((fact.line, fact.col))
+            fact.shadowed = scope is not None and scope.shadows(fact.callee.split(".", 1)[0])
+        self._assigns(declarators, facts, enclosing)
+        self._endpoints(calls, facts)
 
     def _export_statement(self, node: Node, facts: FileFacts) -> None:
         line = node.start_point.row + 1
@@ -310,62 +448,62 @@ class TypeScriptAdapter(Adapter):
                     facts.exports.append(ExportFact(alias, name, None, line))
 
     def _commonjs_export(self, expr: Node, facts: FileFacts) -> None:
-        if expr.type != "assignment_expression":
-            return
-        left = member_text(expr.child_by_field_name("left"))
-        right = expr.child_by_field_name("right")
-        if left is None or right is None:
+        lefts: list[str] = []
+        value: Node | None = expr
+        while value is not None and value.type == "assignment_expression":
+            lefts.append(member_text(value.child_by_field_name("left")) or "")
+            value = value.child_by_field_name("right")  # exports = module.exports = value
+        if value is None:
             return
         line = expr.start_point.row + 1
-        if left == "module.exports":
-            if right.type == "object":
-                for prop in right.named_children:
+
+        def export(name: str, exported: Node | None) -> None:
+            local: str | None = None
+            if exported is not None and exported.type == "identifier":
+                local = text_of(exported)
+            elif exported is not None:
+                local = text_of(exported.child_by_field_name("name")) or None
+            facts.exports.append(ExportFact(name, local, required_module(exported), line))
+
+        for left in lefts:
+            if left == "module.exports" and value.type == "object":
+                for prop in value.named_children:
                     if prop.type == "shorthand_property_identifier":
                         facts.exports.append(ExportFact(text_of(prop), text_of(prop), None, line))
                     elif prop.type == "pair":
-                        key = text_of(prop.child_by_field_name("key"))
-                        val = prop.child_by_field_name("value")
-                        local = (
-                            text_of(val) if val is not None and val.type == "identifier" else None
+                        key = prop.child_by_field_name("key")
+                        export(
+                            string_value(key) or text_of(key) if key is not None else "",
+                            prop.child_by_field_name("value"),
                         )
-                        facts.exports.append(ExportFact(key, local, None, line))
-            else:
-                local = text_of(right) if right.type == "identifier" else None
-                if local is None:
-                    name_node = right.child_by_field_name("name")
-                    local = text_of(name_node) if name_node is not None else None
-                facts.exports.append(ExportFact("default", local, None, line))
-        elif left.startswith(("exports.", "module.exports.")):
-            name = left.rsplit(".", 1)[-1]
-            local = text_of(right) if right.type == "identifier" else None
-            if local is None:
-                name_node = right.child_by_field_name("name")
-                local = text_of(name_node) if name_node is not None else None
-            facts.exports.append(ExportFact(name, local, None, line))
+                    elif prop.type == "method_definition":
+                        export(text_of(prop.child_by_field_name("name")), prop)
+            elif left == "module.exports":
+                export("default", value)
+                export("module.exports", value)
+            elif left.startswith(("exports.", "module.exports.")):
+                export(left.rsplit(".", 1)[-1], value)
 
     def _assigns(
-        self, root: Node, facts: FileFacts, enclosing: Callable[[Node], int | None]
+        self,
+        declarators: list[tuple[Node, Scope]],
+        facts: FileFacts,
+        enclosing: Callable[[Node], int | None],
     ) -> None:
-        stack = [root]
-        while stack:
-            node = stack.pop()
-            if node.type == "variable_declarator":
-                value = node.child_by_field_name("value")
-                target = node.child_by_field_name("name")
-                if (
-                    value is not None
-                    and value.type == "new_expression"
-                    and target is not None
-                    and target.type == "identifier"
-                ):
-                    ctor = member_text(value.child_by_field_name("constructor"))
-                    if ctor:
-                        facts.assigns.append(
-                            AssignFact(
-                                text_of(target), ctor, enclosing(node), node.start_point.row + 1
-                            )
-                        )
-            stack.extend(reversed(node.named_children))
+        for node, _ in declarators:
+            value = node.child_by_field_name("value")
+            target = node.child_by_field_name("name")
+            if (
+                value is not None
+                and value.type == "new_expression"
+                and target is not None
+                and target.type == "identifier"
+            ):
+                ctor = member_text(value.child_by_field_name("constructor"))
+                if ctor:
+                    facts.assigns.append(
+                        AssignFact(text_of(target), ctor, enclosing(node), node.start_point.row + 1)
+                    )
         facts.assigns.sort(key=lambda a: (a.line, a.var))
 
     def _framework(self, facts: FileFacts) -> str:
@@ -375,39 +513,104 @@ class TypeScriptAdapter(Adapter):
                 return name.split("/")[-1]
         return "express"
 
-    def _endpoints(
-        self, root: Node, facts: FileFacts, enclosing: Callable[[Node], int | None]
-    ) -> None:
-        framework: str | None = None
-        for _, caps in QueryCursor(_route_query(self.grammar_for_routes)).matches(root):
-            method = text_of(caps["method"][0])
-            if method not in HTTP_METHODS:
+    def _is_router(self, node: Node | None, scope: Scope, facts: FileFacts) -> bool | None:
+        """Whether a receiver is a web framework's app or router: True if it was created by
+        or typed as one, None if only its name says so, False otherwise."""
+        if node is None:
+            return False
+        if node.type == "call_expression":  # express().get(...), app.get(...).get(...)
+            created = self._created_by(node, scope, facts)
+            if created is not None:
+                return created in JS_WEB_FRAMEWORKS
+            function = node.child_by_field_name("function")
+            if function is None or function.type != "member_expression":
+                return False
+            return self._is_router(function.child_by_field_name("object"), scope, facts)
+        name = member_text(node)
+        if name is None:
+            return False
+        leaf = name.rsplit(".", 1)[-1]
+        by_name = None if leaf in ROUTER_NAMES or leaf.endswith(("App", "Router")) else False
+        found = scope.find(name)
+        if found is None or found[1].kind == "import":
+            module = self._imported_from(name, facts)
+            package = module is not None and not module.startswith((".", "/", "@/", "~"))
+            return False if package else by_name
+        declared = found[1].node
+        if declared is None:
+            return by_name
+        if declared.type == "type_annotation":
+            type_name = text_of(declared).lstrip(": ").split("<", 1)[0]
+            return type_name.rsplit(".", 1)[-1] in ROUTER_TYPES
+        module = self._created_by(declared, scope, facts)
+        if module is None or module.startswith("."):
+            return by_name
+        return module in JS_WEB_FRAMEWORKS
+
+    def _created_by(self, value: Node, scope: Scope, facts: FileFacts) -> str | None:
+        """The module whose export ``value`` calls or constructs, e.g. ``express()``."""
+        while value.type in ("await_expression", "as_expression", "satisfies_expression"):
+            if not value.named_children:
+                return None
+            value = value.named_children[0]
+        callee = value.child_by_field_name("function") or value.child_by_field_name("constructor")
+        if callee is None:
+            return None
+        root: Node | None = callee
+        while root is not None and root.type == "member_expression":
+            root = root.child_by_field_name("object")
+        direct = required_module(root)
+        if direct is not None:
+            return direct
+        head = text_of(root)
+        return None if scope.shadows(head) else self._imported_from(head, facts)
+
+    def _imported_from(self, name: str, facts: FileFacts) -> str | None:
+        for imp in facts.imports:
+            if imp.alias == name or any((n.alias or n.name) == name for n in imp.names):
+                return imp.module
+        return None
+
+    def _endpoints(self, calls: list[tuple[Node, Scope]], facts: FileFacts) -> None:
+        framework = self._framework(facts)
+        for call, scope in calls:
+            callee = call.child_by_field_name("function")
+            arguments = call.child_by_field_name("arguments")
+            if callee is None or callee.type != "member_expression" or arguments is None:
                 continue
-            path_node = caps["path"][0]
-            route = (
-                string_value(path_node)
-                if path_node.type == "string"
-                else text_of(path_node).strip("`")
-            )
+            method = text_of(callee.child_by_field_name("property"))
+            args = [a for a in arguments.named_children if a.type != "comment"]
+            # With one argument it is a request or, in Express, the value of a setting.
+            if method not in HTTP_METHODS or len(args) < 2:
+                continue
+            if args[0].type == "string":
+                route = string_value(args[0])
+            elif args[0].type == "template_string":
+                route = text_of(args[0]).strip("`")
+            else:
+                continue
             if not route or not route.startswith("/"):
                 continue
-            call = caps["call"][0]
-            args = call.child_by_field_name("arguments")
-            handler_name: str | None = None
-            if args is not None and len(args.named_children) > 1:
-                last = args.named_children[-1]
-                handler_name = member_text(last)
-            framework = framework or self._framework(facts)
+            handler = args[-1]
+            router = self._is_router(callee.child_by_field_name("object"), scope, facts)
+            if router is False or (router is None and handler.type in _LITERALS):
+                continue
+            # An inline function, a wrapped handler or a local value has no symbol. The
+            # function that contains the registration is not the handler.
+            name = member_text(handler)
+            if name is not None and "." not in name and scope.shadows(name):
+                name = None
             facts.endpoints.append(
                 EndpointFact(
                     framework,
                     "ANY" if method == "all" else method.upper(),
                     route,
                     call.start_point.row + 1,
-                    enclosing(call) if handler_name is None else None,
-                    handler_name,
+                    None,
+                    name,
                 )
             )
+        facts.endpoints.sort(key=lambda e: e.line)
         self._next_routes(facts)
 
     def _next_routes(self, facts: FileFacts) -> None:
@@ -436,13 +639,8 @@ class TypeScriptAdapter(Adapter):
 class JavaScriptAdapter(TypeScriptAdapter):
     language = "javascript"
     query_dir = "javascript"
-    grammar_for_routes = "javascript"
-
-
-class TsxAdapter(TypeScriptAdapter):
-    grammar_for_routes = "tsx"
 
 
 TYPESCRIPT_ADAPTER = TypeScriptAdapter()
-TSX_ADAPTER = TsxAdapter()
+TSX_ADAPTER = TYPESCRIPT_ADAPTER  # the same queries on the TSX grammar
 JAVASCRIPT_ADAPTER = JavaScriptAdapter()

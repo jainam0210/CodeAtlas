@@ -2,9 +2,11 @@
 
 ``#include "x.h"`` is probed relative to the including file, then ``include/``, ``src/``
 and the repository root (``confirmed`` when found). ``<x.h>`` is a system include
-(external ``system``). Without a build system model, calls can only be ``inferred``:
-by name among the file itself, the files it includes, and the sources next to those
-headers (``a.h`` -> ``a.c``/``a.cpp``), then by a unique name in the repository.
+(external ``system``), also when the repository has a file of that name: which one the
+compiler takes depends on its search path. Without a build system model, calls can only be
+``inferred``: by name among the file itself, the files it includes, and the sources next to
+those headers (``a.h`` -> ``a.c``/``a.cpp``), then by a unique name in the repository that
+the file can refer to: in a header it includes, or not ``static`` in a source file.
 """
 
 from __future__ import annotations
@@ -16,7 +18,9 @@ from codeatlas.resolve.context import EdgeOut, FileRow, Lookup, SymRow, dirname
 
 CFAM = frozenset({"c", "cpp"})
 SOURCE_EXTS = (".c", ".cc", ".cpp", ".cxx", ".c++", ".m", ".mm")
+HEADER_EXTS = (".h", ".hh", ".hpp", ".hxx", ".h++", ".inl", ".ipp", ".tcc")
 FUNC_KINDS = frozenset({"function", "method"})
+MAX_INCLUDED = 2000
 
 
 class CResolver:
@@ -68,6 +72,32 @@ class CResolver:
             out.append(header)
         return sorted(set(out), key=lambda f: self.ctx.index.files[f].path)
 
+    def included(self, row: FileRow) -> frozenset[int]:
+        """Every repository file that ``#include "..."`` brings in, also indirectly."""
+        return self.ctx.memo(("c-included", row.id), lambda: self._included(row))
+
+    def _included(self, row: FileRow) -> frozenset[int]:
+        seen = {row.id}
+        pending = [row]
+        while pending and len(seen) < MAX_INCLUDED:
+            cur = pending.pop()
+            for imp in cur.facts.imports if cur.facts is not None else ():
+                fid = self.resolve_include(cur, imp.module) if not imp.system else None
+                if fid is not None and fid not in seen:
+                    seen.add(fid)
+                    included = self.ctx.file(fid)
+                    if included is not None:
+                        pending.append(included)
+        return frozenset(seen)
+
+    def _visible(self, row: FileRow, sym: SymRow) -> bool:
+        """Whether a definition found by name alone can be what ``row`` refers to."""
+        if sym.file_id == row.id:
+            return True
+        if self.ctx.index.files[sym.file_id].path.endswith(HEADER_EXTS):
+            return sym.file_id in self.included(row)
+        return sym.fact.exported  # a source file: linked, unless static
+
     def _defs(self, file_ids: list[int], name: str, kinds: frozenset[str]) -> list[SymRow]:
         return [
             s
@@ -95,12 +125,7 @@ class CResolver:
             target: Target | None
             if imp.system:
                 has_system = True
-                fid = self.resolve_include(row, imp.module)
-                target = (
-                    Target.of_file(fid, "inferred")
-                    if fid is not None
-                    else Target.of_external(imp.module, "system")
-                )
+                target = Target.of_external(imp.module, "system")
             else:
                 fid = self.resolve_include(row, imp.module)
                 target = (
@@ -196,12 +221,14 @@ class CResolver:
                     return Target.of_sym(methods[0], "confirmed")
         if kind == "new":
             t = self._type(hood, name)
+            if t.sym is not None and not self._visible(row, t.sym):
+                t = Target.none(f"type {name!r} is not declared in an included file")
             return None if t.kind == "external" or (t.kind == "none" and has_system) else t
         if kind == "scoped" and receiver is not None:
             if receiver.split("::", 1)[0] == "std":
                 return None
             owner_t = self._type(hood, receiver)
-            if owner_t.kind == "symbol" and owner_t.sym is not None:
+            if owner_t.sym is not None and self._visible(row, owner_t.sym):
                 owner_id = owner_t.sym.id
                 methods = self._pick(
                     [c for c in self.ctx.symbols_named(name) if c.parent_id == owner_id], argc
@@ -219,7 +246,9 @@ class CResolver:
             [
                 s
                 for s in self.ctx.symbols_named(name)
-                if s.kind in kinds and self.ctx.file_language(s.file_id) in CFAM
+                if s.kind in kinds
+                and self.ctx.file_language(s.file_id) in CFAM
+                and self._visible(row, s)
             ],
             argc,
         )

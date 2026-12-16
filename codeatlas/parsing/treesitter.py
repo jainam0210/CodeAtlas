@@ -214,6 +214,10 @@ class Adapter:
             return None
         return sum(1 for c in params.named_children if c.type not in self.comment_types)
 
+    def params(self, node: Node) -> list[str] | None:
+        """Parameter types as :attr:`SymbolFact.params`, where calls are matched by them."""
+        return None
+
     # -- relationships -----------------------------------------------------------------
     def imports(self, node: Node) -> list[ImportFact]:
         return []
@@ -378,6 +382,7 @@ class _Extraction:
                 content_hash=span_hash(self.source, node),
                 receiver=recv_type,
                 arity=a.arity(node) if kind in ("function", "method") else None,
+                params=a.params(node) if kind in ("function", "method") else None,
             )
             d.index = len(facts.symbols)
             facts.symbols.append(sym)

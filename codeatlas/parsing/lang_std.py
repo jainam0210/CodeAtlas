@@ -38,6 +38,11 @@ def strip_generics(text: str) -> str:
     return text.strip()
 
 
+def simple_type(text: str) -> str:
+    """A parameter type without generics and package, to compare declarations."""
+    return "".join(strip_generics(text).split()).rsplit(".", 1)[-1]
+
+
 def _argc(node: Node | None) -> int | None:
     if node is None:
         return None
@@ -186,7 +191,9 @@ class GoAdapter(Adapter):
             route = string_value(args.named_children[0])
             if not route or not route.startswith("/"):
                 continue
-            handler = text_of(args.named_children[-1]) if len(args.named_children) > 1 else None
+            if len(args.named_children) < 2:
+                continue  # a request of an HTTP client, not a registration
+            handler = text_of(args.named_children[-1])
             verb = "ANY" if method in ("HandleFunc", "Handle", "Any") else method.upper()
             facts.endpoints.append(
                 EndpointFact(framework, verb, route, call.start_point.row + 1, None, handler)
@@ -301,6 +308,21 @@ class JavaAdapter(Adapter):
         receiver = collapse(text_of(obj), 80)
         kind = {"this": "self", "super": "super"}.get(receiver, "object")
         return CallFact(f"{receiver}.{name}", name, receiver, kind, None, 0, argc=argc)  # type: ignore[arg-type]
+
+    def params(self, node: Node) -> list[str] | None:
+        params = node.child_by_field_name("parameters")
+        if params is None:
+            return None
+        out: list[str] = []
+        for p in params.named_children:
+            if p.type == "formal_parameter":
+                out.append(simple_type(text_of(p.child_by_field_name("type"))))
+            elif p.type == "spread_parameter":
+                typ = next(
+                    (c for c in p.named_children if c.type not in ("modifiers", "comment")), None
+                )
+                out.append(simple_type(text_of(typ)) + "...")
+        return out
 
     def base_name(self, node: Node) -> str | None:
         return strip_generics(text_of(node)) or None
@@ -422,6 +444,25 @@ class KotlinAdapter(JavaAdapter):
         )
         return sum(1 for c in params.named_children if c.type == "parameter") if params else None
 
+    def params(self, node: Node) -> list[str] | None:
+        params = next(
+            (c for c in node.named_children if c.type == "function_value_parameters"), None
+        )
+        if params is None:
+            return None
+        out: list[str] = []
+        vararg = False
+        for c in params.children:
+            if c.type == "parameter_modifiers":
+                vararg = "vararg" in text_of(c).split()
+            elif c.type == "parameter":
+                typ = c.named_children[-1] if len(c.named_children) > 1 else None
+                out.append(simple_type(text_of(typ)) + ("..." if vararg else ""))
+                vararg = False
+            elif c.type == "=" and out:
+                out[-1] += "="  # the default value follows the parameter
+        return out
+
     def imports(self, node: Node) -> list[ImportFact]:
         line = node.start_point.row + 1
         ident = next((c for c in node.named_children if c.type == "identifier"), None)
@@ -448,6 +489,10 @@ class KotlinAdapter(JavaAdapter):
             else None
         )
         argc = _argc(args)
+        if suffix_node is not None and any(
+            c.type == "annotated_lambda" for c in suffix_node.named_children
+        ):
+            argc = (argc or 0) + 1  # a trailing lambda is the last argument
         if callee.type == "simple_identifier":
             name = text_of(callee)
             return CallFact(name, name, None, "bare", None, 0, argc=argc)

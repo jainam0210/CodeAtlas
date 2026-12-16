@@ -3,7 +3,12 @@
 Module paths are ``<crate>::a::b`` (computed at parse time from Cargo.toml). ``mod x;``
 and ``use crate::…``/``self::``/``super::`` paths resolve to files and symbols in the
 crate and are ``confirmed``; other crates are external (``std``/``core``/``alloc`` as
-stdlib). Method calls on values are ``inferred`` by a unique method name.
+stdlib). Calls are never more than ``inferred``: macros, traits and features are not
+modelled. Method calls on values are ``inferred`` by a unique method name.
+
+A package can have several crates: ``src/lib.rs``, ``src/main.rs``, ``src/bin/*.rs``,
+tests, examples. ``src/lib.rs`` and ``src/main.rs`` have the same module path, so a path
+that ends in the crate root is looked up in the root file(s) of the importing file.
 """
 
 from __future__ import annotations
@@ -57,6 +62,8 @@ class RustResolver:
         if not parts:
             return None
         if parts[0] == "crate":
+            if self._is_target(row):  # src/bin/tool.rs is the root of its own crate
+                return [*here, *parts[1:]]
             return [crate, *parts[1:]]
         if parts[0] in ("self", "super"):
             base = list(here)
@@ -71,33 +78,103 @@ class RustResolver:
             return [*here, *parts]
         return None
 
+    def _source_dir(self, row: FileRow) -> str | None:
+        """The directory of the package's modules, from the parse context."""
+        context = row.facts.context_key if row.facts is not None else ""
+        return context.split("@", 1)[1] if "@" in context else None
+
+    def _package_dir(self, row: FileRow) -> str | None:
+        """The directory of Cargo.toml: files in and outside ``src`` share it."""
+        source = self._source_dir(row)
+        if source is None or source.rsplit("/", 1)[-1] != "src":
+            return source
+        return source.rpartition("/")[0]
+
+    def _is_target(self, row: FileRow) -> bool:
+        """Binaries, tests, examples and benchmarks other than ``src/main.rs``: each is a
+        crate that Cargo builds from one root file."""
+        source = self._source_dir(row)
+        if source is None:
+            return False
+        rel = row.path[len(source) :].lstrip("/").split("/")
+        in_src = source.rsplit("/", 1)[-1] == "src"
+        if rel[0] not in (("bin",) if in_src else ("tests", "examples", "benches")):
+            return rel == ["build.rs"] and not in_src
+        return len(rel) == 2 or (len(rel) == 3 and rel[2] == "main.rs")
+
+    def _roots(self, row: FileRow) -> list[int]:
+        """The root files (``lib.rs``, ``main.rs``) of the crates that contain a file: the
+        ones that declare its top module, or all of them if none visibly does."""
+        return self.ctx.memo(("rs-roots", row.id), lambda: self._find_roots(row))
+
+    def _find_roots(self, row: FileRow) -> list[int]:
+        assert row.facts is not None
+        crate, *modules = row.facts.module.split("::")
+        roots = self._same_package(row, self.ctx.rust_module(crate))
+        if row.id in roots:
+            return [row.id]
+        declaring = [
+            fid
+            for fid in roots
+            if (facts := self.ctx.facts(fid)) is not None
+            and any(i.kind == "mod" and i.module == modules[0] for i in facts.imports)
+        ]
+        return declaring or roots
+
+    def _same_package(self, row: FileRow, files: list[int]) -> list[int]:
+        """Packages in one repository can have the same name; prefer the file's own."""
+        if len(files) < 2:
+            return files
+        package = self._package_dir(row)
+        own = [
+            f
+            for f in files
+            if (other := self.ctx.file(f)) is not None and self._package_dir(other) == package
+        ]
+        return own or files
+
+    def module_files(self, row: FileRow, module: str, *, library: bool = False) -> list[int]:
+        """The files that can be ``module`` as seen from ``row``; more than one is
+        ambiguous. ``library``: the path names the crate, as only its users do."""
+        files = self._same_package(row, self.ctx.rust_module(module))
+        if len(files) > 1 and "::" not in module:
+            lib = [f for f in files if self.ctx.index.files[f].path.endswith("lib.rs")]
+            roots = lib if library and lib else self._roots(row)
+            files = [f for f in files if f in roots] or files
+        return sorted(files, key=lambda f: self.ctx.index.files[f].path)
+
+    def _ambiguous(self, files: list[int], what: str) -> Target:
+        paths = [self.ctx.index.files[f].path for f in files]
+        return Target.none(f"{what} can be {len(files)} files; ambiguous", paths)
+
     def resolve_path(self, row: FileRow, path: str) -> Target:
         """A module, or an item inside a module, named by a Rust path."""
         parts = self._absolute(row, path)
         if parts is None:
             head = path.split("::", 1)[0]
             return Target.of_external(head, "stdlib" if head in STD_CRATES else "cargo")
+        library = path.split("::", 1)[0] == parts[0]
         for k in range(len(parts), 0, -1):
             module = "::".join(parts[:k])
-            files = self.ctx.rust_module(module)
+            files = self.module_files(row, module, library=library)
             if not files:
                 continue
-            fid = sorted(files, key=lambda f: self.ctx.index.files[f].path)[0]
             rest = parts[k:]
             if not rest:
-                return Target.of_file(fid, "confirmed")
+                if len(files) > 1:
+                    return self._ambiguous(files, f"module {module}")
+                return Target.of_file(files[0], "confirmed")
             qn = "::".join([module, *rest])
-            syms = [
-                s for s in self.ctx.symbols_qn(qn) if self.ctx.file_language(s.file_id) == "rust"
-            ]
-            if len(syms) >= 1:
-                syms.sort(
-                    key=lambda s: (
-                        s.kind not in CLASS_KINDS | {"function"},
-                        self.ctx.index.files[s.file_id].path,
-                    )
-                )
-                return Target.of_sym(syms[0], "confirmed")
+            syms = [s for s in self.ctx.symbols_qn(qn) if s.file_id in files]
+            if syms:
+                items = [s for s in syms if s.kind in CLASS_KINDS | {"function"}] or syms
+                if len(items) == 1:
+                    return Target.of_sym(items[0], "confirmed")
+                paths = (f"{s.qn} ({self.ctx.index.files[s.file_id].path})" for s in items)
+                ambiguous = Target.none(f"{len(items)} definitions of {qn}; ambiguous", paths)
+                if len({s.file_id for s in items}) == 1:  # `#[cfg]` variants in one file
+                    ambiguous.file_id = items[0].file_id
+                return ambiguous
             return Target.none(f"{'::'.join(rest)!r} not found in module {module}")
         return Target.none(f"module path {path!r} not found in the crate")
 
@@ -129,7 +206,11 @@ class RustResolver:
             if bound is not None and bound.kind == "file" and bound.file_id is not None:
                 facts = self.ctx.facts(bound.file_id)
                 if facts is not None:
-                    found = self.ctx.symbols_qn(f"{facts.module}::{rest}")
+                    found = [
+                        s
+                        for s in self.ctx.symbols_qn(f"{facts.module}::{rest}")
+                        if s.file_id == bound.file_id
+                    ]
                     if found:
                         return Target.of_sym(found[0], bound.confidence)
                     return Target.none(f"{rest!r} not found in {facts.module}")
@@ -168,13 +249,14 @@ class RustResolver:
         for imp in facts.imports:
             src = sink.src(imp.enclosing)
             if imp.kind == "mod":
-                files = self.ctx.rust_module(f"{facts.module}::{imp.module}")
+                files = self.module_files(row, f"{facts.module}::{imp.module}")
                 if files:
-                    fid = sorted(files, key=lambda f: self.ctx.index.files[f].path)[0]
                     sink.add(
                         "imports",
                         src,
-                        Target.of_file(fid, "confirmed"),
+                        Target.of_file(files[0], "confirmed")
+                        if len(files) == 1
+                        else self._ambiguous(files, f"module {imp.module}"),
                         name=imp.module,
                         line=imp.line,
                     )
@@ -201,12 +283,14 @@ class RustResolver:
             module_target = self.resolve_path(row, imp.module)
             if module_target.kind == "symbol" and module_target.sym is not None:
                 module_target = Target.of_file(module_target.sym.file_id, module_target.confidence)
+            elif module_target.kind == "none" and module_target.file_id is not None:
+                module_target = Target.of_file(module_target.file_id, "confirmed")
             sink.add("imports", src, module_target, name=imp.module, line=imp.line)
             for n in imp.names:
                 if n.name == "*":
                     continue
                 t = self.resolve_path(row, f"{imp.module}::{n.name}")
-                if t.kind == "symbol":
+                if t.kind == "symbol" or (t.kind == "none" and t.candidates):
                     sink.add("references", src, t, name=f"{imp.module}::{n.name}", line=imp.line)
         for impl in facts.impls:
             type_t = self._type(row, impl.target)
@@ -262,7 +346,11 @@ class RustResolver:
                     if call.receiver[:1].isupper() or call.receiver in bindings
                     else self.resolve_path(row, call.receiver)
                 )
-                if scoped_t.kind == "external":
+                if scoped_t.kind == "none" and scoped_t.candidates:
+                    # The crate root is ambiguous, but the item may exist in one of them.
+                    item = self.resolve_path(row, f"{call.receiver}::{call.name}")
+                    target = item if item.kind == "symbol" else scoped_t
+                elif scoped_t.kind == "external":
                     target = None
                 elif (
                     scoped_t.kind == "symbol"
@@ -302,7 +390,7 @@ class RustResolver:
                             sink.add(
                                 "calls",
                                 src,
-                                Target.of_sym(methods[0], "confirmed"),
+                                Target.of_sym(methods[0], "inferred"),
                                 name=call.callee,
                                 line=call.line,
                             )
@@ -324,7 +412,7 @@ class RustResolver:
                         (c.qn for c in cands),
                     )
             if target is not None:
-                sink.add("calls", src, target, name=call.callee, line=call.line)
+                sink.add("calls", src, target.weaken("inferred"), name=call.callee, line=call.line)
         return sink.edges
 
     def _self_type(self, syms: list[SymRow], facts: object, enclosing: int | None) -> SymRow | None:

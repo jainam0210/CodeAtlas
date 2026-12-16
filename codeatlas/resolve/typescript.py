@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import posixpath
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -10,6 +11,7 @@ from codeatlas.parsing.facts import FileFacts, ImportFact
 from codeatlas.resolve.common import (
     CLASS_KINDS,
     IMPORT_CYCLE,
+    LOCAL_VALUE,
     EdgeSink,
     ImportPath,
     Target,
@@ -18,6 +20,7 @@ from codeatlas.resolve.common import (
     enclosing_class,
     member,
     method_by_name,
+    one_of,
     top_level,
     unique_by_name,
     walk_mro,
@@ -177,6 +180,10 @@ JS_GLOBALS = frozenset(
     ]
 )
 MAX_DEPTH = 8
+#: The value ``require`` returns when it is not the ``exports`` object itself.
+COMMONJS_VALUE = "module.exports"
+UNNAMED = "as a value without a name"
+_REQUIRE_CALL = re.compile(r"""require\(\s*(["'])([^"']+)\1\s*\)(?:\.|$)""")
 
 
 def external_for(spec: str) -> Target:
@@ -378,14 +385,16 @@ class TsResolver:
             return Target.none("module has no facts")
         syms = self.ctx.symbols_of(file_id)
         path = self.ctx.index.files[file_id].path
+        unnamed = False
         for exp in facts.exports:
-            if exp.name == name and exp.local:
-                sym = top_level(syms, exp.local)
-                if sym is not None:
-                    return Target.of_sym(sym, "confirmed")
-                binding = self._binding(file_id, exp.local, depth, seen)
-                if binding is not None:
-                    return binding
+            if exp.name != name:
+                continue
+            if exp.module:  # exports.run = require("./run")
+                return self._required(exp.module, path, depth + 1, seen)
+            local = self._module_name(file_id, exp.local, depth, seen) if exp.local else None
+            if local is not None:
+                return local
+            unnamed = True
         if name != "default":
             sym = top_level(syms, name)
             if sym is not None and sym.fact.exported:
@@ -403,43 +412,101 @@ class TsResolver:
                         return target
                     return self._module_export(target.file_id, n.name, depth + 1, seen)
         cycle = None
+        stars: list[Target] = []
         for imp in facts.imports:
-            if imp.kind == "reexport" and imp.wildcard and name != "default":
+            if imp.kind == "reexport" and imp.wildcard and name not in ("default", COMMONJS_VALUE):
                 target = self.resolve_spec(imp.module, path)
                 if target.kind == "file" and target.file_id is not None:
                     found = self._module_export(target.file_id, name, depth + 1, seen)
                     if found.kind != "none":
-                        return found
-                    if found.reason == IMPORT_CYCLE:
+                        stars.append(found)
+                    elif found.candidates:
+                        return found  # ambiguous there, so ambiguous here
+                    elif found.reason == IMPORT_CYCLE:
                         cycle = found
-        return cycle or Target.none(f"{name!r} is not exported by {path}")
+        if stars:
+            # A name that two `export *` provide is excluded unless both mean the same thing.
+            return one_of(self.ctx, stars, f"`export *` sources of {path} provide {name!r}")
+        if cycle is not None:
+            return cycle
+        if unnamed:
+            return Target.none(f"{path} exports {name!r} {UNNAMED}")
+        if name not in ("default", COMMONJS_VALUE):
+            # module.exports = require("./lib") passes on everything that ./lib exports.
+            value = self._module_export(file_id, COMMONJS_VALUE, depth, seen)
+            if value.kind == "file" and value.file_id is not None:
+                return self._module_export(value.file_id, name, depth + 1, seen)
+        return Target.none(f"{name!r} is not exported by {path}")
 
-    def _import_sources(self, file_id: int) -> dict[str, tuple[str, str | None]]:
+    def _required(self, spec: str, importer: str, depth: int, seen: ImportPath) -> Target:
+        """What ``require(spec)`` returns: the value of ``module.exports`` if the module
+        assigns one, otherwise the module."""
+        target = self.resolve_spec(spec, importer)
+        if target.kind != "file" or target.file_id is None:
+            return target
+        found = self.ctx.index.files[target.file_id].path
+        if found.endswith(".d.ts"):  # types of a JavaScript file, which is what runs
+            stem = found.removesuffix(".d.ts")
+            code = self.ctx.first_existing(stem + ext for ext in (".js", ".cjs", ".jsx"))
+            if code is not None:
+                target = Target.of_file(code, target.confidence)
+        assert target.file_id is not None
+        value = self._export(target.file_id, COMMONJS_VALUE, depth, seen)
+        return value if value.kind != "none" or value.reason == IMPORT_CYCLE else target
+
+    def _export(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Target:
+        # A fresh path can reuse the full lookup; recursive queries keep their own path.
+        if not seen:
+            return self.module_export(file_id, name)
+        return self._module_export(file_id, name, depth + 1, seen)
+
+    def _import_sources(
+        self, file_id: int
+    ) -> dict[tuple[int | None, str], list[tuple[ImportFact, str | None]]]:
+        """(scope, local name) -> the imports that bind it; the scope is a symbol index or
+        None for the module."""
         facts = self.ctx.facts(file_id)
-        sources: dict[str, tuple[str, str | None]] = {}
+        sources: dict[tuple[int | None, str], list[tuple[ImportFact, str | None]]] = {}
         for imp in facts.imports if facts is not None else ():
             if imp.kind not in ("import", "require"):
                 continue
             if imp.alias:
-                sources[imp.alias] = (imp.module, None)
+                sources.setdefault((imp.enclosing, imp.alias), []).append((imp, None))
             for n in imp.names:
-                sources[n.alias or n.name] = (imp.module, n.name)
+                sources.setdefault((imp.enclosing, n.alias or n.name), []).append((imp, n.name))
         return sources
 
-    def _binding(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Target | None:
+    def _binding(
+        self, file_id: int, name: str, depth: int, seen: ImportPath, scope: int | None = None
+    ) -> Target | None:
+        """What the imports of one scope bind ``name`` to."""
         imports = self.ctx.memo(
             ("ts-import-sources", file_id), lambda: self._import_sources(file_id)
         )
-        source = imports.get(name)
-        if source is None:
+        sources = imports.get((scope, name))
+        if sources is None:
             return None
-        spec, imported = source
-        target = self.resolve_spec(spec, self.ctx.index.files[file_id].path)
-        if imported is None or target.kind != "file" or target.file_id is None:
-            return target
-        if not seen:
-            return self.module_export(target.file_id, imported)
-        return self._module_export(target.file_id, imported, depth + 1, seen)
+        path = self.ctx.index.files[file_id].path
+        targets: list[Target] = []
+        for imp, imported in sources:
+            if imported is None and imp.kind == "require":
+                targets.append(self._required(imp.module, path, depth, seen))
+                continue
+            target = self.resolve_spec(imp.module, path)
+            if imported is not None and target.kind == "file" and target.file_id is not None:
+                target = self._export(target.file_id, imported, depth, seen)
+            targets.append(target)
+        return one_of(self.ctx, targets, f"imports bind {name!r}")
+
+    def _module_name(self, file_id: int, name: str, depth: int, seen: ImportPath) -> Target | None:
+        """A name at module level. ``const lib = require("./lib")`` declares a variable, but
+        what the name means is the import."""
+        sym = top_level(self.ctx.symbols_of(file_id), name)
+        if sym is None or sym.kind in ("variable", "constant"):
+            binding = self._binding(file_id, name, depth, seen)
+            if binding is not None:
+                return binding
+        return Target.of_sym(sym, "confirmed") if sym is not None else None
 
     # -- classes ---------------------------------------------------------------------------
     def bases_of(self, cls: SymRow) -> list[Target]:
@@ -467,13 +534,18 @@ class TsResolver:
 
     # -- names -------------------------------------------------------------------------------
     def resolve_name(self, file_id: int, text: str, enclosing: int | None) -> Target:
-        parts = text.split(".")
         facts = self.ctx.facts(file_id)
         if facts is None:
             return Target.none("file has no facts")
-        syms = self.ctx.symbols_of(file_id)
-        head = self._name(file_id, facts, syms, parts[0], enclosing)
-        for part in parts[1:]:
+        required = _REQUIRE_CALL.match(text)
+        if required is not None:  # require("./lib").run()
+            path = self.ctx.index.files[file_id].path
+            head = self._required(required[2], path, 0, frozenset())
+            rest = [p for p in text[required.end() :].split(".") if p]
+        else:
+            first, *rest = text.split(".")
+            head = self._name(file_id, facts, self.ctx.symbols_of(file_id), first, enclosing)
+        for part in rest:
             if head.kind == "file" and head.file_id is not None:
                 head = self.module_export(head.file_id, part).weaken(head.confidence)
             elif (
@@ -505,13 +577,17 @@ class TsResolver:
             local = member(self.ctx, scope, name)
             if local is not None:
                 return Target.of_sym(local, "confirmed")
-        sym = top_level(syms, name)
-        if sym is not None:
-            return Target.of_sym(sym, "confirmed")
-        binding = self._binding(file_id, name, 0, frozenset())
-        if binding is not None:
-            return binding
-        return Target.none(f"name {name!r} is not defined or imported")
+            binding = self._binding(file_id, name, 0, frozenset(), idx)
+            if binding is not None:
+                return binding
+        found = self._module_name(file_id, name, 0, frozenset())
+        return found or Target.none(f"name {name!r} is not defined or imported")
+
+    def _is_imported(self, file_id: int, name: str) -> bool:
+        imports = self.ctx.memo(
+            ("ts-import-sources", file_id), lambda: self._import_sources(file_id)
+        )
+        return any(bound == name for _, bound in imports)
 
     # -- per file ------------------------------------------------------------------------------
     def resolve_file(self, row: FileRow) -> list[EdgeOut]:
@@ -540,6 +616,7 @@ class TsResolver:
                 call.receiver_kind,
                 call.enclosing,
                 call.reason,
+                call.shadowed,
             )
             if target is not None:
                 sink.add(
@@ -574,9 +651,12 @@ class TsResolver:
         kind: str,
         enclosing: int | None,
         reason: str | None,
+        shadowed: bool,
     ) -> Target | None:
         if kind == "dynamic":
             return Target.none(reason or "dynamic call")
+        if shadowed and (receiver is None or kind == "new"):
+            return Target.none(f"{callee.split('.', 1)[0]!r} {LOCAL_VALUE}")
         if kind == "new":
             target = self.resolve_name(row.id, callee, enclosing)
             if target.reason == IMPORT_CYCLE:
@@ -592,7 +672,9 @@ class TsResolver:
             ):
                 return self.constructor(target.sym, target.confidence)
             if target.kind == "none":
-                return self._infer(name, {"class"})
+                return self._guess(row, target, name, {"class"})
+            if target.kind == "file":
+                return Target.none(f"{callee!r} is a module")
             return target
         if kind == "bare":
             target = self.resolve_name(row.id, name, enclosing)
@@ -601,7 +683,7 @@ class TsResolver:
             if target.kind == "none" and target.reason != IMPORT_CYCLE:
                 if name in JS_GLOBALS:
                     return None
-                return self._infer(name, {"function"})
+                return self._guess(row, target, name, {"function"})
             if target.kind == "file":
                 return Target.none(f"{name!r} is a module")
             if target.sym is not None and target.sym.kind in CLASS_KINDS:
@@ -624,6 +706,8 @@ class TsResolver:
                 return None
             if typed.sym is not None:
                 return self.find_member(typed.sym, name).weaken("inferred")
+        if shadowed:
+            return method_by_name(self.ctx, name, TSJS, receiver)
         base = self.resolve_name(row.id, receiver, enclosing)
         if base.kind == "external":
             return None
@@ -637,7 +721,16 @@ class TsResolver:
             return self.find_member(base.sym, name).weaken(base.confidence)
         if base.reason == IMPORT_CYCLE:
             return base
-        return method_by_name(self.ctx, name, TSJS, receiver)
+        guess = method_by_name(self.ctx, name, TSJS, receiver)
+        if guess is None and base.kind == "none":
+            # A call into a module that was not found, not into a library.
+            if _REQUIRE_CALL.fullmatch(receiver):
+                return base
+            if self._is_imported(row.id, head):
+                imported = self.resolve_name(row.id, head, enclosing)
+                known = imported.kind != "none" or (imported.reason or "").endswith(UNNAMED)
+                return None if known else imported
+        return guess
 
     def _typed(
         self, row: FileRow, facts: FileFacts, receiver: str, enclosing: int | None
@@ -655,8 +748,12 @@ class TsResolver:
             return target
         return None
 
-    def _infer(self, name: str, kinds: set[str]) -> Target:
-        return unique_by_name(
+    def _guess(self, row: FileRow, failed: Target, name: str, kinds: set[str]) -> Target:
+        """A unique definition of that name in the repository, unless the name is known to
+        have several meanings. What went wrong with an import says more than "not found"."""
+        if failed.candidates:
+            return failed
+        guess = unique_by_name(
             self.ctx,
             name,
             lambda s: (
@@ -666,6 +763,7 @@ class TsResolver:
                 and self.ctx.file_language(s.file_id) in TSJS
             ),
         )
+        return failed if guess.kind == "none" and self._is_imported(row.id, name) else guess
 
 
 def ts_resolver(ctx: Lookup) -> TsResolver:

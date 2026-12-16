@@ -8,6 +8,8 @@ package and its imported repository packages.
 
 from __future__ import annotations
 
+import re
+
 from codeatlas.resolve.common import CLASS_KINDS, EdgeSink, Target, defines_edges
 from codeatlas.resolve.context import EdgeOut, FileRow, Lookup, SymRow
 
@@ -60,6 +62,19 @@ GO_TYPES = frozenset(
 )
 
 
+_MAJOR_VERSION = re.compile(r"v[0-9]+")
+
+
+def _assumed_name(import_path: str) -> str:
+    """The package name of an import whose source is not in the repository: by convention
+    the last path element, without a major version (``client/v3``, ``yaml.v3``)."""
+    head, _, last = import_path.rpartition("/")
+    if head and _MAJOR_VERSION.fullmatch(last):
+        last = head.rsplit("/", 1)[-1]
+    stem, dot, version = last.rpartition(".")
+    return stem if dot and _MAJOR_VERSION.fullmatch(version) else last
+
+
 def _ecosystem(path: str) -> str:
     return "stdlib" if "." not in path.split("/", 1)[0] else "go"
 
@@ -78,16 +93,33 @@ class GoResolver:
         return out
 
     def imports(self, row: FileRow) -> dict[str, tuple[str, bool]]:
-        """alias -> (import path, is repository package)."""
+        """local name -> (import path, is repository package)."""
+        return self.ctx.memo(("go-imports", row.id), lambda: self._imports(row))
+
+    def _imports(self, row: FileRow) -> dict[str, tuple[str, bool]]:
         facts = row.facts
         assert facts is not None
         out: dict[str, tuple[str, bool]] = {}
         for imp in facts.imports:
-            alias = imp.alias or imp.module.rsplit("/", 1)[-1]
-            if alias in ("_", "."):
+            if imp.alias in ("_", "."):
                 continue
-            out[alias] = (imp.module, bool(self.ctx.go_package(imp.module)))
+            local = bool(self.ctx.go_package(imp.module))
+            names = [imp.alias] if imp.alias else self._declared_names(imp.module)
+            for name in names or [_assumed_name(imp.module)]:
+                out[name] = (imp.module, local)
         return out
+
+    def _declared_names(self, import_path: str) -> list[str]:
+        """The ``package`` clause of a repository package, which need not match its path.
+        Programs kept beside a library (``//go:build ignore``) do not name the package."""
+        names = {
+            facts.package
+            for fid in self.ctx.go_package(import_path)
+            if not self.ctx.index.files[fid].path.endswith("_test.go")
+            and (facts := self.ctx.facts(fid)) is not None
+            and facts.package
+        }
+        return sorted(names - {"main"} or names)
 
     def _unique(self, candidates: list[SymRow], confidence: str, what: str) -> Target:
         if len(candidates) == 1:

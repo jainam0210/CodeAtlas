@@ -145,8 +145,9 @@ def test_rust(indexed: dict[str, sqlite3.Connection]) -> None:
         ("imports", "src/main.rs", "src/config.rs", "confirmed"),
         ("references", "src/main.rs", "rscli::config::Config", "confirmed"),
         ("implements", "rscli::config::Config", "rscli::config::Describe", "confirmed"),
-        ("calls", "rscli::main", "rscli::config::Config::load", "confirmed"),
-        ("calls", "rscli::config::Config::describe", "rscli::config::Config::name", "confirmed"),
+        # SPEC §6.4: Rust calls are never more than inferred.
+        ("calls", "rscli::main", "rscli::config::Config::load", "inferred"),
+        ("calls", "rscli::config::Config::describe", "rscli::config::Config::name", "inferred"),
         ("depends_on", "Cargo.toml", "serde", "confirmed"),
     )
     meta = unresolved(c, "cfg.describe")
