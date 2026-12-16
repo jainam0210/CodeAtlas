@@ -1,4 +1,3 @@
-import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -30,10 +29,8 @@ test('traces a graph through highlighted source and completes the repository wor
 
   await page.goto('/')
   await expect(page.getByText('11 files · 214 lines')).toBeVisible()
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/repositories.png') })
   await page.getByRole('region', { name: 'Your repositories' }).getByRole('link', { name: 'taskboard' }).click()
   await expect(page.getByRole('heading', { name: 'Extracted from the repository' })).toBeVisible()
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/overview.png') })
 
   await nav(page, 'Dependencies').click()
   await expect(page.getByRole('heading', { name: 'Dependency graph' })).toBeVisible()
@@ -47,7 +44,6 @@ test('traces a graph through highlighted source and completes the repository wor
   await expect(graphDetails.getByRole('button', { name: 'Open source' })).toBeVisible()
   await page.getByText('Browse nodes and edges', { exact: true }).click()
   await page.getByRole('button', { name: 'Fit graph' }).click()
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/dependencies.png') })
   const graphPng = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export PNG' }).click()
   expect((await graphPng).suggestedFilename()).toBe('codeatlas-graph.png')
@@ -77,9 +73,13 @@ test('traces a graph through highlighted source and completes the repository wor
   await page.locator('.result-card').first().getByRole('button').first().click()
   await expect(page.locator('.source-line-highlight').first()).toBeVisible()
 
+  await nav(page, 'Settings').click()
+  await page.getByRole('combobox', { name: 'Active provider' }).selectOption('gemini')
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText('Settings saved')).toBeVisible()
   await nav(page, 'Ask').click()
   await page.getByRole('switch', { name: 'AI consent' }).click()
-  await expect(page.getByRole('dialog')).toContainText('gemini-2.5-flash')
+  await expect(page.getByRole('dialog')).toContainText('gemini-3.5-flash-lite')
   await page.getByRole('button', { name: 'Allow selected excerpts' }).click()
   await page.getByRole('textbox', { name: 'Question' }).fill('What happens when a task is created?')
   await page.getByRole('button', { name: 'Send' }).click()
@@ -88,12 +88,10 @@ test('traces a graph through highlighted source and completes the repository wor
   await page.getByRole('button', { name: 'Saved answers', exact: true }).click()
   await expect(page.locator('summary').filter({ hasText: 'What happens when a task is created?' })).toHaveCount(2)
   await page.getByRole('button', { name: 'Conversation', exact: true }).click()
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/ask.png') })
   await page.locator('.answer').getByRole('button', { name: /routes\.py:18–23/ }).first().click()
   await expect(page.locator('.source-line-highlight')).toHaveCount(6)
   await page.getByRole('button', { name: 'Outline', exact: true }).click()
   await expect(page.getByRole('complementary', { name: 'File outline' })).toContainText('create_task')
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/source.png') })
   await page.getByRole('button', { name: 'Explain file', exact: true }).click()
   const explanation = page.getByRole('complementary', { name: 'File explanation' })
   await explanation.getByRole('button', { name: 'Explain', exact: true }).click()
@@ -108,7 +106,6 @@ test('traces a graph through highlighted source and completes the repository wor
 
   await nav(page, 'Architecture').click()
   await expect(page.getByRole('region', { name: 'Interactive relationship graph' }).locator('canvas').first()).toBeVisible()
-  await page.screenshot({ path: path.join(test.info().project.outputDir, 'screenshots/architecture.png') })
   await page.getByRole('button', { name: 'Layers', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'persistence', exact: true })).toBeVisible()
 
@@ -142,7 +139,7 @@ test('traces a graph through highlighted source and completes the repository wor
   await nav(page, 'Export').click()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download export' }).click()
-  expect((await download).suggestedFilename()).toBe('taskboard-overview.md')
+  expect((await download).suggestedFilename()).toBe('taskboard-3f9a1c2e-overview.md')
 
   await nav(page, 'Settings').click()
   await expect(page.getByText('GEMINI_API_KEY')).toBeVisible()

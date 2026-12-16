@@ -116,13 +116,14 @@ test('imports the Python fixture and uses the real API from overview through exp
   await page.keyboard.press('Escape')
   await expect(page.getByRole('complementary', { name: 'Graph details' })).toBeHidden()
 
-  // Search: keyword results from the FTS index.
+  // Search: the default mode is semantic. This server has no embeddings, so the page answers with
+  // keyword results from the FTS index and says so.
   await nav(page, 'Search').click()
   await page.getByRole('textbox', { name: 'Search repository' }).fill('shared')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   const search = await api<{ total: number; mode: string }>('/search?q=shared&mode=keyword&page=1&page_size=20')
   expect(search.total).toBeGreaterThan(0)
-  await expect(page.getByText(new RegExp(`^${search.total} results · [\\d.]+ ms$`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^${search.total} results · [\\d.]+ ms · Keyword search$`))).toBeVisible()
   await expect(page.locator('.result-card').first()).toBeVisible()
   await expect(page.locator('.result-card').filter({ hasText: 'pkg/base.py' }).first()).toBeVisible()
 

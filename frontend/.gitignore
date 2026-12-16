@@ -23,6 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local Playwright artifacts
-/test-results/
-/playwright-report/
