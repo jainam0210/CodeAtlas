@@ -28,6 +28,91 @@ The sections below distinguish observed results from consequences inferred by fo
 
 [Checks that held up](#what-i-checked-and-found-sound) · [Scope, commands and exclusions](#scope-and-verification)
 
+## Status after Step 8
+
+Added after the review; the findings below are unchanged and describe `442ee86`. **73 of 76 are fixed**: 29 in lane A (core), 35 in lane B (AI, server, frontend) and 9 in lane C (resolvers). 3 concern the evaluation runners and are open until Step 7.
+
+The last column names the regression tests. Python tests are in `tests/`. What the fixes still do not cover is in `docs/DESIGN_DECISIONS.md`, "Known limitations after review".
+
+| Finding | Severity | Status | Lane | Test |
+| --- | --- | --- | --- | --- |
+| I01 | High | FIXED | A | `test_an_interrupted_refresh_changes_nothing` (`test_incremental.py`) |
+| I02 | High | FIXED | A | `test_a_reimported_repository_never_gets_old_vectors` (`test_embeddings.py`)<br>`test_a_reimported_repository_never_gets_the_old_graph` (`test_embeddings.py`) |
+| I03 | High | FIXED | A | `test_a_stuck_parser_ends_and_the_next_job_runs` (`test_jobs.py`)<br>`test_a_stuck_or_crashing_parser_costs_one_file` (`test_parsing.py`) |
+| I04 | High | FIXED | A | `test_a_job_that_cannot_start_does_not_strand_the_queue` (`test_jobs.py`)<br>`test_a_claim_is_released_even_if_its_file_cannot_be_removed` (`test_jobs.py`) |
+| I05 | High | FIXED | A | `test_a_large_matrix_is_never_complete_in_memory` (`test_embeddings.py`)<br>`test_vector_cache_loads_once_and_is_bounded` (`test_embeddings.py`) |
+| I06 | High | FIXED | A | `test_functions_on_one_line_do_not_multiply_it` (`test_chunking.py`) |
+| I07 | Medium | FIXED | A | `test_delete_is_serialized_with_refresh` (`test_api.py`)<br>`test_delete_reports_data_it_could_not_remove` (`test_api.py`) |
+| I08 | Medium | FIXED | A | `test_content_over_a_limit_is_not_read` (`test_ingest.py`)<br>`test_ignore_files_are_read_up_to_a_limit` (`test_ingest.py`)<br>`test_facts_are_refused_for_content_discovery_did_not_see` (`test_parsing.py`) |
+| I09 | Medium | FIXED | A | `test_failed_embedding_refresh_reports_partial_coverage` (`test_embeddings.py`) |
+| I10 | Medium | FIXED | A | `test_a_changed_file_is_shown_without_old_metadata` (`test_source_service.py`) |
+| I11 | Low | FIXED | A | `test_peak_memory_is_measured_per_job` (`test_jobs.py`)<br>Note: Linux only; macOS keeps the lifetime peak. |
+| A01 | High | FIXED | B | `test_chat_grant_does_not_authorize_embeddings` (`test_embedding_consent.py`)<br>`test_external_vectors_stop_after_settings_change` (`test_embedding_consent.py`) |
+| A02 | High | FIXED | B | `test_retry_checks_live_consent` (`test_ai_client.py`)<br>`test_external_vectors_stop_after_settings_change` (`test_embedding_consent.py`) |
+| A03 | High | FIXED | B | `test_environment_config_has_only_one_secret_exemption` (`test_ai_source_privacy.py`)<br>`test_private_source_stays_out_of_indexed_provider_payloads` (`test_ai_source_privacy.py`) |
+| A04 | High | FIXED | B | `test_overlapping_windows_use_whole_file_redaction` (`test_ai_source_privacy.py`)<br>`test_redaction_preserves_lines_and_masks_quoted_spaces` (`test_ai_source_privacy.py`) |
+| A05 | High | FIXED | B | `test_outgoing_prompt_bounds_metadata_and_masks_user_text` (`test_ai_source_privacy.py`) |
+| A06 | Medium | FIXED | B | `test_mixed_valid_and_unknown_ids_keep_the_valid_one` (`test_citations.py`) |
+| A07 | Medium | FIXED | B | `test_lexical_support_uses_the_final_range_and_whole_identifiers` (`test_citations.py`) |
+| A08 | Medium | FIXED | B | `test_repair_fits_the_serialized_input_budget` (`test_ai_client.py`)<br>`test_least_relevant_excerpts_are_dropped_until_the_request_fits` (`test_ai_providers.py`)<br>Note: token counts stay estimates. |
+| A09 | Medium | FIXED | B | `frontend/src/step5.test.tsx`: `keeps a submitted local search in keyword mode after the repository default changes` |
+| A10 | Medium | FIXED | B | `test_unreasonably_large_citation_is_rejected_without_integer_conversion` (`test_citations.py`)<br>`test_citation_limits_are_checked_here_and_not_sent` (`test_ai_providers.py`)<br>Note: removal of already cached bad entries has no test of its own. |
+| A11 | Medium | FIXED | B | `test_gemini_embedding_request_and_usage_metadata` (`test_ai_providers.py`) |
+| A12 | Medium | FIXED | B | `frontend/src/features/lane-b.test.tsx`: `shows which claim lacks evidence alongside cited claims` |
+| A13 | Low | FIXED | B | `frontend/src/step5.test.tsx`: `F6 lists free-tier options first and persists dropdown and custom selections`<br>Note: selector removed; the API field stays. |
+| A14 | Low | FIXED | B | `test_saved_answers_crud` (`test_ask.py`) |
+| F01 | High | FIXED | A | `test_refresh_refuses_a_replaced_import_root` (`test_jobs.py`)<br>`test_a_replaced_root_is_not_served` (`test_source_service.py`)<br>Note: a different real directory at the same path is accepted. |
+| F02 | High | FIXED | A | `test_a_directory_replaced_during_a_read_cannot_redirect_it` (`test_ingest.py`)<br>`test_a_fifo_does_not_block_a_read` (`test_ingest.py`) |
+| F03 | High | FIXED | A | `test_output_over_the_limit_stops_git` (`test_git.py`)<br>`test_history_is_parsed_in_bounded_memory` (`test_git.py`)<br>`test_too_much_history_is_cut_to_the_newest_commits_and_reported` (`test_git.py`) |
+| F04 | Medium | FIXED | A | `test_an_update_over_the_size_limit_is_undone` (`test_git.py`) |
+| F05 | Medium | FIXED | A | `test_the_history_window_moves_with_each_refresh` (`test_git.py`) |
+| F06 | Medium | FIXED | A | `test_parse_url_normalizes` (`test_ingest.py`) |
+| F07 | Medium | FIXED | B | `test_token_exchange_sets_cookie_and_redirects` (`test_api.py`) |
+| F08 | Medium | FIXED | B | `test_dev_script_prints_the_sign_in_url_after_both_servers` (`test_api.py`) |
+| F09 | Medium | FIXED | A | `test_the_clone_follows_every_move_of_the_branch` (`test_git.py`) |
+| F10 | Medium | FIXED | A | `test_nested_ignore_rules_override_their_parents` (`test_ingest.py`) |
+| F11 | Medium | FIXED | A | `test_a_failed_history_update_is_not_shown_as_current` (`test_git.py`)<br>`test_stale_git_history_has_a_reason` (`test_api.py`)<br>Note: notice in the UI by lane B. |
+| F12 | Low | FIXED | B | `test_schema_requires_session` (`test_api_contract.py`) |
+| F13 | Low | FIXED | B | `test_foreign_host_rejected` (`test_api_contract.py`)<br>`test_duplicate_host_is_rejected` (`test_api_contract.py`) |
+| F14 | Low | FIXED | A | `test_invalid_sources_are_422_problems` (`test_api.py`) |
+| F15 | Low | FIXED | A | `test_line_counts_of_names_with_tabs` (`test_git.py`) |
+| R01 | High | FIXED | C | `test_python_imports_belong_to_the_function_that_contains_them` (`test_resolve_regressions.py`)<br>`test_python_parameters_and_assignments_shadow_imports` (`test_resolve_regressions.py`)<br>`test_python_global_imports_and_conflicting_imports` (`test_resolve_regressions.py`) |
+| R02 | High | FIXED | C | `test_commonjs_exports_are_called_through_the_require_binding` (`test_resolve_regressions.py`)<br>`test_commonjs_bindings_follow_scopes` (`test_resolve_regressions.py`) |
+| R03 | High | FIXED | A | `test_invalid_unicode_costs_one_file_at_most` (`test_incremental.py`)<br>`test_facts_sqlite_rejects_cost_one_file` (`test_incremental.py`)<br>`test_lone_surrogates_are_replaced_and_reported` (`test_parsing.py`) |
+| R04 | Medium | FIXED | C | `test_python_diamond_follows_the_c3_order` (`test_resolve_regressions.py`) |
+| R05 | Medium | FIXED | C | `test_conflicting_star_exports_are_unresolved` (`test_resolve_regressions.py`) |
+| R06 | Medium | FIXED | C | `test_go_imports_use_the_declared_package_name` (`test_resolve_regressions.py`) |
+| R07 | Medium | FIXED | C | `test_java_overloads_are_chosen_among_applicable_methods` (`test_resolve_regressions.py`)<br>`test_kotlin_defaults_varargs_and_trailing_lambdas` (`test_resolve_regressions.py`) |
+| R08 | Medium | FIXED | C | `test_rust_binary_and_library_are_different_crates` (`test_resolve_regressions.py`)<br>`test_rust_packages_with_one_name_stay_apart` (`test_resolve_regressions.py`) |
+| R09 | Medium | FIXED | C | `test_c_system_includes_are_external` (`test_resolve_regressions.py`) |
+| R10 | Medium | FIXED | C | `test_http_clients_are_not_endpoints` (`test_resolve_regressions.py`)<br>`test_endpoint_handlers_are_the_registered_function` (`test_resolve_regressions.py`) |
+| R11 | Medium | FIXED | A | `test_a_transient_parse_failure_is_retried` (`test_incremental.py`) |
+| R12 | Low | FIXED | B | `frontend/src/features/lane-b.test.tsx`: `counts non-BMP characters once in source navigation columns`<br>`e2e/tests/real-backend.spec.ts`: `renders repository HTML as inert text and preserves local files after removal` |
+| G01 | High | FIXED | A | `test_symbol_impact_ends_on_an_import_cycle` (`test_graph.py`) |
+| G02 | Medium | FIXED | A | `test_call_graph_is_a_tree_of_the_requested_depth` (`test_graph.py`) |
+| G03 | Medium | FIXED | A | `test_focused_graph_builds_its_node_set_once` (`test_graph.py`)<br>`test_graph_cache_loads_once_and_stays_within_its_budget` (`test_graph.py`) |
+| G04 | Medium | FIXED | B | `test_all_search_modes_apply_secret_exclusion` (`test_hybrid.py`) |
+| G05 | Medium | FIXED | B | `test_symbol_retrieval_calls_only_symbol_search` (`test_hybrid.py`) |
+| G06 | Medium | FIXED | B | `test_ask_fingerprint_changes_when_only_a_caller_is_added` (`test_hybrid.py`) |
+| G07 | Medium | FIXED | B | `test_keyword_builds_only_the_page_snippets` (`test_search.py`)<br>Note: the neighbour cap of graph expansion has no test of its own. |
+| G08 | Medium | FIXED | B | `test_keyword_path_terms_are_literal_and_use_shell_globs` (`test_search.py`) |
+| G09 | Low | FIXED | B | `test_symbol_fuzzy_total_does_not_depend_on_page_size` (`test_search.py`) |
+| G10 | Low | FIXED | B | `test_keyword_path_terms_are_literal_and_use_shell_globs` (`test_search.py`) |
+| L01 | High | FIXED | B | `test_interview_facts_stay_in_delimited_evidence` (`test_ai_source_privacy.py`) |
+| L02 | Medium | FIXED | B | `test_exercises_checked_against_the_graph` (`test_learning_path.py`)<br>Note: the 50-answer limit has no test of its own. |
+| L03 | Medium | FIXED | B | `test_ai_quiz_and_walkthrough` (`test_learning_path.py`) |
+| L04 | Medium | FIXED | B | `test_overview_uses_indexed_evidence_and_labels_declarations` (`test_overview.py`) |
+| L05 | Medium | FIXED | B | `test_overview_uses_indexed_evidence_and_labels_declarations` (`test_overview.py`) |
+| L06 | Medium | FIXED | B | `test_markdown_export_keeps_inline_values_and_multiline_blocks_inert` (`test_export.py`) |
+| L07 | Medium | FIXED | B | `test_insufficient_interpretation_status_and_learning_evidence_match_api` (`test_export.py`) |
+| T01 | High | FIXED | B | `e2e/tests/teardown.spec.ts`: `teardown preserves the caller-owned scratch directory` |
+| T02 | Medium | Step 7 (evaluation runners) | – | – |
+| T03 | Medium | Step 7 (evaluation runners) | – | – |
+| T04 | Medium | FIXED | A | `test_search_terms_follow_an_edit_that_keeps_every_count` (`test_incremental.py`)<br>`test_go_package_and_manifest_changes_match_a_full_rebuild` (`test_incremental.py`) |
+| T05 | Medium | FIXED | A | `test_a_sampler_that_fails_fails_the_test` (`test_memory_budget.py`)<br>`test_a_job_that_takes_too_long_is_stopped_with_its_children` (`test_memory_budget.py`) |
+| T06 | Low | FIXED | B | `test_serve_hands_an_already_bound_ephemeral_socket_to_uvicorn` (`test_cli.py`) |
+| T07 | Low | Step 7 (evaluation runners) | – | – |
+
 ## Index integrity, jobs and resource limits
 
 ### I01 · High · A failed refresh can permanently lose symbols and retain confirmed edges

@@ -370,7 +370,9 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
 ### Provider errors
 - Each status has its own problem type and advice. The provider's own message is added after removing secrets and the key, on one line of at most 300 characters.
 - **Gemini's 400:** inlining the JSON schema removed the property *named* `title` as if it were the schema keyword, but left it in `required`. Every overview and architecture request was refused.
+- **Gemini's 400 for nested limits (Step 8M):** the limits on citation lists from the A10 fix (32 ids of 64 characters) were also in the schema sent to providers. Gemini refused the overview request with "too many states for serving". The limits are now only checked on the answer.
 - **Groq's `json_validate_failed`** goes to the existing repair step instead of failing.
+- **Retries in the log (Step 8M):** retries of streamed answers are now logged like all others (`AI request retry`, level INFO). `codeatlas serve` does not show INFO messages.
 
 ### Model choices
 - `GET /providers` offers the curated free-tier list (`AppConfig.ai_free_tier_models`) reduced to what the provider's models API lists for the key, plus the models in use.
@@ -456,14 +458,16 @@ Fixes for the REVIEW.md findings in indexing, ingest, git, graph and vectors. Th
 
 REVIEW.md findings R01, R02 and R04–R10. The rule behind all of them is SPEC §6.4: what the code does not settle is `unresolved` with a reason, and never an arbitrary `confirmed` edge.
 
-### Index format 3
-- Facts have new optional fields: names a Python function binds, JVM parameter types, and calls whose first name is a local value. Indexes of format 2 hold facts without them, so each existing index is rebuilt in full once, at its next refresh.
+### Index format 4
+- Facts have new optional fields: names a Python function binds, JVM parameter types, and calls whose first name is a local value. Indexes of format 2 hold facts without them.
+- **Format 3 is skipped.** Lanes B and C both used that number, for different contents: lane B's chunks with redacted provider text, and lane C's facts and edges. Format 4 stands for both together, so every index of format 2 or of either format 3 is rebuilt in full once, at its next refresh. Embeddings of unchanged chunks are kept.
 
 ### Python scopes (R01)
 - **Decision:** a name is looked up in the innermost scope that binds it, by a definition, an import, a parameter or an assignment. Class scopes are skipped from inside methods, and `global` names belong to the module.
 - **Local values:** a parameter or assigned variable hides outer definitions and imports. A call to it is `unresolved`, also where a unique function of that name exists elsewhere. This loses some guesses that were right, such as pytest fixtures passed as parameters.
 - **Several bindings in one scope:** imports that lead to different places are `unresolved` with candidates. An import or a definition that the same function also assigns is `inferred`.
-- **Partial:** files that only the tree-sitter fallback can parse (syntax errors) have scoped imports but no shadowing by variables.
+- **A module that defines and imports one name (Step 8M):** the later statement counts. A `def` or `class` in the first column after the import is `confirmed`. A later import is `inferred`, because it may be conditional. If the order does not decide (a definition inside `try` or `if`, code that runs while the module loads, an import from outside the repository such as a C accelerator), the module's own definition is `inferred`.
+- **Files with syntax errors (Step 8M):** the tree-sitter fallback finds the same parameters and local variables as `ast`. Its calls and base classes are at most `inferred`, because the parameters of a broken `def` line can be missing from the tree.
 
 ### Python method resolution order (R04)
 - **Decision:** inherited methods are looked up in C3 order, as Python does, also for `super()`.
@@ -547,3 +551,19 @@ These deviate from the original plan:
 - Browser sign-in sets a per-instance HttpOnly cookie and delivers the second credential in a fragment. The app moves that credential to origin-scoped session storage, clears the fragment and adds the proof to same-origin API requests. Programmatic clients use the printed session token in the documented cookie. The OpenAPI document uses the same session gate.
 - Host validation checks the complete authority and requires a single Host header. Development Uvicorn runs without access logs. Source navigation converts CodeMirror positions to the API's zero-based Unicode code-point columns.
 - Playwright allocates an owned child under the configured scratch parent. Teardown verifies the directory and ownership marker before removal. Dev test stand-ins inherit already-bound sockets. Evaluation starts CodeAtlas on port zero and reads the address that the server reserved and announced.
+
+## Known limitations after review
+
+Cases that the Step 8 fixes leave open. Each resolver case was reproduced on a small synthetic repository after the three lanes were merged.
+
+### Resolvers (lane C)
+- **Python, order of star imports:** if two `from x import *` in one scope provide the same name, the first one wins and the edge is `inferred`. Python uses the last one, so the target can be wrong.
+- **Python, import and later variable of one name:** after `from a import run`, a module-level `run = other` is ignored. Calls to `run` stay `confirmed` calls to the import, which is wrong if the assignment always runs. The usual `except ImportError: run = None` is the reason why the import is preferred. Inside functions this case is `inferred`.
+- **Rust, `use` inside functions:** these are merged per file. If two functions import different items under one name, the last import is used for both. The edges are `inferred`, as all Rust calls are.
+- **Rust, child modules of `src/bin/*.rs`:** `mod helper;` in `src/bin/tool.rs` is not found at `src/bin/helper.rs`. The import is `unresolved`, and calls through `helper::` are missing. In `src/bin/tool/main.rs`, `mod` works, but `crate::` paths inside its child modules are `unresolved`.
+- **C++ base classes:** a base class is found by its name, also if no included header declares it. Such an `inherits` edge is `inferred`.
+
+### Indexing and jobs (lane A)
+- **Writes during a refresh:** learning progress, saved answers and the AI cache share the database with the index. They wait up to 60 s for the transaction of a running refresh. On a repository so large that the transaction takes longer, such a write fails with "database is locked". Reads are not blocked.
+- **Replaced import root:** if a component of a local import's path has become a symlink, the refresh fails and asks for a new import. A different real directory at the same path is accepted and indexed under the existing repository, including its AI consent.
+- **Peak memory on macOS:** per-job memory is sampled from `/proc`. Without it, `peak_rss_mb` is the peak over the life of the server process, and the peak that includes the parse workers is not reported.
