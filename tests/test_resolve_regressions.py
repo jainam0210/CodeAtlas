@@ -21,7 +21,9 @@ class Edge(NamedTuple):
     confidence: str
 
 
-def build(tmp_path: Path, files: dict[str, str]) -> sqlite3.Connection:
+def build(
+    tmp_path: Path, files: dict[str, str], *, broken: tuple[str, ...] = ()
+) -> sqlite3.Connection:
     root = tmp_path / "repo"
     for rel, text in files.items():
         path = root / rel
@@ -29,7 +31,7 @@ def build(tmp_path: Path, files: dict[str, str]) -> sqlite3.Connection:
         path.write_text(text)
     db = tmp_path / "data" / "index.db"
     report = index(root, db, full=True)
-    assert report.errors == []
+    assert [e["path"] for e in report.errors] == list(broken)
     return connect(db)
 
 
@@ -190,6 +192,105 @@ def test_python_global_imports_and_conflicting_imports(tmp_path: Path) -> None:
     assert "ambiguous" in str(calls["either.py", "work"])
     assert calls["same.py", "pkg.one.f"] == ("pkg.one.f", "confirmed")
     assert calls["same.py", "pkg.two.g"] == ("pkg.two.g", "confirmed")
+
+
+DEF = "def work(): ...\n\n"
+IMPORT = "from a import work\n\n"
+USE = "def use():\n    work()\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # The later statement counts. An import may be conditional, so it is only inferred.
+        (DEF + IMPORT + USE, ("a.work", "inferred")),
+        (DEF + USE + "\n" + IMPORT, ("a.work", "inferred")),
+        (DEF + "from a import *\n\n" + USE, ("a.work", "inferred")),
+        (DEF + "from a import Base as work\n\n" + USE, ("a.Base", "inferred")),
+        (DEF + "def load():\n    global work\n    from a import work\n\n" + USE,
+         ("a.work", "inferred")),
+        (IMPORT + DEF + USE, ("m.work", "confirmed")),
+        ("from a import *\n\n" + DEF + USE, ("m.work", "confirmed")),
+        # Either of the two can be the one that is used.
+        ("try:\n    from a import work\nexcept ImportError:\n    def work(): ...\n\n" + USE,
+         ("m.work", "inferred")),
+        (DEF + "from a import work\nfrom b import work\n\n" + USE, ("m.work", "inferred")),
+        # The import leads out of the repository: the definition is the best guess left.
+        (DEF + "from fast import work\n\n" + USE, ("m.work", "inferred")),
+        (DEF + "from fast import *\n\n" + USE, ("m.work", "inferred")),
+        # Imports of other names say nothing about this one.
+        (DEF + "from a import Base\nfrom empty import *\n\n" + USE, ("m.work", "confirmed")),
+        # Back to the definition through another module: still the same function.
+        (DEF + "from again import work\n\n" + USE, ("m.work", "confirmed")),
+    ],
+)  # fmt: skip
+def test_python_definition_and_import_of_one_name(
+    tmp_path: Path, text: str, expected: tuple[str, str]
+) -> None:
+    conn = build(
+        tmp_path,
+        {
+            **PY_MODULES,
+            "empty.py": "",
+            "again.py": "from m import work\n",
+            "m.py": text,
+            "client.py": "import m\n\ndef through_module():\n    m.work()\n",
+        },
+    )
+    calls = targets(conn)
+    assert calls["m.use", "work"] == expected
+    # Other modules see the same binding.
+    assert calls["client.through_module", "m.work"] == expected
+
+
+def test_python_module_code_runs_in_order(tmp_path: Path) -> None:
+    conn = build(
+        tmp_path,
+        {
+            **PY_MODULES,
+            "before.py": "from a import work\n\nwork()\n\ndef work(): ...\n",
+            "base.py": "from a import Base\n\nclass Child(Base): ...\n\nclass Base: ...\n",
+            # A star import that does not provide the name changes nothing.
+            "script.py": "from a import *\n\ndef main(): ...\n\nmain()\n",
+        },
+    )
+    calls = targets(conn)
+    assert calls["before.py", "work"] == ("before.work", "inferred")  # a.work is called here
+    assert calls["script.py", "main"] == ("script.main", "confirmed")
+    assert targets(conn, "inherits")["base.Child", "Base"] == ("base.Base", "inferred")
+
+
+def test_python_names_in_files_with_syntax_errors(tmp_path: Path) -> None:
+    conn = build(
+        tmp_path,
+        {
+            **PY_MODULES,
+            "m.py": (
+                "from a import Base, work\n"
+                "import b\n\n"
+                "def plain():\n    work()\n\n"
+                "def parameter(work):\n    work()\n\n"
+                "def assigned(flag):\n    work = flag\n    work()\n\n"
+                "def outer(work=None):\n    def inner():\n        work()\n    return inner\n\n"
+                "def in_lambda():\n    return lambda work: work()\n\n"
+                "def in_comprehension(items):\n    return [work() for work in items]\n\n"
+                "def module_parameter(b):\n    b.work()\n\n"
+                "class Child(Base): ...\n\n"
+                "def broken(work:\n    work()\n"
+            ),
+        },
+        broken=("m.py",),
+    )  # fmt: skip
+    status = conn.execute("SELECT parse_status FROM files WHERE path = 'm.py'").fetchone()[0]
+    assert status == "partial"
+    calls = targets(conn)
+    assert calls["m.plain", "work"] == ("a.work", "inferred")
+    for name in ("parameter", "assigned", "outer.inner", "in_lambda", "in_comprehension"):
+        assert "local" in str(calls[f"m.{name}", "work"]), name
+    assert ("m.module_parameter", "b.work") not in calls
+    assert targets(conn, "inherits")["m.Child", "Base"] == ("a.Base", "inferred")
+    # The parser may lose the parameters of the broken line, so nothing here is certain.
+    assert not [e for e in found(conn) if e.path and e.confidence == "confirmed"]
 
 
 # -- R02: CommonJS --------------------------------------------------------------------------
@@ -681,6 +782,17 @@ EDITS: dict[str, tuple[dict[str, str], str, str, str | None, str | None]] = {
         "class A:\n    def f(self): ...\n\nclass C(A):\n    def f(self): ...\n",
         "self.f",
         "a.C.f",
+    ),
+    "python-definition-and-import": (
+        {
+            "a.py": "def other(): ...\n",
+            "m.py": "def work(): ...\n\nfrom a import *\n",
+            "use.py": "from m import work\n\nwork()\n",
+        },
+        "a.py",
+        "def other(): ...\n\ndef work(): ...\n",
+        "work",
+        "a.work",
     ),
     "commonjs-value": (
         {

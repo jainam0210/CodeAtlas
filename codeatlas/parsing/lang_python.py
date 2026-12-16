@@ -2,10 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from tree_sitter import Node
 
-from codeatlas.parsing.facts import CallFact, ImportedName, ImportFact, ReceiverKind, SymbolFact
-from codeatlas.parsing.treesitter import CLASS_KINDS, Adapter, clean_comment, string_value, text_of
+from codeatlas.parsing.facts import (
+    CallFact,
+    FileFacts,
+    ImportedName,
+    ImportFact,
+    ReceiverKind,
+    SymbolFact,
+)
+from codeatlas.parsing.treesitter import (
+    CLASS_KINDS,
+    Adapter,
+    Def,
+    clean_comment,
+    string_value,
+    text_of,
+)
 
 
 def _dotted(node: Node | None) -> str | None:
@@ -18,6 +34,80 @@ def _dotted(node: Node | None) -> str | None:
         attr = text_of(node.child_by_field_name("attribute"))
         return f"{obj}.{attr}" if obj else None
     return None
+
+
+#: Nodes with a scope of their own inside a function.
+SCOPES = frozenset({"function_definition", "class_definition", "lambda"})
+COMPREHENSIONS = frozenset(
+    {"list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression"}
+)
+
+
+CAPTURES = ("identifier", "dotted_name")
+
+
+def _targets(node: Node | None) -> set[str]:
+    """Names that a parameter list or an assignment target binds."""
+    if node is None or node.type in ("attribute", "subscript", "type"):
+        return set()
+    if node.type == "identifier":
+        return {text_of(node)}
+    if node.type in ("default_parameter", "typed_default_parameter"):
+        return _targets(node.child_by_field_name("name"))
+    return {name for child in node.named_children for name in _targets(child)}
+
+
+def _bound_names(function: Node) -> tuple[set[str], set[str]]:
+    """The tree-sitter counterpart of ``python_ast._bound_names``: names bound by parameter
+    or assignment, and names declared ``global``."""
+    names = _targets(function.child_by_field_name("parameters"))
+    declared: dict[str, set[str]] = {"global_statement": set(), "nonlocal_statement": set()}
+    body = function.child_by_field_name("body")
+    stack = [(body, False)] if body is not None else []
+    while stack:
+        node, comprehension = stack.pop()
+        if node.type in SCOPES:
+            continue
+        if node.type in declared:
+            declared[node.type] |= {text_of(c) for c in node.named_children}
+        elif node.type == "named_expression":
+            names |= _targets(node.child_by_field_name("name"))
+        elif comprehension:
+            pass  # its variables are its own, except for `:=`
+        elif node.type in ("assignment", "augmented_assignment", "for_statement"):
+            names |= _targets(node.child_by_field_name("left"))
+        elif node.type in ("as_pattern_target", "delete_statement"):
+            names |= _targets(node)
+        elif node.type == "except_clause":
+            names |= _targets(node.child_by_field_name("alias"))
+        elif node.type in ("case_pattern", "splat_pattern", "keyword_pattern"):
+            # `case name:` binds, `case a.b:` does not. In `Class(key=name)` the key is an
+            # identifier and the bound name is not.
+            kinds = ("dotted_name",) if node.type == "keyword_pattern" else CAPTURES
+            for child in node.named_children:
+                if child.type in kinds and "." not in text_of(child):
+                    names.add(text_of(child))
+        elif node.type == "as_pattern" and node.named_children[0].type == "case_pattern":
+            names |= _targets(node.named_children[-1])
+        inside = comprehension or node.type in COMPREHENSIONS
+        stack.extend((child, inside) for child in node.named_children)
+    global_names = declared["global_statement"]
+    return names - global_names - declared["nonlocal_statement"], global_names
+
+
+def _expression_names(node: Node) -> set[str]:
+    """Variables of the lambdas and comprehensions around an expression."""
+    names: set[str] = set()
+    cur = node.parent
+    while cur is not None and cur.type not in ("function_definition", "class_definition"):
+        if cur.type == "lambda":
+            names |= _targets(cur.child_by_field_name("parameters"))
+        elif cur.type in COMPREHENSIONS:
+            for child in cur.named_children:
+                if child.type == "for_in_clause":
+                    names |= _targets(child.child_by_field_name("left"))
+        cur = cur.parent
+    return names
 
 
 class PythonAdapter(Adapter):
@@ -100,7 +190,30 @@ class PythonAdapter(Adapter):
             )
         ]
 
+    def post(
+        self,
+        root: Node,
+        source: bytes,
+        facts: FileFacts,
+        defs: list[Def],
+        enclosing: Callable[[Node], int | None],
+    ) -> None:
+        # Only names that are looked up, as in `extract_python`.
+        looked_up = {c.callee for c in facts.calls if c.receiver_kind != "self"}
+        looked_up |= {b.name for s in facts.symbols for b in s.bases}
+        heads = {text.split(".", 1)[0] for text in looked_up}
+        for d in defs:
+            if d.index is not None and d.node.type == "function_definition":
+                names, global_names = _bound_names(d.node)
+                facts.symbols[d.index].locals = sorted(names & heads)
+                facts.symbols[d.index].globals = sorted(global_names)
+
     def call(self, call_node: Node, callee: Node) -> CallFact | None:
+        fact = self._call(callee)
+        fact.shadowed = fact.callee.split(".", 1)[0] in _expression_names(call_node)
+        return fact
+
+    def _call(self, callee: Node) -> CallFact:
         if callee.type == "identifier":
             name = text_of(callee)
             return CallFact(name, name, None, "bare", None, 0)

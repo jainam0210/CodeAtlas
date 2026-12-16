@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from helpers import BadContext, CrashContext, SlowContext, StuckContext
+from tree_sitter import Node
 
 from codeatlas.parsing import worker
 from codeatlas.parsing.facts import FileFacts, SymbolFact
@@ -115,6 +116,70 @@ def test_python_syntax_error_falls_back_to_tree_sitter() -> None:
     assert facts.parse_error
     assert "line 4" in facts.parse_error
     assert {"pkg.broken.ok", "pkg.broken.Later", "pkg.broken.Later.m"} <= set(by_qn(facts))
+
+
+def test_python_fallback_knows_the_same_local_names() -> None:
+    """The tree-sitter fallback must bind what ``ast`` binds, for every way to bind a name."""
+    code = """
+def f(a, b=dflt, *c, d: int, e: T = dflt, **g):
+    global g1, g2
+    g1 = h = i, (j, *k) = value
+    obj.attr = seq[index] = value
+    l: int = 2
+    l2 += 1
+    for m, (n, *o) in items: pass
+    async for p in items: pass
+    with ctx() as q, ctx() as (r, s), ctx() as obj.field: pass
+    try: pass
+    except (E, F) as t: pass
+    if (u := value): pass
+    del v
+    [w for w in items if (x := w)]
+    lambda y: y
+    import mod
+    def inner(z):
+        aa = 1
+    class Inner:
+        bb = 1
+    match value:
+        case {"k": cc, **dd}: pass
+        case [ee, *ff]: pass
+        case Cls(key=gg) as hh: pass
+        case Other.member | 3: pass
+        case ii: pass
+
+def outer():
+    n1 = 1
+    def nested():
+        nonlocal n1
+        n1 = 2
+
+def bare(): pass
+"""
+    import ast
+
+    from codeatlas.parsing import lang_python, python_ast
+    from codeatlas.parsing.treesitter import get_parser, text_of
+
+    def walk(node: Node) -> Iterator[Node]:
+        yield node
+        for child in node.children:
+            yield from walk(child)
+
+    expected = {
+        n.name: python_ast._bound_names(n)
+        for n in ast.walk(ast.parse(code))
+        if isinstance(n, ast.FunctionDef)
+    }
+    root = get_parser("python").parse(code.encode()).root_node
+    assert not root.has_error
+    actual = {
+        text_of(n.child_by_field_name("name")): lang_python._bound_names(n)
+        for n in walk(root)
+        if n.type == "function_definition"
+    }
+    assert {"a", "k", "x", "hh", "gg", "dd"} <= expected["f"][0]
+    assert actual == expected
 
 
 def test_typescript_symbols() -> None:

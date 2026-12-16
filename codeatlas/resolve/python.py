@@ -60,6 +60,13 @@ def external_for(module: str) -> Target:
     return Target.of_external(top, "stdlib" if top in STDLIB else "pypi")
 
 
+def certainty(row: FileRow) -> Conf:
+    """The best confidence for what a name in this file means. With a syntax error the
+    scopes are a guess: the parameters of a broken ``def`` line, for one, are missing."""
+    partial = row.facts is not None and row.facts.parse_status == "partial"
+    return "inferred" if partial else "confirmed"
+
+
 @dataclass(slots=True)
 class Binding:
     """What a name is bound to."""
@@ -225,6 +232,42 @@ class PythonResolver:
                         bind(imp, n.alias or n.name, n.name)
         return scopes
 
+    def _scopes(self, file_id: int) -> dict[int | None, ScopeImports]:
+        return self.ctx.memo(("py-import-sources", file_id), lambda: self._import_sources(file_id))
+
+    def _defined(
+        self, sym: SymRow, depth: int, seen: ImportPath, *, in_order: bool = False
+    ) -> Binding:
+        """What a name means that the module defines as ``sym`` and may also import. The
+        later statement counts. Where the order is not certain, nothing is ``confirmed``.
+
+        ``in_order``: the name is used by code that runs while the module is loaded, perhaps
+        before the last statement that binds it."""
+        own = Binding(Target.of_sym(sym, "confirmed"))
+        imports = self._scopes(sym.file_id).get(None)
+        if imports is None:
+            return own
+        named = [imp for imp, _ in imports.named.get(sym.name, ())]
+        rivals = named or imports.stars
+        # An import in a function (`global`) runs at an unknown time.
+        later = [i for i in rivals if i.enclosing is not None or i.line > sym.fact.start_line]
+        # A definition that is not in the first column is conditional (`try`, `if`).
+        if not later and sym.fact.start_col == 0 and not in_order:
+            return own
+        binding = self._binding(sym.file_id, sym.name, depth, seen)
+        if binding is None:
+            # `from x import *` after the definition, where x is not in the repository.
+            importer = self.ctx.index.files[sym.file_id].path
+            unknown = any(self.modules.resolve(i, importer).kind != "file" for i in later)
+            return Binding(own.target.weaken("inferred")) if unknown else own
+        target = binding.target
+        # The import leads back here, perhaps through the modules that this lookup came from.
+        if target.reason == IMPORT_CYCLE or (target.sym is not None and target.sym.id == sym.id):
+            return own
+        if later and target.kind in ("symbol", "file"):
+            return Binding(target.weaken("inferred"), binding.module)
+        return Binding(own.target.weaken("inferred"))
+
     def _binding(
         self,
         file_id: int,
@@ -234,10 +277,7 @@ class PythonResolver:
         scope: int | None = None,
     ) -> Binding | None:
         """What the imports of one scope bind ``name`` to."""
-        scopes = self.ctx.memo(
-            ("py-import-sources", file_id), lambda: self._import_sources(file_id)
-        )
-        imports = scopes.get(scope)
+        imports = self._scopes(file_id).get(scope)
         if imports is None:
             return None
         importer = self.ctx.index.files[file_id].path
@@ -330,7 +370,7 @@ class PythonResolver:
             return Target.none("re-export chain too deep")
         sym = top_level(self.ctx.symbols_of(file_id), name)
         if sym is not None and sym.kind not in ("variable", "constant"):
-            return Target.of_sym(sym, "confirmed")
+            return self._defined(sym, depth, seen | {key}).target
         binding = self._binding(file_id, name, depth, seen | {key})
         if sym is not None and (binding is None or binding.target.kind == "none"):
             return Target.of_sym(sym, "confirmed")
@@ -487,7 +527,8 @@ class PythonResolver:
             return Binding(Target.none("file has no facts"))
         syms = self.ctx.symbols_of(file_id)
         facts = row.facts
-        for idx in enclosing_chain(facts, enclosing):
+        chain = enclosing_chain(facts, enclosing)
+        for idx in chain:
             scope = syms[idx]
             if scope.kind in CLASS_KINDS and idx != enclosing:
                 continue  # class bodies are not enclosing scopes for nested functions
@@ -510,7 +551,8 @@ class PythonResolver:
                 return Binding(Target.none(f"{name!r} {LOCAL_VALUE}"), opaque=True)
         sym = top_level(syms, name)
         if sym is not None and sym.kind not in ("variable", "constant"):
-            return Binding(Target.of_sym(sym, "confirmed"))
+            in_order = all(syms[i].kind in CLASS_KINDS for i in chain)
+            return self._defined(sym, 0, frozenset(), in_order=in_order)
         binding = self._binding(file_id, name, 0, frozenset())
         if sym is not None and (binding is None or binding.target.kind == "none"):
             return Binding(Target.of_sym(sym, "confirmed"))
@@ -583,6 +625,7 @@ class PythonResolver:
                 continue
             bases = [b for b in sym.fact.bases if b.name not in NOT_CLASSES]
             for base, target in zip(bases, self.bases_of(sym), strict=True):
+                target = target.weaken(certainty(row))
                 sink.add("inherits", ("symbol", sym.id), target, name=base.name, line=base.line)
 
     def _calls(self, row: FileRow, facts: FileFacts, syms: list[SymRow], sink: EdgeSink) -> None:
@@ -601,6 +644,7 @@ class PythonResolver:
             )
             if target is None:
                 continue  # builtin or external call: no edge (SPEC §6.4)
+            target = target.weaken(certainty(row))
             sink.add("calls", sink.src(call.enclosing), target, name=call.callee, line=call.line)
 
     def _call_target(
