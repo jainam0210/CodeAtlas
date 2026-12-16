@@ -264,6 +264,61 @@ def test_typescript_edge_cases(tmp_path: Path) -> None:
     assert externals["fs"] == "node"
 
 
+def test_python_absolute_imports_skip_sibling_submodules(tmp_path: Path) -> None:
+    """B2: flask has its own ``typing.py``; ``import typing`` there is the standard library."""
+    root = tmp_path / "repo"
+    _write(
+        root,
+        {
+            "src/pkg/__init__.py": "from .app import App\n",
+            "src/pkg/typing.py": "TypeVar = object\n\ndef cast(): ...\n",
+            "src/pkg/click.py": "def echo(): ...\n",
+            "src/pkg/json/__init__.py": "def dumps(): ...\n",
+            "src/pkg/app.py": (
+                "import json\n"
+                "import typing as t\n"
+                "from typing import cast\n"
+                "import click\n"
+                "from . import typing as own\n"
+                "from .json import dumps\n"
+                "from pkg.typing import cast as own_cast\n\n"
+                "class App:\n"
+                "    def run(self):\n"
+                "        t.cast()\n"
+                "        own.cast()\n"
+                "        click.echo()\n"
+            ),
+            "tests/test_app.py": "import typing\nimport pkg.typing\n",
+            # A repository package may share a name with a standard library package.
+            "test/__init__.py": "",
+            "test/helpers.py": "def setup(): ...\n",
+            "main.py": "import test.helpers\nimport queue\nimport util\n",
+            "queue.py": "",
+            "util.py": "",
+        },
+    )
+    db = tmp_path / "data" / "index.db"
+    index(root, db, full=True)
+    conn = connect(db)
+    imports = {
+        (str(e["src"]), str(e["name"]), str(e["dst"]), str(e["confidence"]))
+        for e in edges(conn, ["imports"])
+    }
+    app = "src/pkg/app.py"
+    assert (app, "typing", "typing", "confirmed") in imports
+    assert (app, "json", "json", "confirmed") in imports
+    assert (app, "click", "click", "confirmed") in imports  # third-party, not pkg/click.py
+    assert (app, "pkg.typing", "src/pkg/typing.py", "confirmed") in imports
+    assert ("tests/test_app.py", "typing", "typing", "confirmed") in imports
+    assert ("tests/test_app.py", "pkg.typing", "src/pkg/typing.py", "confirmed") in imports
+    assert ("main.py", "test.helpers", "test/helpers.py", "confirmed") in imports
+    assert ("main.py", "queue", "queue", "confirmed") in imports
+    assert ("main.py", "util", "util.py", "confirmed") in imports
+    calls = {(str(e["name"]), str(e["dst"])) for e in edges(conn, ["calls"])}
+    assert ("own.cast", "pkg.typing.cast") in calls  # the relative import still resolves
+    assert not any(name in ("t.cast", "click.echo") for name, _ in calls)
+
+
 def test_python_package_import_cycles(tmp_path: Path) -> None:
     root = FIXTURES.parent / "import_cycles" / "python"
     db = tmp_path / "index.db"
