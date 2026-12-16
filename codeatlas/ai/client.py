@@ -428,6 +428,7 @@ class AiClient:
                     raise
                 delay = backoff_delay(attempt, None)
             attempt += 1
+            log.info("AI request retry %d after %.1fs", attempt, delay)
             sleep(delay)
 
 

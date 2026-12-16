@@ -195,13 +195,17 @@ def test_cache_hit_is_instant_and_recorded_as_cached(
 
 
 def test_streaming_retries_only_before_first_chunk(
-    setup: tuple[AiClient, list[float], AppConfig], mock_provider: MockProvider
+    setup: tuple[AiClient, list[float], AppConfig],
+    mock_provider: MockProvider,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.INFO, logger="codeatlas.ai")
     client, sleeps, _ = setup
     mock_provider.script(RateLimitedError("busy", retry_after=1.0), GOOD)
     usage = Usage()
     assert "".join(client.stream_text(MESSAGES, AnswerOut, usage)) == GOOD
     assert sleeps == [1.0]
+    assert "AI request retry 1 after 1.0s" in caplog.text
     assert usage.input_tokens == 100
 
 
