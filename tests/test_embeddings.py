@@ -4,12 +4,14 @@ secret exclusion, the vector index and the real local model (``slow``)."""
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import numpy as np
 import pytest
+from conftest import real_load_fastembed
 from helpers import HashEmbedder, connect, copy_fixture
 
 from codeatlas.config import AppConfig
@@ -182,32 +184,48 @@ def test_local_loader_falls_back_and_caches(
         emb.load_local_embedder("primary", "fallback", tmp_path)
 
 
-def test_local_loader_applies_configured_limits(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    seen: list[emb.LocalRuntime] = []
-
-    def load(name: str, cache_dir: Path, runtime: emb.LocalRuntime) -> HashEmbedder:
-        seen.append(runtime)
-        return HashEmbedder(name)
-
-    monkeypatch.setattr(emb, "_load_fastembed", load)
-    monkeypatch.setattr(emb, "_LOCAL", {})
-    config = AppConfig(home=tmp_path, embed_threads=2, embed_max_tokens=256, embed_batch_size=8)
-    settings = {"embeddings": {"provider": "local", "model": "m", "fallback_model": "m"}}
-    embedder_factory(config, settings, cast(Any, None))()
-    assert seen == [emb.LocalRuntime(threads=2, max_tokens=256)]
-    default = local_runtime(AppConfig(home=tmp_path))
-    assert default.max_tokens == 512
-    assert 1 <= default.threads <= 8
-
-
 class FakeTokenizer:
     def __init__(self, truncation: dict[str, Any] | None) -> None:
         self.truncation = truncation
 
     def enable_truncation(self, max_length: int, direction: str = "right") -> None:
         self.truncation = {"max_length": max_length, "direction": direction}
+
+
+def test_local_loader_applies_configured_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real loader and embedder run; only fastembed's model class is replaced."""
+    created: list[dict[str, Any]] = []
+    tokenizer = FakeTokenizer({"max_length": 8192, "direction": "right"})
+    calls: list[tuple[int, dict[str, Any], Any]] = []
+
+    class FakeTextEmbedding:
+        def __init__(self, **kwargs: Any) -> None:
+            created.append(kwargs)
+            self.model = SimpleNamespace(tokenizer=tokenizer)
+
+        def embed(self, texts: list[str], **kwargs: Any) -> Iterator[Any]:
+            calls.append((len(texts), kwargs, tokenizer.truncation))
+            return iter(np.ones((len(texts), 4), dtype=np.float32))
+
+    monkeypatch.setattr("fastembed.TextEmbedding", FakeTextEmbedding)
+    monkeypatch.setattr(emb, "_load_fastembed", real_load_fastembed)
+    monkeypatch.setattr(emb, "_LOCAL", {})
+    config = AppConfig(home=tmp_path, embed_threads=2, embed_max_tokens=256, embed_batch_size=8)
+    settings = {"embeddings": {"provider": "local", "model": "m", "fallback_model": "m"}}
+    embedder = embedder_factory(config, settings, cast(Any, None))()
+    assert embedder is not None
+    (kwargs,) = created
+    assert Path(kwargs.pop("cache_dir")).is_relative_to(tmp_path)
+    assert kwargs == {"model_name": "m", "threads": 2, "enable_cpu_mem_arena": False}
+    embedder.embed_documents(["a", "b", "c"])
+    # One text per ONNX run, with the lowered limit already in force.
+    assert calls == [(3, {"batch_size": 1}, {"max_length": 256, "direction": "right"})]
+
+    default = local_runtime(AppConfig(home=tmp_path))
+    assert default.max_tokens == 512
+    assert 1 <= default.threads <= 8
 
 
 def test_cap_tokens_lowers_but_never_raises_the_model_limit() -> None:

@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from conftest import TEST_TOKEN
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from helpers import copy_fixture
+from pydantic import BaseModel
 
 from codeatlas.ai import client as client_mod
 from codeatlas.ai import models as models_mod
-from codeatlas.ai.budget import Fitted, Prompt, context_budget, estimate_tokens
+from codeatlas.ai import qa as qa_mod
+from codeatlas.ai.budget import MAX_SHRINKS, Fitted, Prompt, context_budget, estimate_tokens
 from codeatlas.ai.context import BuiltContext
 from codeatlas.ai.errors import (
     AiError,
@@ -35,8 +38,8 @@ from codeatlas.ai.prompts import Excerpt
 from codeatlas.ai.providers.base import Message, Usage, inline_refs
 from codeatlas.ai.providers.gemini import GeminiProvider
 from codeatlas.ai.providers.groq import GroqProvider
-from codeatlas.ai.providers.mock import MockProvider
-from codeatlas.ai.schemas import AnswerOut, GradeOut, InterpretationOut, QuizOut
+from codeatlas.ai.providers.mock import MockPayload, MockProvider
+from codeatlas.ai.schemas import AnswerOut, GradeOut, InterpretationOut, InterviewOut, QuizOut
 from codeatlas.config import AppConfig
 from codeatlas.server.app import create_app
 from codeatlas.server.security import SESSION_COOKIE
@@ -73,6 +76,47 @@ def ready(
     yield client, repo, mock_provider
     client.post(f"/api/repos/{repo}/consent", json={"granted": False})
     client.put("/api/settings", json={"ai": {"context_token_budgets": {"mock": 0}}})
+
+
+BIG_QUESTION = "How does the discount price calculation work?"
+
+
+def write_big_repo(root: Path) -> Path:
+    """Sixteen functions that all match ``BIG_QUESTION``, so the code excerpts are most of the
+    request and a smaller budget really has to drop some. Their paths are long, as in a Java
+    source tree: each excerpt costs more in the prompt than retrieval allows for its header."""
+    package = root.joinpath(*(f"discount_price_calculation_package_{c}" for c in "abcdef"))
+    package.mkdir(parents=True)
+    for n in range(16):
+        steps = "".join(
+            f"    price = price - discount * {i}  # discount price calculation step {i}\n"
+            for i in range(1, 13)
+        )
+        (package / f"discount_{n}.py").write_text(
+            f"def discount_price_calculation_{n}(price: float, discount: float) -> float:\n"
+            f'    """Discount price calculation, variant {n}."""\n{steps}    return price\n'
+        )
+    return root
+
+
+@pytest.fixture(scope="module")
+def big_repo(env: tuple[TestClient, FastAPI, str], tmp_path_factory: pytest.TempPathFactory) -> str:
+    client, app, _ = env
+    root = write_big_repo(tmp_path_factory.mktemp("big") / "discounts")
+    resp = client.post("/api/repos", json={"path": str(root)})
+    assert resp.status_code == 202, resp.text
+    assert app.state.services.jobs.join(timeout=120)
+    repo: str = resp.json()["repo"]["id"]
+    return repo
+
+
+@pytest.fixture
+def big(
+    ready: tuple[TestClient, str, MockProvider], big_repo: str
+) -> tuple[TestClient, str, MockProvider]:
+    client, _, mock = ready
+    client.post(f"/api/repos/{big_repo}/consent", json={"granted": True, "provider": "mock"})
+    return client, big_repo, mock
 
 
 def ask(client: TestClient, repo: str, question: str = QUESTION, **kw: Any) -> list[dict[str, Any]]:
@@ -156,22 +200,43 @@ def test_shrinking_uses_the_limit_the_provider_reported() -> None:
     assert (g.sent, len(g.messages[0].content)) == (1, 1000)
 
 
+def excerpt_ids(payload: MockPayload) -> list[str]:
+    return re.findall(r'<repository_excerpt id="(C\d+)"', payload.text())
+
+
+def context_ids(event: dict[str, Any]) -> list[str]:
+    return [i["citation"]["id"] for i in event["items"]]
+
+
 def test_ask_trims_context_to_the_provider_budget(
-    ready: tuple[TestClient, str, MockProvider],
+    big: tuple[TestClient, str, MockProvider], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    client, repo, mock = ready
-    full = ask(client, repo, use_cache=False)[0]["items"]
-    resp = client.put("/api/settings", json={"ai": {"context_token_budgets": {"mock": 1600}}})
-    assert resp.json()["ai"]["context_token_budgets"]["mock"] == 1600
+    """Retrieval keeps to the budget with a fixed reserve for the rest of the prompt. A long
+    question needs more than that reserve, so the assembled request must be trimmed too."""
+    client, repo, mock = big
+    retrieved: list[int] = []
+    real = qa_mod.ask_context
+
+    def ask_context(*args: Any, **kw: Any) -> BuiltContext:
+        ctx = real(*args, **kw)
+        retrieved.append(len(ctx.excerpts))
+        return ctx
+
+    monkeypatch.setattr(qa_mod, "ask_context", ask_context)
+    budget = 4000
+    resp = client.put("/api/settings", json={"ai": {"context_token_budgets": {"mock": budget}}})
+    assert resp.json()["ai"]["context_token_budgets"]["mock"] == budget
     assert resp.json()["ai"]["context_token_budgets"]["groq"] == 5000  # merged, not replaced
-    context, *_, final = ask(client, repo, use_cache=False)
-    assert 0 < len(context["items"]) < len(full)
-    sent = mock.payloads[-1]
-    assert sum(estimate_tokens(m.content) for m in sent.messages) <= 1600
-    # What the user sees as context is exactly what was sent.
-    for item in context["items"]:
-        assert f'id="{item["citation"]["id"]}"' in sent.text()
-    assert f'id="C{len(context["items"]) + 1}"' not in sent.text()
+    question = BIG_QUESTION + " Explain every step in detail." * 130  # about 1,000 tokens
+    context, *_, final = ask(client, repo, question, use_cache=False)
+    (sent,) = mock.payloads
+    # What was sent is the most relevant part of what was retrieved, and not all of it.
+    ids = excerpt_ids(sent)
+    assert 1 <= len(ids) < retrieved[0]
+    assert ids == [f"C{n}" for n in range(1, len(ids) + 1)]
+    assert context_ids(context) == ids  # the user is shown exactly that
+    cost = sum(estimate_tokens(m.content) for m in sent.messages)
+    assert cost <= budget
     assert final["type"] == "final"
 
 
@@ -210,12 +275,17 @@ def test_ask_retries_with_fewer_excerpts_after_a_413(
 
 
 def test_ask_reports_a_413_that_shrinking_cannot_fix(
-    ready: tuple[TestClient, str, MockProvider],
+    big: tuple[TestClient, str, MockProvider],
 ) -> None:
-    client, repo, mock = ready
+    client, repo, mock = big
     mock.script(too_large(), too_large(), too_large())
-    last = ask(client, repo, use_cache=False)[-1]
+    *events, last = ask(client, repo, BIG_QUESTION, use_cache=False)
     assert last["type"] == "error"
+    # The first attempt and both retries were made, each with fewer excerpts.
+    counts = [len(excerpt_ids(p)) for p in mock.payloads]
+    assert len(counts) == 1 + MAX_SHRINKS == 3
+    assert counts[0] > counts[1] > counts[2] >= 1
+    assert [context_ids(e) for e in events] == [excerpt_ids(p) for p in mock.payloads]
     problem = last["problem"]
     assert problem["status"] == 413
     assert problem["type"].endswith("/ai-request-too-large")
@@ -237,32 +307,193 @@ def test_explain_also_shrinks_after_a_413(ready: tuple[TestClient, str, MockProv
 
 
 # -- B5: the schema Gemini refused ---------------------------------------------------------------
-def _check_required(schema: Any, where: str = "$") -> None:
+def _fields(model: type[BaseModel]) -> dict[str, Any]:
+    """The property names a model's schema must have, nested as in the schema. Read from the
+    model itself, not from any JSON schema."""
+
+    def nested(annotation: Any) -> list[type[BaseModel]]:
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            return [annotation]
+        return [m for arg in get_args(annotation) for m in nested(arg)]
+
+    return {
+        name: next((_fields(m) for m in nested(info.annotation)), None)
+        for name, info in model.model_fields.items()
+    }
+
+
+def _properties(schema: Any) -> dict[str, Any] | None:
+    """The property names a sent schema declares, nested the same way."""
     if isinstance(schema, dict):
-        props = schema.get("properties")
-        if isinstance(props, dict):
-            missing = set(schema.get("required", [])) - set(props)
-            assert not missing, f"{where} requires undeclared properties {missing}"
-        for key, value in schema.items():
-            _check_required(value, f"{where}.{key}")
-    elif isinstance(schema, list):
-        for i, value in enumerate(schema):
-            _check_required(value, f"{where}[{i}]")
+        if "properties" in schema:
+            missing = set(schema.get("required", [])) - set(schema["properties"])
+            assert not missing, f"undeclared required properties {missing}"
+            return {name: _properties(prop) for name, prop in schema["properties"].items()}
+        schema = list(schema.values())
+    if isinstance(schema, list):
+        return next((found for part in schema if (found := _properties(part))), None)
+    return None
 
 
-@pytest.mark.parametrize("model", [AnswerOut, InterpretationOut, QuizOut, GradeOut])
-def test_sent_schemas_declare_every_required_property(model: Any) -> None:
+class FakeModels:
+    """Records the exact arguments of the two generate methods of the Gemini SDK."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def generate_content(self, **kwargs: Any) -> Any:
+        self.calls.append(("generate", kwargs))
+        return SimpleNamespace(text="{}", usage_metadata=None)
+
+    def generate_content_stream(self, **kwargs: Any) -> Iterator[Any]:
+        self.calls.append(("stream", kwargs))
+        yield SimpleNamespace(text="{}", usage_metadata=None, choices=[])  # for either adapter
+
+
+TURNS = [
+    Message("system", "rules"),
+    Message("user", "question"),
+    Message("assistant", "draft"),
+    Message("user", "repair it"),
+]
+
+
+def call_gemini(provider: GeminiProvider, method: str, model: type[BaseModel]) -> None:
+    args: dict[str, Any] = {
+        "model": "gemini-test",
+        "json_schema": model.model_json_schema(),
+        "timeout": 5,
+    }
+    if method == "generate":
+        provider.generate(TURNS, **args)
+    else:
+        assert list(provider.stream(TURNS, usage=Usage(), **args)) == ["{}"]
+
+
+@pytest.mark.parametrize("method", ["generate", "stream"])
+@pytest.mark.parametrize("model", [AnswerOut, InterpretationOut, QuizOut, InterviewOut, GradeOut])
+def test_sent_schemas_declare_every_required_property(model: type[BaseModel], method: str) -> None:
     """A field called ``title`` was removed as if it were the schema keyword, but stayed in
-    ``required``: Gemini answered 400 INVALID_ARGUMENT to every such request."""
-    sent = inline_refs(model.model_json_schema())
-    _check_required(sent)
-    assert "$ref" not in json.dumps(sent)
+    ``required``: Gemini answered 400 INVALID_ARGUMENT to every such request. Checked on
+    what the adapter hands to the SDK, for every schema it sends."""
+    sdk = FakeModels()
+    call_gemini(GeminiProvider("k", client=SimpleNamespace(models=sdk)), method, model)
+    ((called, kwargs),) = sdk.calls
+    assert called == method
+    sent = kwargs["config"].response_json_schema
+    assert _properties(sent) == _fields(model)
+    text = json.dumps(sent)
+    assert "$ref" not in text
+    assert "x-codeatlas" not in text
 
 
-def test_a_field_named_title_survives_while_schema_titles_are_dropped() -> None:
-    sent = inline_refs(InterpretationOut.model_json_schema())
-    assert "title" not in sent
-    assert '"title": {"' in json.dumps(sent)
+ITEM = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "text": {"type": "string"},
+        "confidence": {"type": "string", "enum": ["likely", "possible"]},
+        "citations": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["title", "text", "confidence"],
+}
+STRINGS = {"type": "array", "items": {"type": "string"}}
+INTERPRETATION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer_markdown": {"type": "string"},
+        "claims": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["repository", "general"]},
+                    "citations": STRINGS,
+                },
+                "required": ["text", "kind"],
+            },
+        },
+        "insufficient_evidence": {"type": "boolean", "default": False},
+        "missing": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None},
+        "followups": STRINGS | {"maxItems": 10},
+        "purpose": {"anyOf": [ITEM, {"type": "null"}], "default": None},
+        "architectural_style": {"anyOf": [ITEM, {"type": "null"}], "default": None},
+        "patterns": {"type": "array", "items": ITEM, "maxItems": 10},
+        "not_enough_evidence": STRINGS,
+    },
+    "required": ["answer_markdown"],
+}
+
+
+@pytest.mark.parametrize("method", ["generate", "stream"])
+def test_the_exact_gemini_request(method: str) -> None:
+    """The arguments given to the SDK, and the HTTP request the real SDK makes of them."""
+    sdk = FakeModels()
+    call_gemini(GeminiProvider("k", client=SimpleNamespace(models=sdk)), method, InterpretationOut)
+    ((_, kwargs),) = sdk.calls
+    contents = [
+        {"role": "user", "parts": [{"text": "question"}]},
+        {"role": "model", "parts": [{"text": "draft"}]},
+        {"role": "user", "parts": [{"text": "repair it"}]},
+    ]
+    assert set(kwargs) == {"model", "contents", "config"}
+    assert (kwargs["model"], kwargs["contents"]) == ("gemini-test", contents)
+    assert kwargs["config"].model_dump(exclude_none=True) == {
+        "system_instruction": "rules",
+        "temperature": 0.2,
+        "response_mime_type": "application/json",
+        "response_json_schema": INTERPRETATION_SCHEMA,
+    }
+
+    import httpx
+    from google import genai
+    from google.genai import types
+
+    requests: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        reply = json.dumps({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+        if method == "stream":
+            return httpx.Response(
+                200, text=f"data: {reply}\n\n", headers={"content-type": "text/event-stream"}
+            )
+        return httpx.Response(200, text=reply, headers={"content-type": "application/json"})
+
+    with httpx.Client(transport=httpx.MockTransport(answer)) as http:
+        client = genai.Client(
+            api_key="k", vertexai=False, http_options=types.HttpOptions(httpx_client=http)
+        )
+        call_gemini(GeminiProvider("k", client=client), method, InterpretationOut)
+    (request,) = requests
+    verb = "generateContent" if method == "generate" else "streamGenerateContent"
+    assert request.url.path.endswith(f"/models/gemini-test:{verb}")
+    assert json.loads(request.content) == {
+        "systemInstruction": {"parts": [{"text": "rules"}], "role": "user"},
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "responseJsonSchema": INTERPRETATION_SCHEMA,
+        },
+    }
+
+
+def test_fields_named_like_schema_keywords_survive() -> None:
+    names = ("title", "description", "default", "type", "required", "properties", "$defs", "x-tag")
+    schema = {
+        "title": "Tricky",
+        "x-tag": "metadata",
+        "type": "object",
+        "properties": {n: {"title": n.title(), "type": "string"} for n in names},
+        "required": list(names),
+    }
+    assert inline_refs(schema) == {
+        "type": "object",
+        "properties": {n: {"type": "string"} for n in names},
+        "required": list(names),
+    }
 
 
 # -- B6: provider errors -------------------------------------------------------------------------
@@ -371,13 +602,92 @@ def test_rejected_requests_are_not_retried_and_reach_the_user(
     client, repo, mock = ready
     slept: list[float] = []
     monkeypatch.setattr(client_mod, "sleep", slept.append)
-    mock.script(provider_error("gemini", 402, "No credits"))
+    key = "plain-looking-key-value"
+    mock.script(provider_error("gemini", 402, f"No credits\nfor project {key}", key=key))
     problem = ask(client, repo, use_cache=False)[-1]["problem"]
     assert slept == []
     assert len(mock.payloads) == 1
     assert problem["type"].endswith("/ai-billing-required")
     assert "free-tier project" in problem["detail"]
-    assert problem["provider_status"] == 402
+    # The provider's own words: exactly, in their own member, and quoted in the detail.
+    assert (problem["provider"], problem["provider_status"]) == ("gemini", 402)
+    assert problem["provider_message"] == "No credits for project [REDACTED]"
+    assert problem["detail"].endswith('Gemini said: "No credits for project [REDACTED]"')
+
+
+RAW_FAILURES = [
+    ("gemini", 400, "Invalid value at 'x'", "ai-request-rejected", "rejected the request (400)"),
+    ("gemini", 401, "Invalid credentials", "ai-auth-failed", "Check GEMINI_API_KEY"),
+    ("gemini", 402, "Payment required", "ai-billing-required", "Use a key from a free-tier"),
+    ("gemini", 403, "Permission denied", "ai-permission-denied", "denied access (403)"),
+    ("gemini", 404, "no such model", "ai-model-unavailable", "Choose a supported model"),
+    ("gemini", 429, "Rate limit reached", "ai-rate-limited", "try again"),
+    ("gemini", 503, "overloaded", "ai-upstream-error", "Try again in a moment"),
+    ("groq", 400, "Invalid value", "ai-request-rejected", "rejected the request (400)"),
+    ("groq", 401, "Invalid API Key", "ai-auth-failed", "Check GROQ_API_KEY"),
+    ("groq", 402, "Payment required", "ai-billing-required", "Use a key from a free-tier"),
+    ("groq", 403, "Permission denied", "ai-permission-denied", "denied access (403)"),
+    ("groq", 413, GROQ_413, "ai-request-too-large", "Ask a narrower question"),
+    ("groq", 429, "Rate limit reached", "ai-rate-limited", "try again"),
+    ("groq", 503, "overloaded", "ai-upstream-error", "Try again in a moment"),
+]
+
+
+@pytest.mark.parametrize(("provider", "status", "message", "slug", "says"), RAW_FAILURES)
+def test_raw_sdk_failures_reach_the_user_through_the_adapter(
+    ready: tuple[TestClient, str, MockProvider],
+    monkeypatch: pytest.MonkeyPatch,
+    provider: str,
+    status: int,
+    message: str,
+    slug: str,
+    says: str,
+) -> None:
+    """From the exception the SDK raises to the problem the page shows, nothing pretranslated."""
+    client, repo, _ = ready
+    key = "plain-looking-key-value"
+    calls: list[str] = []
+    raw = f"{message}\nkey {key}"
+
+    def refuse(**_: Any) -> Any:
+        calls.append(provider)
+        if provider == "groq":
+            raise groq_error(status, {"message": raw})
+        from google.genai import errors
+
+        raise errors.APIError(status, {"error": {"code": status, "message": raw, "status": "X"}})
+
+    adapter = (
+        GroqProvider(
+            key,
+            client=SimpleNamespace(
+                chat=SimpleNamespace(completions=SimpleNamespace(create=refuse))
+            ),
+        )
+        if provider == "groq"
+        else GeminiProvider(
+            key, client=SimpleNamespace(models=SimpleNamespace(generate_content_stream=refuse))
+        )
+    )
+    monkeypatch.setattr(client_mod, "provider_instance", lambda name: adapter)
+    monkeypatch.setattr(client_mod, "sleep", lambda _: None)
+    client.put("/api/settings", json={"ai": {"provider": provider}})
+    client.post(f"/api/repos/{repo}/consent", json={"granted": True, "provider": provider})
+    context, *_, last = ask(client, repo, use_cache=False)
+    problem = last["problem"]
+    assert problem["type"].endswith(f"/{slug}")
+    assert says in problem["detail"]
+    assert (problem["provider"], problem["provider_status"]) == (provider, status)
+    assert problem["provider_message"] == f"{message} key [REDACTED]"
+    assert key not in json.dumps([context, last])
+    # Only failures that can pass are retried: a rate limit or an outage, or a smaller request.
+    retries = client.get("/api/settings").json()["ai"]["max_retries"]
+    if status in (429, 503):
+        assert len(calls) == 1 + retries > 1
+    elif status == 413:
+        assert len(calls) > 1
+    else:
+        assert len(calls) == 1
 
 
 # -- B7: model choices ---------------------------------------------------------------------------
@@ -404,7 +714,9 @@ def test_models_are_the_free_tier_list_checked_against_the_provider(
     models_mod.MODELS.clear()
     now = [0.0]
     monkeypatch.setattr(models_mod, "clock", lambda: now[0])
-    lister = FakeLister(["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "whisper-large-v3"])
+    # Live for this key: one curated model and one that is not. Not live: qwen3.8-27b, which
+    # is curated but not selected, and gpt-oss-20b, which is curated and the fast model.
+    lister = FakeLister(["whisper-large-v3", "openai/gpt-oss-120b"])
     monkeypatch.setattr(models_mod, "provider_instance", lambda name: lister)
 
     # Without a key nothing is asked and the built-in list is offered.
@@ -413,20 +725,21 @@ def test_models_are_the_free_tier_list_checked_against_the_provider(
     assert groq["models_source"] == "static"
     free = list(app.state.services.config.ai_free_tier_models["groq"])
     assert [m["id"] for m in groq["available_models"]] == free
+    assert "qwen/qwen3.8-27b" in free
     assert {m["available"] for m in groq["available_models"]} == {None}
 
     monkeypatch.setenv("GROQ_API_KEY", "gsk-test-value-000")
     groq = provider_infos(client)["groq"]
     assert (groq["models_source"], groq["models_error"]) == ("live", None)
     options = {m["id"]: m for m in groq["available_models"]}
-    assert "whisper-large-v3" not in options  # listed by Groq, but not curated
+    # The unselected model the key cannot use is left out; the selected one stays, marked.
+    assert list(options) == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
     assert options["openai/gpt-oss-120b"] == {
         "id": "openai/gpt-oss-120b",
         "free_tier": True,
         "available": True,
         "context_token_budget": 5000,
     }
-    # gpt-oss-20b is the configured fast model: it stays listed, marked as unavailable.
     assert options["openai/gpt-oss-20b"]["available"] is False
     provider_infos(client)
     assert lister.calls == 1  # cached
@@ -449,6 +762,49 @@ def test_model_list_falls_back_when_the_provider_does_not_answer(
     free = list(app.state.services.config.ai_free_tier_models["groq"])
     assert [m["id"] for m in groq["available_models"]] == free
     models_mod.MODELS.clear()
+
+
+def test_both_adapters_list_the_models_of_their_sdk() -> None:
+    def gemini_model(name: str | None, *actions: str) -> Any:
+        return SimpleNamespace(name=name, supported_actions=list(actions) or None)
+
+    sdk = SimpleNamespace(
+        list=lambda: iter(
+            [
+                gemini_model("models/gemini-a", "generateContent", "countTokens"),
+                gemini_model("models/embed-b", "embedContent"),
+                gemini_model("models/nothing-c"),
+                gemini_model(None, "generateContent"),
+            ]
+        )
+    )
+    gemini = GeminiProvider("k", client=SimpleNamespace(models=sdk))
+    assert gemini.list_models(5) == ["gemini-a"]
+    page = [
+        SimpleNamespace(id="on", active=True),
+        SimpleNamespace(id="off", active=False),
+        SimpleNamespace(id="unsaid"),
+    ]
+    groq = GroqProvider("k", client=SimpleNamespace(models=SimpleNamespace(list=lambda: page)))
+    assert groq.list_models(5) == ["on", "unsaid"]
+
+
+def test_a_failed_model_lookup_is_retried_sooner(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [0.0]
+    monkeypatch.setattr(models_mod, "clock", lambda: now[0])
+    lister = FakeLister(provider_error("groq", 503, "down"))
+    monkeypatch.setattr(models_mod, "provider_instance", lambda name: lister)
+    directory = models_mod.ModelDirectory()
+    assert directory.live(["groq"])["groq"].ids is None
+    now[0] = models_mod.ERROR_TTL_S - 1
+    directory.live(["groq"])
+    assert lister.calls == 1
+    now[0] = models_mod.ERROR_TTL_S + 1
+    lister.ids = ["m"]
+    assert directory.live(["groq"])["groq"].ids == frozenset({"m"})
+    now[0] += models_mod.TTL_S - 1  # a good list is kept for longer
+    directory.live(["groq"])
+    assert lister.calls == 2
 
 
 # -- B8 / B11: consent ---------------------------------------------------------------------------
@@ -499,6 +855,64 @@ def test_consent_is_kept_per_provider_across_a_switch(
     assert [g["provider"] for g in revoked["ai_consent_status"]["grants"]] == ["mock"]
     consent(granted=False)
     assert status()["grants"] == []
+
+
+def test_consent_covers_one_repository_and_one_provider(
+    env: tuple[TestClient, FastAPI, str], big_repo: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, first = env
+    sdks = {"gemini": FakeModels(), "groq": FakeModels()}
+
+    def instance(name: str) -> Any:
+        if name == "gemini":
+            return GeminiProvider("k", client=SimpleNamespace(models=sdks[name]))
+
+        def create(**kwargs: Any) -> Any:
+            if kwargs.get("stream"):
+                return sdks[name].generate_content_stream(**kwargs)
+            sdks[name].generate_content(**kwargs)
+            return SimpleNamespace(usage=None, choices=[])
+
+        completions = SimpleNamespace(create=create)
+        return GroqProvider(
+            "k", client=SimpleNamespace(chat=SimpleNamespace(completions=completions))
+        )
+
+    monkeypatch.setattr(client_mod, "provider_instance", instance)
+
+    def use(name: str) -> None:
+        client.put("/api/settings", json={"ai": {"provider": name}})
+
+    def consent(repo: str, granted: bool, provider: str | None = None) -> None:
+        body = {"granted": granted} | ({"provider": provider} if provider else {})
+        assert client.post(f"/api/repos/{repo}/consent", json=body).status_code == 200
+
+    def allowed(repo: str, provider: str) -> bool:
+        """Whether a question is sent; a refused one must not reach any provider."""
+        use(provider)
+        before = {name: len(sdk.calls) for name, sdk in sdks.items()}
+        resp = client.post(f"/api/repos/{repo}/ask", json={"question": "x?", "use_cache": False})
+        sent = {name for name, sdk in sdks.items() if len(sdk.calls) > before[name]}
+        assert sent == ({provider} if resp.status_code == 200 else set())
+        assert resp.status_code in (200, 403)
+        return resp.status_code == 200
+
+    def matrix() -> set[tuple[str, str]]:
+        return {(r, p) for r in (first, big_repo) for p in sdks if allowed(r, p)}
+
+    for repo in (first, big_repo):
+        consent(repo, False)
+    assert matrix() == set()
+    consent(first, True, "gemini")
+    assert matrix() == {(first, "gemini")}
+    consent(big_repo, True, "groq")
+    consent(first, True, "groq")
+    assert matrix() == {(first, "gemini"), (first, "groq"), (big_repo, "groq")}
+    consent(first, False, "groq")
+    assert matrix() == {(first, "gemini"), (big_repo, "groq")}
+    for repo in (first, big_repo):
+        consent(repo, False)
+    assert matrix() == set()
 
 
 def test_data_notices_are_exposed_for_the_consent_dialog(

@@ -18,7 +18,7 @@ import pytest
 from conftest import TEST_TOKEN
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from helpers import HashEmbedder, copy_fixture, init_git
+from helpers import HashEmbedder, copy_fixture, init_git, read_until
 
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs as jobs_mod
@@ -539,21 +539,15 @@ def test_dev_script_prints_the_sign_in_url_after_both_servers(tmp_path: Path) ->
         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
+        bufsize=0,
         start_new_session=True,
     )
-    lines: list[str] = []
     try:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            lines.append(line)
-            if "?token=" in line:
-                break
+        text = read_until(proc.stdout, "?token=")
     finally:
         os.killpg(proc.pid, signal.SIGKILL)
-        proc.wait()
-    text = "".join(lines)
-    assert f"http://127.0.0.1:{ports[1]}/?token=tok-123" in lines[-1]
+        proc.communicate(timeout=30)
+    assert f"http://127.0.0.1:{ports[1]}/?token=tok-123" in text
     assert "--clearScreen false" in text
     assert max(text.index("backend-up"), text.index("vite-up")) < text.index("?token=")
 

@@ -3,17 +3,38 @@
 from __future__ import annotations
 
 import os
+import re
+import select
 import shutil
 import sqlite3
 import subprocess
+import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo.runner import SANDBOX_FLAGS
 from codeatlas.indexing.pipeline import IndexReport, index_repository
 from codeatlas.store.index_store import open_index
+
+
+def read_until(pipe: IO[bytes] | None, text: str, *, timeout: float = 60) -> str:
+    """Read ``pipe`` (unbuffered) up to the end of the line with ``text``, or fail after
+    ``timeout`` seconds. A blocking read would wait for ever if the text never comes."""
+    assert pipe is not None
+    deadline = time.monotonic() + timeout
+    seen = b""
+    while not re.search(re.escape(text.encode()) + rb"[^\n]*\n", seen):
+        left = deadline - time.monotonic()
+        ready = select.select([pipe], [], [], max(0.0, left))[0]
+        data = os.read(pipe.fileno(), 65536) if ready else b""
+        if not data:
+            why = f"within {timeout:g} s" if not ready else "before the output ended"
+            raise AssertionError(f"{text!r} was not printed {why}: {seen.decode()}")
+        seen += data
+    return seen.decode()
+
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "repos"
 

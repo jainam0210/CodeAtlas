@@ -3,8 +3,11 @@ the bounded parser pool."""
 
 from __future__ import annotations
 
+import multiprocessing
 import time
+from collections.abc import Iterator
 from concurrent.futures.process import BrokenProcessPool
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -310,6 +313,32 @@ def test_parse_many_uses_a_process_pool() -> None:
     assert {p: f.to_json() for p, f in results.items()} == {
         p: f.to_json() for p, f in inproc.items()
     }
+
+
+class FailingContext(tuple[tuple[str, str], ...]):
+    """A parse context that cannot be read, so the parser of its file fails. Workers are
+    spawned processes: a patched function would not reach them, but their jobs do."""
+
+    def __iter__(self) -> Iterator[tuple[str, str]]:
+        raise RuntimeError(f"fixture failure in {multiprocessing.current_process().name}")
+
+
+@pytest.mark.parametrize("inprocess_max", [0, 100])
+def test_one_failing_file_leaves_the_rest_parsed(inprocess_max: int) -> None:
+    jobs = _fixture_jobs()
+    bad = jobs[1]
+    jobs[1] = replace(bad, context=FailingContext())
+    results = {
+        j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, inprocess_max=inprocess_max)
+    }
+    assert set(results) == {j.path for j in jobs}
+    failed = results.pop(bad.path)
+    assert failed.parse_status == "partial"
+    process = "MainProcess" if inprocess_max else "SpawnProcess-"
+    assert (failed.parse_error or "").startswith(
+        f"parse: RuntimeError: fixture failure in {process}"
+    )
+    assert {f.parse_status for f in results.values()} == {"ok"}
 
 
 def test_parse_many_recovers_from_a_dead_worker(monkeypatch: pytest.MonkeyPatch) -> None:

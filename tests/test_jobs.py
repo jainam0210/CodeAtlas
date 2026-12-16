@@ -5,15 +5,18 @@ API_REQUESTS.md, "Mock-to-backend integration")."""
 from __future__ import annotations
 
 import os
+import queue
 import sqlite3
 import subprocess
 import sys
 import threading
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
 import pytest
-from helpers import git, init_git
+from helpers import git, init_git, read_until
 
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs, locks, pipeline
@@ -248,25 +251,84 @@ def test_job_manager_runs_one_job_at_a_time(
     }
 
 
-def _cli_import(home: Path, source: Path) -> subprocess.Popen[str]:
+def test_two_workers_of_one_home_never_index_at_the_same_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two independent job managers (as in two processes) share a home. The indexing work
+    signals when it starts and ends only when told to, so without the shared lock both would
+    be inside it at once."""
+    config = AppConfig(home=tmp_path / "home")
+    conn = app_store.open_app(config.app_db)
+    run_ids: list[int] = []
+    for name in ("one", "two"):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "m.py").write_text("def f():\n    return 1\n", "utf-8")
+        repo = jobs.register_repo(conn, config, path=str(root))
+        run_ids.append(jobs.queue_run(conn, config, repo.id, "full").id)
+
+    def statuses() -> list[str]:
+        runs = [app_store.get_run(conn, r) for r in run_ids]
+        return [r.status for r in runs if r is not None]
+
+    entered: queue.Queue[str] = queue.Queue()
+    release = {"one": threading.Event(), "two": threading.Event()}
+    waiting = threading.Event()
+    real_index, real_run_job = jobs.index_repository, jobs.run_job
+
+    def index(conn: Any, root: Path, *args: Any, **kwargs: Any) -> pipeline.IndexReport:
+        entered.put(root.name)
+        assert release[root.name].wait(timeout=30)
+        return real_index(conn, root, *args, **kwargs)
+
+    def run_job(cfg: AppConfig, run_id: int) -> pipeline.IndexReport | None:
+        return real_run_job(cfg, run_id, on_wait=waiting.set)
+
+    monkeypatch.setattr(jobs, "index_repository", index)
+    monkeypatch.setattr(jobs, "run_job", run_job)
+    managers = [jobs.JobManager(config), jobs.JobManager(config)]
+    try:
+        managers[0].submit(run_ids[0])
+        assert entered.get(timeout=30) == "one"
+        managers[1].submit(run_ids[1])
+        with pytest.raises(queue.Empty):
+            entered.get(timeout=5 * locks.POLL_S)
+        assert waiting.is_set()  # the second worker did try
+        assert statuses() == ["running", "queued"]
+        release["one"].set()
+        assert entered.get(timeout=30) == "two"
+        assert statuses() == ["succeeded", "running"]
+        release["two"].set()
+        assert all(m.join(timeout=30) for m in managers)
+        assert statuses() == ["succeeded", "succeeded"]
+    finally:
+        for event in release.values():
+            event.set()
+        for manager in managers:
+            manager.stop()
+        conn.close()
+
+
+@contextmanager
+def _cli_import(home: Path, source: Path) -> Iterator[subprocess.Popen[bytes]]:
+    """``codeatlas import`` in its own process, which is gone when the block ends."""
     env = os.environ | {"CODEATLAS_HOME": str(home), "CODEATLAS_EMBEDDINGS": "off"}
-    return subprocess.Popen(
+    proc = subprocess.Popen(
         [sys.executable, "-m", "codeatlas", "import", str(source)],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
-        text=True,
+        bufsize=0,
     )
+    try:
+        yield proc
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.communicate(timeout=30)
 
 
-def _read_until(proc: subprocess.Popen[str], text: str) -> None:
-    assert proc.stderr is not None
-    seen = []
-    for line in proc.stderr:
-        seen.append(line)
-        if text in line:
-            return
-    raise AssertionError(f"{text!r} not printed: {seen}")
+WAITING = "waiting for another CodeAtlas indexing job"
 
 
 @pytest.fixture
@@ -282,18 +344,20 @@ def test_cli_import_waits_for_the_server_job(tmp_path: Path, small_repo: Path) -
     starts meanwhile does not mistake it for an interrupted one."""
     config = AppConfig(home=tmp_path / "home")
     conn = app_store.open_app(config.app_db)
-    with locks.index_slot(config.home):  # a job of this process is running
-        proc = _cli_import(config.home, small_repo)
-        _read_until(proc, "waiting for another CodeAtlas indexing job")
-        (repo,) = app_store.list_repos(conn)
-        run = app_store.active_run(conn, repo.id)
-        assert run is not None
-        assert run.status == "queued"
-        assert jobs.fail_interrupted_runs(conn, config) == 0
-        with pytest.raises(app_store.JobActiveError):
-            jobs.queue_run(conn, config, repo.id, "full")
-    _, err = proc.communicate(timeout=60)
-    assert proc.returncode == 0, err
+    with ExitStack() as job:
+        job.enter_context(locks.index_slot(config.home))  # a job of this process is running
+        with _cli_import(config.home, small_repo) as proc:
+            read_until(proc.stderr, WAITING)
+            (repo,) = app_store.list_repos(conn)
+            run = app_store.active_run(conn, repo.id)
+            assert run is not None
+            assert run.status == "queued"
+            assert jobs.fail_interrupted_runs(conn, config) == 0
+            with pytest.raises(app_store.JobActiveError):
+                jobs.queue_run(conn, config, repo.id, "full")
+            job.close()  # it ends, and the import goes on by itself
+            _, err = proc.communicate(timeout=60)
+            assert proc.returncode == 0, err
     finished = app_store.get_run(conn, run.id)
     assert finished is not None
     assert finished.status == "succeeded"
@@ -303,11 +367,9 @@ def test_cli_import_waits_for_the_server_job(tmp_path: Path, small_repo: Path) -
 def test_killed_cli_import_is_recovered_without_a_restart(tmp_path: Path, small_repo: Path) -> None:
     config = AppConfig(home=tmp_path / "home")
     conn = app_store.open_app(config.app_db)
-    with locks.index_slot(config.home):
-        proc = _cli_import(config.home, small_repo)
-        _read_until(proc, "waiting for another CodeAtlas indexing job")
+    with locks.index_slot(config.home), _cli_import(config.home, small_repo) as proc:
+        read_until(proc.stderr, WAITING)
         proc.kill()
-        proc.communicate(timeout=60)
     (repo,) = app_store.list_repos(conn)
     stale = app_store.active_run(conn, repo.id)
     assert stale is not None

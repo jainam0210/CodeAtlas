@@ -88,6 +88,20 @@ def hotspot_list(
     )
 
 
+def _known_path(conn: sqlite3.Connection, path: str) -> str:
+    """``path``, validated: a file of the index, or one that only past commits have (deleted or
+    renamed since). Anything else is a 404, not an empty history."""
+    path = check_relpath(path)
+    known = conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM files WHERE path = ?) "
+        "OR EXISTS (SELECT 1 FROM git_file_changes WHERE path = ?)",
+        (path, path),
+    ).fetchone()[0]
+    if not known:
+        raise ProblemError(404, "No indexed file or commit has that path.", slug="path-not-found")
+    return path
+
+
 def history_page(
     conn: sqlite3.Connection, path: str | None, page: int, page_size: int
 ) -> CommitPage:
@@ -107,7 +121,7 @@ def history_page(
         return CommitPage(
             page=page, page_size=page_size, total=total, path=None, stats=None, items=items
         )
-    path = check_relpath(path)
+    path = _known_path(conn, path)
     total = int(
         conn.execute("SELECT COUNT(*) FROM git_file_changes WHERE path = ?", (path,)).fetchone()[0]
     )
@@ -160,7 +174,7 @@ def cochange_list(
 ) -> CochangeList:
     require_git(conn)
     if path is not None:
-        path = check_relpath(path)
+        path = _known_path(conn, path)
         pairs = [
             CochangePair(
                 path=path,

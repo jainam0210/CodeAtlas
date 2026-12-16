@@ -8,6 +8,7 @@ import stat
 import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 from helpers import commit_all, connect, git, index, init_git
@@ -115,6 +116,52 @@ def test_clone_arguments_and_blobless_fallback(
     assert not huge.exists()  # removed on failure
 
 
+def test_clone_processes_get_the_sandbox_and_only_https(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What each child process is really given: argv, directory and environment."""
+    started: list[tuple[list[str], dict[str, Any]]] = []
+    sizes = iter([5000, 10])  # KiB: the full clone is too large, the blobless one fits
+
+    class FakePopen:
+        pid, returncode = 0, 0
+
+        def __init__(self, argv: list[str], **kwargs: Any) -> None:
+            started.append((argv, kwargs))
+            self.out = b""
+            if "clone" in argv:
+                Path(argv[-1]).mkdir()
+            else:
+                self.out = b"size-pack: %d\n" % next(sizes)
+
+        def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
+            return self.out, b""
+
+    monkeypatch.setattr(runner.subprocess, "Popen", FakePopen)
+    monkeypatch.setenv("GIT_SSH_COMMAND", "evil")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    url, dest = "https://github.com/a/b", tmp_path / "data" / "src"
+    gitrepo.clone(url, dest, branch=None, timeout=5, max_pack_bytes=4096 * 1024)
+
+    head = ["git", *SANDBOX_FLAGS]
+    tail = ["--no-recurse-submodules", "--single-branch", "--", url, str(dest)]
+    assert [argv for argv, _ in started] == [
+        [*head, "clone", *tail],
+        [*head, "count-objects", "-v"],
+        [*head, "clone", "--filter=blob:none", *tail],
+        [*head, "count-objects", "-v"],
+    ]
+    for argv, kwargs in started:
+        env = kwargs["env"]
+        cloning = "clone" in argv
+        assert kwargs["shell"] is False
+        assert kwargs["cwd"] == (dest.parent if cloning else dest)
+        assert env["GIT_ALLOW_PROTOCOL"] == ("https" if cloning else "")
+        assert env.get("GIT_NO_LAZY_FETCH") == (None if cloning else "1")
+        assert env["GIT_TERMINAL_PROMPT"] == "0"
+        assert not {"GIT_SSH_COMMAND", "GIT_CONFIG_COUNT"} & set(env)
+
+
 @pytest.fixture
 def file_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
     """Let clones read a local fixture repository; the product only ever allows https."""
@@ -209,10 +256,10 @@ def _gone(pid: int) -> bool:
     for _ in range(100):
         try:
             os.kill(pid, 0)
-        except ProcessLookupError:
-            return True
-        stat_file = Path(f"/proc/{pid}/stat")
-        if stat_file.exists() and stat_file.read_text().rsplit(")", 1)[1].split()[0] == "Z":
+            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except (ProcessLookupError, FileNotFoundError):
+            return True  # it can also go between the two calls
+        if state == "Z":
             return True
         time.sleep(0.02)
     return False
