@@ -49,6 +49,16 @@ GIT_FLAGS = (
     "core.sshCommand=false",
     "-c",
     "diff.external=",
+    "-c",
+    "log.showSignature=false",
+    "-c",
+    "gpg.program=false",
+    "-c",
+    "gpg.ssh.program=false",
+    "-c",
+    "gpg.x509.program=false",
+    "-c",
+    "core.pager=cat",
 )
 REPO_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 TOKEN_URL = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_-]+)")
