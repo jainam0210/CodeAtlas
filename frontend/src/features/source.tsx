@@ -5,7 +5,7 @@ import { lazy, Suspense, useRef, useState } from 'react'
 
 import { api, unwrap } from '@/api/client'
 import type { Schema } from '@/api/types'
-import { Answer, Confidence, FileLink, Notice, Pending, QueryState, RequestError, Section, SymbolLink } from './ui'
+import { Answer, Confidence, FileLink, Legend, Notice, Pending, QueryState, RequestError, Section, SymbolLink } from './ui'
 import { basename, repoParams } from './common'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
 import { fileQuery } from './queries'
@@ -55,6 +55,7 @@ export function Source({ id, location, open, showPanel, openPalette }: { id: str
       {definition.data && <div className="definition-result flow">
         <div className="actions"><strong>{definition.data.token ?? 'Definition lookup'}</strong><button className="text-link" onClick={() => definition.reset()}>Dismiss</button></div>
         {definition.data.candidates.length === 0 && <p>{definition.data.unresolved_reason ?? 'No definition found at this position.'}</p>}
+        {definition.data.candidates.length > 0 && <Legend explain />}
         {definition.data.candidates.map((candidate) => <div className="actions" key={candidate.symbol.id}>
           <FileLink path={candidate.symbol.path} start={candidate.symbol.start_line} end={candidate.symbol.end_line} open={(source) => { open(source); definition.reset() }}>{candidate.symbol.qualified_name}</FileLink>
           <Confidence value={candidate.confidence} /><small>{candidate.reason}</small><button className="btn" onClick={() => { showPanel({ references: candidate.symbol.id }); definition.reset() }}>References</button>
@@ -98,6 +99,7 @@ export function SymbolDetails({ id, symbolId, inspect, open, references, impact 
     {symbol.data.signature && <pre>{symbol.data.signature}</pre>}
     {symbol.data.docstring && <p className="preserve">{symbol.data.docstring}</p>}
     <div className="actions"><button className="btn" onClick={() => references(symbolId)}>References ({symbol.data.references_count})</button><button className="btn" onClick={() => impact('symbol:' + symbolId)}>Potential impact</button></div>
+    <Legend explain />
     {(['callers', 'callees', 'bases', 'subclasses'] as const).map((kind) => <Section key={kind} title={kind}>{symbol.data[kind].length ? <ul className="rows">{symbol.data[kind].map((related, index) => <li key={index}><div>{related.symbol ? <SymbolLink symbol={related.symbol} inspect={inspect} /> : related.name}<small><Confidence value={related.confidence} /></small></div>{related.path && <FileLink path={related.path} start={related.line ?? undefined} open={open} />}</li>)}</ul> : <p className="muted">None indexed.</p>}</Section>)}
     {symbol.data.unresolved_calls > 0 && <Notice>{symbol.data.unresolved_calls} unresolved calls.</Notice>}
   </div>}</QueryState>
@@ -111,6 +113,7 @@ export function References({ id, symbolId, open }: { id: string; symbolId: numbe
   })
   return <QueryState query={refs}>{refs.data && <div className="flow">
     <h3 className="detail-heading">{refs.data.symbol.name}</h3><p className="muted">{refs.data.total} references</p>
+    {refs.data.items.length > 0 && <Legend explain />}
     <ul className="rows">{refs.data.items.map((item) => <li key={item.edge_id}><div><FileLink path={item.path} start={item.line ?? undefined} open={open} /><small>{item.edge_type} · <Confidence value={item.confidence} /></small>{item.excerpt && <pre>{item.excerpt}</pre>}</div></li>)}</ul>
     <div className="actions"><button className="btn" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><button className="btn" disabled={page * refs.data.page_size >= refs.data.total} onClick={() => setPage(page + 1)}>Next</button></div>
   </div>}</QueryState>

@@ -9,28 +9,26 @@ import { streamEvents } from '@/api/sse'
 import type { Job, JobEvent, RepoSummary, Schema } from '@/api/types'
 import { href, readRoute } from './navigation'
 import { formatNumber, repoParams } from "./common"
-import { repoQuery, reposQuery, useRefresh } from "./queries"
+import { jobQuery, repoQuery, reposQuery, useRefresh } from "./queries"
 import { reportRequestFailure } from './request-errors'
 import { LanguageBar, Notice, Pending, QueryState, RequestError } from './ui'
 
 export function JobProgress({ id, repo }: { id: number; repo: string }) {
   const client = useQueryClient()
-  const snapshot = useQuery({
-    queryKey: ['job', id],
-    queryFn: async ({ signal }) => unwrap(await api.GET('/api/jobs/{job_id}', { params: { path: { job_id: id } }, signal })),
-  })
+  const snapshot = useQuery(jobQuery(id))
   const [events, setEvents] = useState<{ current?: string | null; job?: Job; progress?: Job['progress']; errors?: Job['errors']; problem?: string }>({})
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
+    const refetch = () => Promise.all([
+      client.invalidateQueries({ queryKey: ['repo', repo] }),
+      client.invalidateQueries({ queryKey: ['repos'] }),
+      client.invalidateQueries({ queryKey: ['data', repo] }),
+    ])
     async function finish(job: Job) {
       setEvents({ job })
       client.setQueryData(['job', id], job)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['repo', repo] }),
-        client.invalidateQueries({ queryKey: ['repos'] }),
-        client.invalidateQueries({ queryKey: ['data', repo] }),
-      ])
+      await refetch()
     }
     async function watch() {
       if (retry) setEvents({})
@@ -45,6 +43,8 @@ export function JobProgress({ id, repo }: { id: number; repo: string }) {
             }
             return
           }
+          // The repository is published before embedding starts; only semantic search waits.
+          if (event.type === 'phase' && event.phase === 'embed') void refetch()
           if (event.type === 'file_error') setEvents((prev) => ({ ...prev, errors: [...(prev.errors ?? []), event.error] }))
           else setEvents((prev) => ({ ...prev, progress: event.progress, current: event.type === 'progress' ? event.current_path : null }))
         }
@@ -71,6 +71,7 @@ export function JobProgress({ id, repo }: { id: number; repo: string }) {
   return <div className="job flow" aria-live="polite">
     <div className="job-summary"><span>{running ? (progress?.phase ?? 'Connecting') : job?.status}</span>{progress?.total != null && <small className="mono">{progress.done} / {progress.total}</small>}</div>
     {running && <progress aria-label="Indexing phase progress" max={progress?.total || 1} value={progress?.total ? progress.done : undefined} />}
+    {running && progress?.phase === 'embed' && <small>Semantic search is still indexing. Everything else is ready.</small>}
     {events.current && <small className="mono">{events.current}</small>}
     {(events.problem || job?.error) && <Notice error>{events.problem ?? job?.error}{running && <button className="btn" onClick={() => setRetry(retry + 1)}>Reconnect</button>}</Notice>}
     {errors.length > 0 && <details><summary>{errors.length} indexing {errors.length === 1 ? 'warning' : 'warnings'}</summary><ul className="compact">{errors.map((error, index) => <li key={index}><code>{error.path}</code> · {error.message}</li>)}</ul></details>}
@@ -184,7 +185,7 @@ function DeleteRepository({ repo, compact, onRemoved }: { repo: RepoSummary; com
     onSuccess: async () => {
       await client.cancelQueries({ queryKey: reposQuery.queryKey })
       client.setQueryData<RepoSummary[]>(reposQuery.queryKey, (items) => items?.filter((item) => item.id !== repo.id))
-      const repositoryQueries = [['repo', repo.id], ['data', repo.id], ['consent-receipt', repo.id], ['usage', repo.id]]
+      const repositoryQueries = [['repo', repo.id], ['data', repo.id], ['usage', repo.id]]
       for (const queryKey of repositoryQueries) client.removeQueries({ queryKey })
       onRemoved?.()
       setOpen(false)

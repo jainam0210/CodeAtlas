@@ -293,6 +293,7 @@ kbd { display: inline-flex; align-items: center; min-height: 20px; padding: 0 5p
 .workspace-page { min-height: 100%; }
 .fill-page { height: 100%; min-height: 0; }
 .statusbar { justify-content: space-between; min-height: 29px; padding: 0 15px; border-top: 1px solid var(--border-subtle); background: var(--sidebar-bg); color: var(--muted-ink); font-size: 10.5px; white-space: nowrap; }
+.semantic-status { overflow: hidden; text-overflow: ellipsis; }
 .statusbar .status { border: 0; padding: 0 2px; background: transparent; line-height: 15px; }
 .mock-label { color: var(--warn); }
 .tabbar { display: flex; min-height: 37px; flex-shrink: 0; overflow-x: auto; border-bottom: 1px solid var(--border-subtle); background: var(--sidebar-bg); }
@@ -407,6 +408,7 @@ kbd { display: inline-flex; align-items: center; min-height: 20px; padding: 0 5p
 .notice > svg { margin-top: 1px; color: var(--warn); }
 .notice.error { color: var(--bad); background: var(--bad-soft); }
 .notice.error > svg { color: var(--bad); }
+.provider-answer { display: block; margin-top: 5px; color: var(--muted-ink); }
 .notice .text-link, .notice .btn { margin: 5px 0 0 6px; }
 .pending, .empty { display: flex; align-items: center; color: var(--muted-ink); gap: 8px; }
 .pending { min-height: 38px; }
@@ -472,6 +474,9 @@ pre { margin: 0; padding: 9px; white-space: pre-wrap; overflow-wrap: anywhere; b
 .graph-controls { position: absolute; top: 9px; right: 9px; display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: 7px; background: var(--base); padding: 2px; }
 .graph-count { position: absolute; bottom: 9px; left: 9px; pointer-events: none; background: var(--base); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 3px 6px; font-size: 10px; color: var(--muted-ink); }
 .graph-foot, .graph-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-ink); }
+.graph-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.graph-legend small { color: var(--quiet); }
+.path-step { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .graph-foot { justify-content: space-between; }
 .graph-component { gap: 8px; }
 .path-edges { display: flex; flex-direction: column; gap: 7px; padding-left: 8px; border-left: 1px solid var(--border-strong); }

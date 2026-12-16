@@ -92,21 +92,16 @@ current focus because subsystem IDs can change with depth.
 
 ## 2026-12-15 · Step 5 provider catalog and consent
 
-**Status: awaiting B7/B8 merge.** The frontend adapters in
-`src/api/step5-contract.ts` and the MSW handlers use these provisional fields.
+**Status: done (2026-12-16, integrate/round-3).** The provisional adapters are
+deleted. The UI uses the backend's fields:
 
-- **B7** adds `ProviderInfo.available_models?: { id: string; free_tier: boolean }[]`
-  to each provider in `GET /api/providers`. The catalog is independent of the
-  saved answer and fast model IDs in `models`. The UI groups free-tier options
-  first and keeps custom entry available when the catalog is absent, empty, or
-  missing a saved model.
-- **B8** adds `RepoDetail.active_ai_consent?: { provider: ProviderName | null;
-  granted: boolean }` to `GET /api/repos/{id}`. The provider is the persisted
-  active provider when the request is handled. With no active provider, return
-  `{ provider: null, granted: false }`. The UI refetches repository detail when
-  a different provider is saved and only accepts a status for the matching
-  provider. The existing consent POST remains the write path. On the old wire
-  format, the client only trusts a grant acknowledged for that provider during
-  the current session.
-- **B6** details are consumed from the existing RFC 7807 `detail`, Ask error
-  events' `problem.detail`, and lazy interpretation responses' `ai_error`.
+- **B7** `ProviderInfo.available_models`, `models_source`, `models_error` and
+  `AiSettings.context_token_budgets`. Free-tier options come first, and custom
+  entry stays available.
+- **B8** `RepoDetail.ai_consent_status` replaces the requested
+  `active_ai_consent`. It also lists the grants per provider and explains why
+  consent is needed again.
+- **B11** `ProviderInfo.data_notice` is shown in the consent dialog.
+- **B6** `provider`, `provider_status` and `provider_message` are read from
+  problem responses and from Ask error events. Interpretation responses still
+  carry one `ai_error` text.

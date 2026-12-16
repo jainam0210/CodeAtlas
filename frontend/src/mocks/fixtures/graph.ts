@@ -10,6 +10,7 @@ import {
   fileById,
   nodeLabel,
   nodePath,
+  symbolById,
 } from './base'
 import { architectureResponse } from './insights'
 
@@ -160,12 +161,18 @@ export function graphResponse(params: {
   }
 }
 
+/** As in the backend: files are labelled by path, symbols by qualified name. */
+function pathLabel(id: string): string {
+  if (id.startsWith('file:')) return nodePath(id) ?? id
+  return id.startsWith('symbol:') ? symbolById(Number(id.slice(7)))?.qualifiedName ?? nodeLabel(id) : nodeLabel(id)
+}
+
 function pathEdge(e: (typeof EDGES)[number]): Schema<'PathEdge'> {
   return {
     source: e.src,
     target: e.dst ?? e.src,
-    source_label: nodeLabel(e.src),
-    target_label: e.dst ? nodeLabel(e.dst) : e.dstName,
+    source_label: pathLabel(e.src),
+    target_label: e.dst ? pathLabel(e.dst) : e.dstName,
     type: e.type,
     confidence: e.confidence,
     path: fileById(e.originFileId).path,

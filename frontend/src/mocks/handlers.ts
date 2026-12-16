@@ -6,7 +6,6 @@
  */
 import { HttpResponse, delay, http } from 'msw'
 
-import type { RepoWithConsent } from '@/api/step5-contract'
 import type { AskEvent, ExportEnvelope, JobEvent, Schema } from '@/api/types'
 
 import { askEvents, consentResponse, explainResponse, savedAnswers } from './fixtures/ai'
@@ -58,6 +57,7 @@ import {
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 120
 const SSE_STEP_MS = import.meta.env.MODE === 'test' ? 0 : 90
 const API = '*/api'
+const EMBEDDING_PENDING = 'Embeddings are still being computed; every other feature works already.'
 
 // ---------------------------------------------------------------------------------------
 // Mutable mock state (reset between tests)
@@ -172,6 +172,15 @@ function completeJob(mock: MockState, finished: Schema<'Job'>) {
   })
 }
 
+/** The backend publishes everything but embeddings before its last phase starts. */
+function publishStructure(mock: MockState, repo: Schema<'RepoDetail'>) {
+  const summary = mock.repos.find((item) => item.id === repo.id)
+  if (summary) summary.status = 'ready'
+  repo.status = 'ready'
+  repo.stats ??= structuredClone(repoDetail.stats)
+  if (!repo.capabilities.semantic_search) repo.capabilities.semantic_reason = EMBEDDING_PENDING
+}
+
 function startJob(repo: Schema<'RepoDetail'>, job: Schema<'Job'>) {
   const mock = state
   mock.jobs.set(job.id, job)
@@ -186,6 +195,7 @@ function startJob(repo: Schema<'RepoDetail'>, job: Schema<'Job'>) {
       if (event.type === 'phase' || event.type === 'progress') {
         job.phase = event.progress.phase
         job.progress = event.progress
+        if (event.progress.phase === 'embed') publishStructure(mock, repo)
       }
       if (event.type === 'file_error') job.errors.push(event.error)
       if (event.type === 'done') completeJob(mock, event.job)
@@ -275,7 +285,10 @@ export const handlers = [
       stats: null,
       last_run: null,
       active_job_id: job.id,
-      capabilities: { ...repoDetail.capabilities, ...(body.path ? localRepoDetail.capabilities : {}) },
+      capabilities: {
+        ...repoDetail.capabilities, ...(body.path ? localRepoDetail.capabilities : {}),
+        semantic_search: false, semantic_reason: 'The repository has not been indexed yet.',
+      },
     }
     updateConsent(detail, [])
     state.details.set(id, detail)
@@ -286,12 +299,7 @@ export const handlers = [
   http.get(`${API}/repos/:repo_id`, async ({ params }) => {
     await delay(LATENCY_MS)
     const detail = repoOr404(params.repo_id as string)
-    if (detail instanceof Response) return detail
-    // TODO-contract B8: scoped to the active provider in persisted settings.
-    return HttpResponse.json({
-      ...detail,
-      active_ai_consent: { provider: state.settings.ai.provider, granted: hasConsent(detail.id) },
-    } satisfies RepoWithConsent)
+    return detail instanceof Response ? detail : HttpResponse.json(detail)
   }),
 
   http.delete(`${API}/repos/:repo_id`, async ({ params }) => {
@@ -583,7 +591,11 @@ export const handlers = [
       if (!detail.capabilities.git) {
         return problem(409, detail.capabilities.git_reason ?? 'Not a git repository.', 'not-a-git-repository')
       }
-      return HttpResponse.json(build(new URL(request.url)))
+      const url = new URL(request.url)
+      const path = url.searchParams.get('path')
+      if (path !== null && isUnsafePath(path)) return problem(400, 'The path is not a valid repository-relative path.', 'invalid-path')
+      if (path !== null && !fileByPath(path)) return problem(404, 'No indexed file or commit has that path.', 'path-not-found')
+      return HttpResponse.json(build(url))
     }),
   ),
 
@@ -684,7 +696,16 @@ export const handlers = [
     active_provider: state.settings.ai.provider,
     providers: providers.providers.map((provider) => {
       const { answer, fast } = state.settings.ai.models[provider.name]
-      return { ...provider, default_model: answer, models: [...new Set([answer, fast])] }
+      const { context_token_budget: general, context_token_budgets: own } = state.settings.ai
+      const offered = provider.available_models
+      const selected = [answer, fast].filter((id) => !offered.some((model) => model.id === id))
+        .map((id) => ({ id, free_tier: false, available: provider.models_source === 'live' ? false : null, context_token_budget: general }))
+      return {
+        ...provider, default_model: answer, models: [...new Set([answer, fast])],
+        available_models: [...offered, ...selected].map((model) => ({
+          ...model, context_token_budget: own[`${provider.name}/${model.id}`] || own[provider.name] || general,
+        })),
+      }
     }),
   })),
   http.get(`${API}/languages`, () => HttpResponse.json(languages)),

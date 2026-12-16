@@ -5,6 +5,8 @@ export type InspectSymbol = (id: number) => void
 export const repoParams = (id: string) => ({ repo_id: id })
 export const formatNumber = (number: number) => number.toLocaleString()
 export const words = (value: string) => value.replaceAll('_', ' ')
+const providerNames: Record<string, string> = { gemini: 'Gemini', groq: 'Groq', mock: 'Mock' }
+export const providerName = (name: string) => providerNames[name] ?? name
 export const basename = (path: string) => path.split('/').at(-1) || path
 
 export function download(blob: Blob, filename: string) {

@@ -40,6 +40,17 @@ export function problemFromBody(body: unknown, status: number): Problem {
     : { ...UNKNOWN_PROBLEM, status, detail: `The server returned an unexpected response (HTTP ${status}).` }
 }
 
+/** What the AI provider itself answered, from the problem's extension members. */
+export function providerAnswer(problem: Problem) {
+  const { provider, provider_status: status, provider_message: message } = problem
+  if (typeof provider !== 'string') return null
+  return {
+    provider,
+    status: typeof status === 'number' ? status : null,
+    message: typeof message === 'string' && message.trim() ? message : null,
+  }
+}
+
 /** Unwrap an openapi-fetch result, throwing ApiError on failure (for TanStack Query). */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {

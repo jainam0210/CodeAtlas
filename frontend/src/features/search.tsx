@@ -8,6 +8,8 @@ import { FileLink, Notice, PageTitle, Pane, QueryState, SymbolLink } from './ui'
 import { repoParams, searchModes, words } from './common'
 import type { InspectSymbol, OpenSource } from './common'
 import { settingsQuery } from './queries'
+import { SemanticIndexingNotice } from './semantic-notice'
+import type { SemanticIndexing } from './semantic-state'
 
 function Snippet({ item }: { item: Schema<'SearchResult'> }) {
   return <pre className="search-snippet">{(item.snippet ?? '').split('\n').map((line, index) => {
@@ -23,7 +25,7 @@ function Snippet({ item }: { item: Schema<'SearchResult'> }) {
   })}</pre>
 }
 
-export function SearchPage({ repo, open, inspect }: { repo: RepoDetail; open: OpenSource; inspect: InspectSymbol }) {
+export function SearchPage({ repo, semantic, open, inspect }: { repo: RepoDetail; semantic?: SemanticIndexing; open: OpenSource; inspect: InspectSymbol }) {
   const id = repo.id
   const settings = useQuery(settingsQuery)
   const [preferredMode, setMode] = useState<Schema<'SearchMode'>>()
@@ -40,7 +42,8 @@ export function SearchPage({ repo, open, inspect }: { repo: RepoDetail; open: Op
   return <Pane>
     <PageTitle title="Search" detail="Find indexed code, identifiers, and related implementations." />
     <div className="segmented" aria-label="Search mode">{searchModes.map(([value, label]) => <button key={value} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => { setMode(value); setRequest({ ...request, page: 1 }) }}>{label}</button>)}</div>
-    {mode !== 'keyword' && mode !== 'symbol' && !repo.capabilities.semantic_search && <Notice>{repo.capabilities.semantic_reason ?? 'Semantic search is unavailable for this index.'}</Notice>}
+    {semantic && <SemanticIndexingNotice state={semantic}>{semantic.partial ? 'Semantic and hybrid results may be incomplete until it finishes.' : 'Keyword and symbol search are ready. Hybrid modes use only those until it finishes.'}</SemanticIndexingNotice>}
+    {!semantic && mode !== 'keyword' && mode !== 'symbol' && !repo.capabilities.semantic_search && <Notice>{repo.capabilities.semantic_reason ?? 'Semantic search is unavailable for this index.'}</Notice>}
     <form className="flow" onSubmit={(event) => { event.preventDefault(); setRequest({ q: input.trim(), lang, path: path.trim(), page: 1 }) }}>
       <div className="search-form"><label className="field-with-icon"><SearchIcon size={18} /><input aria-label="Search repository" placeholder={mode === 'symbol' ? 'Search for a symbol…' : 'Search the repository…'} value={input} onChange={(event) => setInput(event.target.value)} maxLength={500} required /></label><button className="btn primary">Search <ArrowRight size={15} /></button></div>
       <div className="filter-row"><label>Language<select value={lang} onChange={(event) => setLang(event.target.value)}><option value="">All languages</option>{repo.stats?.languages.map((item) => <option key={item.language}>{item.language}</option>)}</select></label><label>Path glob<input value={path} onChange={(event) => setPath(event.target.value)} maxLength={4096} placeholder="e.g. backend/**" /></label></div>

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/client'
-import type { RepoWithConsent } from '@/api/step5-contract'
+import type { RepoDetail } from '@/api/types'
 import { repoParams } from './common'
 
 export const reposQuery = { queryKey: ['repos'], queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/repos', { signal })) }
@@ -8,7 +8,7 @@ export const reposQuery = { queryKey: ['repos'], queryFn: async ({ signal }: { s
 export function repoQuery(id: string) {
   return {
     queryKey: ['repo', id],
-    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<RepoWithConsent> => unwrap(await api.GET('/api/repos/{repo_id}', { params: { path: repoParams(id) }, signal })),
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<RepoDetail> => unwrap(await api.GET('/api/repos/{repo_id}', { params: { path: repoParams(id) }, signal })),
   }
 }
 
@@ -43,5 +43,11 @@ export const treeQuery = (id: string) => ({
   queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/repos/{repo_id}/tree', { params: { path: repoParams(id) }, signal })),
 })
 
+export const jobQuery = (id: number) => ({
+  queryKey: ['job', id],
+  queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/jobs/{job_id}', { params: { path: { job_id: id } }, signal })),
+})
+
+export const providersQuery = { queryKey: ['providers'], queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/providers', { signal })) }
 
 export const settingsQuery = { queryKey: ['settings'], queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await api.GET('/api/settings', { signal })) }

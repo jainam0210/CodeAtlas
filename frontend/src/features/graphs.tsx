@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { api, unwrap } from '@/api/client'
 import type { operations } from '@/api/schema'
 import type { Schema } from '@/api/types'
-import { Confidence, EvidenceLink, FileLink, Legend, LoadingSkeleton, Notice, PageTitle, Pane, QueryState, Section } from './ui'
+import { Confidence, Cycles, EvidenceLink, FileLink, Legend, LoadingSkeleton, Notice, PageTitle, Pane, QueryState, Section, SymbolLink } from './ui'
 import { repoParams, words } from './common'
 import type { InspectSymbol, OpenSource } from './common'
 import { capGraph, CAP, edgeTypes, limitGraph, MAX_GRAPH_ELEMENTS, nodeTypes } from './graph-data'
@@ -48,14 +48,22 @@ export function GraphDetails({ selection, open, inspect, impact }: { selection: 
   </div>
 }
 
-export function PathEdges({ edges, open }: { edges: Schema<'PathEdge'>[]; open: OpenSource }) {
+/** One end of a path edge: a symbol opens its details, a file its source. */
+function PathStep({ node, label, open, inspect }: { node: string; label: string; open: OpenSource; inspect: InspectSymbol }) {
+  const [kind, id] = node.split(':')
+  if (kind === 'symbol') return <SymbolLink symbol={{ id: Number(id), name: label }} inspect={inspect} />
+  if (kind === 'file') return <FileLink path={label} open={open} />
+  return <code>{label}</code>
+}
+
+export function PathEdges({ edges, open, inspect }: { edges: Schema<'PathEdge'>[]; open: OpenSource; inspect: InspectSymbol }) {
   return <ol className="path-edges">{edges.map((edge, index) => <li key={index}>
-    <div className="mono">{edge.source_label} <span className="muted">→</span> {edge.target_label}</div>
+    <div className="mono path-step"><PathStep node={edge.source} label={edge.source_label} open={open} inspect={inspect} /> <span className="muted">→</span> <PathStep node={edge.target} label={edge.target_label} open={open} inspect={inspect} /></div>
     <div className="actions"><small>{words(edge.type)}</small><Confidence value={edge.confidence} />{edge.path && <FileLink path={edge.path} start={edge.line ?? undefined} open={open} />}</div>
   </li>)}</ol>
 }
 
-function CallScope({ id, target, setTarget, depth, confidence, nodes, select, open }: { id: string; target: string; setTarget: (target: string) => void; depth: number; confidence: Strength; nodes: Node[]; select: (selection: GraphSelection) => void; open: OpenSource }) {
+function CallScope({ id, target, setTarget, depth, confidence, nodes, select, open, inspect }: { id: string; target: string; setTarget: (target: string) => void; depth: number; confidence: Strength; nodes: Node[]; select: (selection: GraphSelection) => void; open: OpenSource; inspect: InspectSymbol }) {
   const [symbolTerm, setSymbolTerm] = useState('')
   const [end, setEnd] = useState('')
   const [showPaths, setShowPaths] = useState(false)
@@ -79,8 +87,9 @@ function CallScope({ id, target, setTarget, depth, confidence, nodes, select, op
     {symbols.error && <Notice error>{symbols.error.message}</Notice>}
     {showPaths && target && end && <QueryState query={paths}>{paths.data && <Section title="Static call paths">
       <p className="muted">{paths.data.note}</p>
+      {paths.data.paths.length > 0 && <Legend explain />}
       {paths.data.paths.length === 0 && <p className="muted">No static paths found.</p>}
-      {paths.data.paths.map((path, index) => <details key={index}><summary>Path {index + 1} · {path.length} edges · <Confidence value={path.confidence} /></summary><PathEdges edges={path.edges} open={open} /></details>)}
+      {paths.data.paths.map((path, index) => <details key={index}><summary>Path {index + 1} · {path.length} edges · <Confidence value={path.confidence} /></summary><PathEdges edges={path.edges} open={open} inspect={inspect} /></details>)}
       {paths.data.unresolved.map((item) => <div key={item.node}><button className="text-link" onClick={() => {
         const node = nodes.find((candidate) => candidate.id === item.node)
         if (node) select({ node })
@@ -89,7 +98,7 @@ function CallScope({ id, target, setTarget, depth, confidence, nodes, select, op
   </div>
 }
 
-export function GraphPage({ id, kind, ai, select, open, initialFocus }: { id: string; initialFocus?: string; kind: 'dependencies' | 'calls' | 'architecture'; ai: RepoAi; select: (selection: GraphSelection) => void; open: OpenSource }) {
+export function GraphPage({ id, kind, ai, select, open, inspect, initialFocus }: { id: string; initialFocus?: string; kind: 'dependencies' | 'calls' | 'architecture'; ai: RepoAi; select: (selection: GraphSelection) => void; open: OpenSource; inspect: InspectSymbol }) {
   const [focus, setFocus] = useState(initialFocus ?? '')
   const [entry, setEntry] = useState('')
   const [depth, setDepth] = useState(2)
@@ -168,7 +177,7 @@ export function GraphPage({ id, kind, ai, select, open, initialFocus }: { id: st
         setFocus('')
       }}><option value="">Default</option>{[1, 2, 3, 4, 5].map((value) => <option key={value}>{value}</option>)}</select></label>}
     </div>}
-    {kind === 'calls' && <CallScope id={id} target={entry} setTarget={(node) => { setEntry(node); setFocus('') }} depth={depth} confidence={confidence} nodes={result?.nodes ?? []} select={select} open={open} />}
+    {kind === 'calls' && <CallScope id={id} target={entry} setTarget={(node) => { setEntry(node); setFocus('') }} depth={depth} confidence={confidence} nodes={result?.nodes ?? []} select={select} open={open} inspect={inspect} />}
     {!layers && <><QueryState query={useEntry ? callGraph : graph}>
       {result && <>
       {result.truncated && <Notice>The API returned {result.nodes.length}{'total_nodes' in result && ` of ${result.total_nodes}`} nodes. Narrow the filters or focus on a node to explore more.</Notice>}
@@ -193,7 +202,7 @@ export function GraphPage({ id, kind, ai, select, open, initialFocus }: { id: st
         <Section title="Layer observations">{architecture.violations.length ? <ul className="rows">{architecture.violations.map((violation, index) => <li key={index}><div><p>{violation.source_layer} → {violation.target_layer} · {violation.edge_count}</p>{violation.examples.map((item, i) => <EvidenceLink key={i} evidence={item} open={open} />)}</div></li>)}</ul> : <p className="muted">No layer violations were reported.</p>}</Section>
         <Section title="External integrations">{architecture.integrations.length ? <ul className="rows">{architecture.integrations.map((group) => <li key={group.category}><strong>{group.category}</strong><code>{group.externals.join(', ')}</code></li>)}</ul> : <p className="muted">No integrations were classified.</p>}</Section>
       </div>
-      {architecture.cycles.length > 0 && <Section title="Cycles"><ul className="compact">{architecture.cycles.map((cycle, index) => <li key={index}><code>{cycle.members.join(' → ')}</code></li>)}</ul></Section>}
+      {architecture.cycles.length > 0 && <Section title="Cycles"><Cycles items={architecture.cycles} open={open} /></Section>}
       <Interpretation key={JSON.stringify([ai.provider, ai.model, ai.granted, groupDepth])} id={id} kind="architecture" groupDepth={groupDepth} open={open} ai={ai} />
     </>}</QueryState>}
   </Pane>

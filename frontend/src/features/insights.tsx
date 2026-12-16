@@ -11,9 +11,9 @@ import { symbolsQuery, treeQuery } from './queries'
 import { flattenTree } from './navigation'
 import { Confidence, FileLink, Notice, PageTitle, Pane, QueryState, RequestError, Section } from './ui'
 import { download, formatNumber, repoParams, words } from './common'
-import type { OpenSource } from './common'
+import type { InspectSymbol, OpenSource } from './common'
 
-export function Impact({ id, initialTarget, open, select }: { id: string; initialTarget?: string; open: OpenSource; select: (selection: GraphSelection) => void }) {
+export function Impact({ id, initialTarget, open, inspect, select }: { id: string; initialTarget?: string; open: OpenSource; inspect: InspectSymbol; select: (selection: GraphSelection) => void }) {
   const [query, setQuery] = useState('')
   const [target, setTarget] = useState(initialTarget ?? '')
   const [choice, setChoice] = useState(initialTarget ?? '')
@@ -60,7 +60,7 @@ export function Impact({ id, initialTarget, open, select }: { id: string; initia
         {items.length === 0 && <p className="muted">No dependants were found at this scope.</p>}
         <div className="flow">{[...items].sort((left, right) => right.score - left.score).map((item) => <details key={item.id} onToggle={(event) => { if (event.currentTarget.open) setSelected(item.id) }}>
           <summary><span className="mono">{item.label}</span> · <Confidence value={item.path_confidence} /> · <small>score {Number(item.score.toPrecision(4))}</small></summary>
-          <div className="flow"><p>{item.reason}</p><div className="actions">{item.path && <FileLink path={item.path} open={open} />}<button className="btn" onClick={() => setSelected(item.id)}>Highlight path</button></div><PathEdges edges={item.path_edges} open={open} /></div>
+          <div className="flow"><p>{item.reason}</p><div className="actions">{item.path && <FileLink path={item.path} open={open} />}<button className="btn" onClick={() => setSelected(item.id)}>Highlight path</button></div><PathEdges edges={item.path_edges} open={open} inspect={inspect} /></div>
         </details>)}</div>
       </Section>)}
       <div className="two-col"><Section title="Affected endpoints"><ul className="rows">{data.affected_endpoints.map((endpoint) => <li key={endpoint.endpoint_id}><FileLink path={endpoint.file} start={endpoint.line} open={open}>{endpoint.method} {endpoint.path}</FileLink></li>)}</ul>{!data.affected_endpoints.length && <p className="muted">None found.</p>}</Section>

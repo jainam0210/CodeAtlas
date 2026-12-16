@@ -7,7 +7,7 @@ import type { RepoDetail, Schema } from '@/api/types'
 import { AiResult } from './ai'
 import { PathEdges } from './graphs'
 import { href } from './navigation'
-import { Answer, Citations, FileLink, Markdown, Notice, PageTitle, Pane, QueryState, RequestError, Section, SymbolLink } from './ui'
+import { Answer, Citations, Confidence, FileLink, Legend, Markdown, Notice, PageTitle, Pane, QueryState, RequestError, Section, SymbolLink } from './ui'
 import { repoParams, words } from './common'
 import type { InspectSymbol, OpenSource } from './common'
 
@@ -75,7 +75,7 @@ function Stage({ id, stage, recorded, level, consent, open, inspect }: { id: str
     {stage.reading_order.length > 0 && <Section title="Reading order"><ol className="rows">{[...stage.reading_order].sort((left, right) => left.order - right.order).map((item) => <li key={item.order}><span className="mono muted">{item.order}</span><div><FileLink path={item.path} open={open} /><small>{item.reason}</small></div></li>)}</ol></Section>}
     {stage.key_symbols.length > 0 && <Section title="Key symbols"><div className="actions">{stage.key_symbols.map((symbol) => <SymbolLink key={symbol.id} symbol={symbol} inspect={inspect} />)}</div></Section>}
     {stage.prerequisites.length > 0 && <Section title="Prerequisites">{stage.prerequisites.map((concept) => <details key={concept.name}><summary>{concept.name}{concept.general_knowledge && <span className="pill">General knowledge</span>}</summary><p>{concept.description}</p></details>)}</Section>}
-    {stage.call_paths.length > 0 && <Section title="Static paths to trace">{stage.call_paths.map((path, index) => <details key={index}><summary>Path {index + 1} · {path.confidence}</summary><PathEdges edges={path.edges} open={open} /></details>)}</Section>}
+    {stage.call_paths.length > 0 && <Section title="Static paths to trace"><Legend explain />{stage.call_paths.map((path, index) => <details key={index}><summary>Path {index + 1} · {path.length} edges · <Confidence value={path.confidence} /></summary><PathEdges edges={path.edges} open={open} inspect={inspect} /></details>)}</Section>}
     {stage.exercises.length > 0 && <Section title="Exercises">{stage.exercises.map((exercise) => <Exercise key={exercise.id} id={id} exercise={exercise} recorded={recorded[exercise.id]} open={open} />)}</Section>}
     {stage.quizzes.length > 0 && <Section title="Quizzes">{stage.quizzes.map((quiz) => <Quiz key={quiz.id} id={id} quiz={quiz} recorded={recorded[quiz.id]} open={open} />)}</Section>}
     <Section title="AI walkthrough" action={<button className="btn" disabled={!consent || walkthrough.isPending} onClick={() => walkthrough.mutate()}><Sparkles size={15} />{walkthrough.isPending ? 'Generating…' : stage.walkthrough_cached[level] ? 'Load walkthrough' : 'Generate walkthrough'}</button>}>

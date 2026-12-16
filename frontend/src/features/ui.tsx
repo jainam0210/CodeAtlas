@@ -3,10 +3,11 @@ import { ArrowUpRight, CircleAlert, FileCode2, LoaderCircle } from 'lucide-react
 import ReactMarkdown from 'react-markdown'
 import rehypeSanitize from 'rehype-sanitize'
 
+import { ApiError, providerAnswer } from '@/api/client'
 import type { Citation, GroundedAnswer, Schema } from '@/api/types'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { InspectSymbol, OpenSource, SourceLocation } from './common'
-import { words } from './common'
+import { providerName, words } from './common'
 import { confidences } from './graph-data'
 
 export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
@@ -25,7 +26,14 @@ export function LoadingSkeleton({ label = 'Loading…' }: { label?: string }) {
 }
 
 export function RequestError({ error }: { error: Error }) {
-  return <Notice error>{error.message}</Notice>
+  const answered = error instanceof ApiError ? providerAnswer(error.problem) : null
+  if (!answered) return <Notice error>{error.message}</Notice>
+  // `detail` ends by quoting the provider. The quote has its own line here instead.
+  const quote = answered.message == null ? -1 : error.message.lastIndexOf(` said: "${answered.message}"`)
+  const advice = quote < 0 ? error.message : error.message.slice(0, error.message.lastIndexOf(' ', quote - 1)).trimEnd()
+  return <Notice error>{advice || error.message}
+    <small className="provider-answer"><strong>{providerName(answered.provider)}</strong>{answered.status != null && ` · HTTP ${answered.status}`}{answered.message != null && <> · <q>{answered.message}</q></>}</small>
+  </Notice>
 }
 
 export function QueryState({ query, children }: { query: { isPending: boolean; error: Error | null }; children: ReactNode }) {
@@ -62,8 +70,20 @@ export function Confidence({ value }: { value: Schema<'Confidence'> }) {
   return <span className={'confidence ' + value}><i aria-hidden />{value}</span>
 }
 
-export function Legend() {
-  return <div className="graph-legend" aria-label="Edge confidence">{confidences.map((value) => <Confidence key={value} value={value} />)}</div>
+const confidenceMeaning: Record<Schema<'Confidence'>, string> = {
+  confirmed: 'one definition found through scopes and imports',
+  inferred: 'a likely match from static heuristics',
+  unresolved: 'no single target found',
+}
+
+/** `explain` spells the levels out, for views that list relationships as text. */
+export function Legend({ explain = false }: { explain?: boolean }) {
+  return <ul className="graph-legend" aria-label="Edge confidence">{confidences.map((value) => <li key={value} title={confidenceMeaning[value]}><Confidence value={value} />{explain && <small> {confidenceMeaning[value]}</small>}</li>)}</ul>
+}
+
+/** A strongly connected component: its members reach each other, in no particular order. */
+export function Cycles({ items, open }: { items: Schema<'CycleSummary'>[]; open: OpenSource }) {
+  return <ul className="rows">{items.map((cycle) => <li key={cycle.members.join()}><div><small>{cycle.size} files that depend on each other</small><ul className="compact">{cycle.members.map((path) => <li key={path}><FileLink path={path} open={open} /></li>)}</ul></div></li>)}</ul>
 }
 
 function safeLink(url: string) {

@@ -3,14 +3,15 @@ import { ArrowRight, Braces, FileCode2, GitBranch, Layers3, Network, RefreshCw, 
 import { useState } from 'react'
 
 import { api, unwrap } from '@/api/client'
-import type { Schema } from '@/api/types'
-import type { RepoWithConsent } from '@/api/step5-contract'
+import type { RepoDetail, Schema } from '@/api/types'
 import { useRepoAi } from './consent'
 import { Interpretation } from './interpretation'
-import { href } from './navigation'
-import { languageQuery, useRefresh } from "./queries"
+import { flattenTree, href } from './navigation'
+import { languageQuery, treeQuery, useRefresh } from './queries'
 import { JobProgress, Status } from './repositories'
-import { EvidenceLink, FileLink, LanguageBar, LanguageMatrix, Notice, PageTitle, Pane, QueryState, Section } from './ui'
+import { SemanticIndexingNotice } from './semantic-notice'
+import type { SemanticIndexing } from './semantic-state'
+import { Cycles, EvidenceLink, FileLink, LanguageBar, LanguageMatrix, Notice, PageTitle, Pane, QueryState, Section } from './ui'
 import { formatNumber, repoParams } from './common'
 import type { OpenSource } from './common'
 
@@ -33,7 +34,17 @@ function Structure({ items, open }: { items: Schema<'StructureEntry'>[]; open: O
   return <ul className="compact structure">{items.map((item) => <li key={item.path}>{item.kind === 'file' ? <FileLink path={item.path} open={open} /> : <><code>{item.path}/</code><small> · {item.files} files</small>{item.children.length > 0 && <Structure items={item.children} open={open} />}</>}</li>)}</ul>
 }
 
-export function Overview({ repo, open }: { repo: RepoWithConsent; open: OpenSource }) {
+/** A directory has no source page of its own, so it opens to its indexed files. */
+function TestDirectory({ id, path, open }: { id: string; path: string; open: OpenSource }) {
+  const [shown, setShown] = useState(false)
+  const tree = useQuery({ ...treeQuery(id), enabled: shown })
+  const files = flattenTree(tree.data?.children ?? []).filter((node) => node.kind === 'file' && node.path.startsWith(path + '/'))
+  return <details onToggle={(event) => { if (event.currentTarget.open) setShown(true) }}><summary className="mono">{path}/</summary>
+    {shown && <QueryState query={tree}>{files.length > 0 ? <ul className="compact">{files.map((file) => <li key={file.path}><FileLink path={file.path} open={open} /></li>)}</ul> : <p className="muted">No files are indexed in this directory.</p>}</QueryState>}
+  </details>
+}
+
+export function Overview({ repo, semantic, open }: { repo: RepoDetail; semantic?: SemanticIndexing; open: OpenSource }) {
   const { id } = repo
   const ai = useRepoAi(repo)
   const refresh = useRefresh(id)
@@ -54,6 +65,7 @@ export function Overview({ repo, open }: { repo: RepoWithConsent; open: OpenSour
     </PageTitle>
     {refresh.error && <Notice error>{refresh.error.message}</Notice>}
     {job != null && <JobProgress key={job} repo={id} id={job} />}
+    {semantic && <SemanticIndexingNotice state={semantic}>Every other feature is ready to use.</SemanticIndexingNotice>}
     {repo.error && <Notice error>{repo.error}</Notice>}
     {indexed && <Interpretation key={JSON.stringify([ai.provider, ai.model, ai.granted])} id={id} kind="overview" open={open} ai={ai} />}
     {stats && <div className="metrics-strip">
@@ -87,11 +99,11 @@ export function Overview({ repo, open }: { repo: RepoWithConsent; open: OpenSour
         <Section title="Repository structure"><Structure items={facts.structure} open={open} /></Section>
       </div>
       <div className="two-col">
-        <Section title="Configuration and tests"><ul className="compact">{facts.config_files.map((path) => <li key={path}><FileLink path={path} open={open} /></li>)}</ul>{facts.test_directories.length > 0 && <p className="mono muted">{facts.test_directories.join(', ')}</p>}</Section>
+        <Section title="Configuration and tests"><h3>Configuration files</h3>{facts.config_files.length === 0 && <p className="muted">None found.</p>}<ul className="compact">{facts.config_files.map((path) => <li key={path}><FileLink path={path} open={open} /></li>)}</ul><h3>Test directories</h3>{facts.test_directories.length > 0 ? facts.test_directories.map((path) => <TestDirectory key={path} id={id} path={path} open={open} />) : <p className="muted">None found.</p>}</Section>
         <Section title="External dependencies"><ul className="rows">{facts.external_dependencies.map((item, index) => <li key={index}><div><code>{item.name}</code><small>{item.ecosystem} · {item.importers} importers {item.version_spec}</small>{item.evidence.map((evidence, evidenceIndex) => <EvidenceLink key={evidenceIndex} evidence={evidence} open={open} />)}</div></li>)}</ul></Section>
       </div>
       <Section title="Build and run instructions">{facts.build_instructions.length > 0 ? facts.build_instructions.map((item, index) => <details key={index}><summary>{item.title}</summary><pre>{item.text}</pre>{item.evidence && <EvidenceLink evidence={item.evidence} open={open} />}</details>) : <p className="muted">No instructions were extracted.</p>}</Section>
-      <Section title="Dependency cycles">{facts.cycles.length > 0 ? <ul className="compact">{facts.cycles.map((cycle, index) => <li key={index}><code>{cycle.members.join(' → ')}</code></li>)}</ul> : <p className="muted">No cycles were reported.</p>}</Section>
+      <Section title="Dependency cycles">{facts.cycles.length > 0 ? <Cycles items={facts.cycles} open={open} /> : <p className="muted">No cycles were reported.</p>}</Section>
     </>}</QueryState>}
     <footer className="page-footer"><GitBranch size={15} />{repo.branch ?? repo.default_branch ?? 'Local directory'}{repo.head_commit && <code>{repo.head_commit.slice(0, 10)}</code>}</footer>
   </Pane>

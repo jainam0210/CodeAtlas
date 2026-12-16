@@ -22,6 +22,8 @@ import { Dashboard, Status } from '@/features/repositories'
 import { requestToasts } from '@/features/request-errors'
 import { RequestToasts } from '@/features/request-toasts'
 import { SearchPage } from '@/features/search'
+import { SemanticIndexingStatus } from '@/features/semantic-notice'
+import { useSemanticIndexing } from '@/features/semantic-state'
 import { ServerBanner } from '@/features/server-banner'
 import { References, Source, SourceContext, SymbolDetails } from '@/features/source'
 import { Notice, QueryState } from '@/features/ui'
@@ -253,6 +255,7 @@ function Workspace() {
   const showImpact = (target: string) => { setContext(null); navigate({ repo: id, page: 'impact', target }) }
   const repoData = repo.data
   const ai = useRepoAi(repoData)
+  const semantic = useSemanticIndexing(repoData)
   const current = page ? pages.find((item) => item.id === page) : undefined
   const noIndex = repoData && repoData.status !== 'ready' && !repoData.stats
   const sourceKey = route.source?.path ?? ''
@@ -292,16 +295,16 @@ function Workspace() {
       case 'source': return <Source key={sourceKey} id={id} location={route.source} open={openSource} showPanel={setContext} openPalette={() => setPalette(true)} />
       case 'dependencies':
       case 'calls':
-      case 'architecture': return <GraphPage key={page + (route.target ?? '')} id={id} kind={page} ai={ai} select={showGraph} open={openSource} initialFocus={route.target} />
+      case 'architecture': return <GraphPage key={page + (route.target ?? '')} id={id} kind={page} ai={ai} select={showGraph} open={openSource} inspect={inspect} initialFocus={route.target} />
       case 'search':
       case 'ask': return null
-      case 'impact': return <Impact key={route.target ?? ''} id={id} initialTarget={route.target} open={openSource} select={showGraph} />
+      case 'impact': return <Impact key={route.target ?? ''} id={id} initialTarget={route.target} open={openSource} inspect={inspect} select={showGraph} />
       case 'git': return <GitInsights repo={repoData} open={openSource} />
       case 'learn': return <Learn key={JSON.stringify([route.stage, ai.provider, ai.model])} repo={repoData} consent={ai.granted} initialStage={route.stage} open={openSource} inspect={inspect} />
       case 'interview': return <Interview key={JSON.stringify([ai.provider, ai.model])} repo={repoData} consent={ai.granted} open={openSource} />
       case 'export': return <ExportPage repo={repoData} />
       case 'settings': return <Settings repo={repoData} light={light} setLight={setLight} />
-      default: return <Overview repo={repoData} open={openSource} />
+      default: return <Overview repo={repoData} semantic={semantic} open={openSource} />
     }
   }
 
@@ -331,8 +334,8 @@ function Workspace() {
       <div className="work-area">
         {id ? <main id="main-content" className="workspace-content"><QueryState query={repo}><div key={id} className={page === 'source' ? 'fill-page' : 'workspace-page'}>
           {workspace()}
-          {!noIndex && repoData && (page === 'search' || tabs.some((tab) => tab.page === 'search')) && <div hidden={page !== 'search'}><SearchPage repo={repoData} open={openSource} inspect={inspect} /></div>}
-          {!noIndex && repoData && (page === 'ask' || tabs.some((tab) => tab.page === 'ask')) && <div hidden={page !== 'ask'}><Ask repo={repoData} open={openSource} /></div>}
+          {!noIndex && repoData && (page === 'search' || tabs.some((tab) => tab.page === 'search')) && <div hidden={page !== 'search'}><SearchPage repo={repoData} semantic={semantic} open={openSource} inspect={inspect} /></div>}
+          {!noIndex && repoData && (page === 'ask' || tabs.some((tab) => tab.page === 'ask')) && <div hidden={page !== 'ask'}><Ask repo={repoData} semantic={semantic} open={openSource} /></div>}
         </div></QueryState></main> :
           page === 'settings' ? <main id="main-content" className="workspace-content"><Settings light={light} setLight={setLight} /></main> : <Dashboard openPalette={() => setPalette(true)} />}
         {panel && <aside className="context-panel" aria-label={panelTitle}><ResizeHandle side="right" width={rightWidth} resize={setRightWidth} />
@@ -340,7 +343,7 @@ function Workspace() {
           <div className="context-content" key={panelTitle}>{panel}</div>
         </aside>}
       </div>
-      <footer className="statusbar"><div>{repoData ? <><GitBranch size={13} /><span>{repoData.branch ?? repoData.default_branch ?? 'Local directory'}</span><Status status={repoData.status} /></> : <><span className="tiny-dot ready" /> Read-only repository analysis</>}</div><div>{repoData?.head_commit && <code>{repoData.head_commit.slice(0, 8)}</code>}{import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === '1' && <span className="mock-label">Mock data</span>}<span>CodeAtlas</span></div></footer>
+      <footer className="statusbar"><div>{repoData ? <><GitBranch size={13} /><span>{repoData.branch ?? repoData.default_branch ?? 'Local directory'}</span><Status status={repoData.status} />{semantic && <SemanticIndexingStatus state={semantic} />}</> : <><span className="tiny-dot ready" /> Read-only repository analysis</>}</div><div>{repoData?.head_commit && <code>{repoData.head_commit.slice(0, 8)}</code>}{import.meta.env.DEV && import.meta.env.VITE_USE_MOCKS === '1' && <span className="mock-label">Mock data</span>}<span>CodeAtlas</span></div></footer>
     </div>
     <Palette repo={repoData} visible={palette} setVisible={setPalette} open={openSource} inspect={inspect} />
   </div>
