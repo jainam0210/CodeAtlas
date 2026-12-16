@@ -93,6 +93,28 @@ uv run keyring set codeatlas gemini          # alternative: the OS keyring (or: 
 
 The offered models are ones with a free tier when this was written; check your provider's current limits. **On Gemini's free tier, Google may use what you send to improve its products.**
 
+#### Keeping keys out of the repository
+
+Store keys in a file outside the project, readable only by you:
+
+```bash
+mkdir -p ~/.config/codeatlas
+printf 'GEMINI_API_KEY=...\nGROQ_API_KEY=...\n' > ~/.config/codeatlas/.env
+chmod 600 ~/.config/codeatlas/.env
+```
+
+Optionally add a shortcut that loads them only for CodeAtlas (they are not exported to
+your shell or other programs):
+
+```bash
+echo "alias ca-dev='cd /path/to/CodeAtlas && (set -a; source ~/.config/codeatlas/.env; set +a; make dev)'" >> ~/.bashrc
+source ~/.bashrc
+ca-dev
+```
+
+Replace `/path/to/CodeAtlas` with your clone's location. Never put keys in a `.env` file
+inside the repository.
+
 ### What leaves your machine
 
 | When | What | Where |
@@ -183,4 +205,3 @@ uv run codeatlas eval static                            # also: impact, retrieva
 
 ## License
 
-License: not yet chosen.
