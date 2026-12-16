@@ -235,6 +235,7 @@ This section supersedes the earlier notes that describe 501 responses for semant
 
 ### Consent
 - **Stored with the grant:** `POST /consent` records provider, model and time (new `repos` columns).
+- **Superseded in part (Step 5):** grants are now kept per provider (see "Consent per provider").
 - **Provider pairing:** asking with an active provider other than the consented one is treated as no consent, and the 403 explains why.
 - **Where it is enforced:** consent is checked before any context is assembled.
 - **Status codes:**
@@ -332,9 +333,57 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
   - **Deviation:** SPEC §6.1 says `max(1, cpu_count − 1)`. That used 1.3 GB on a 22-thread machine.
 - **Facts:** the pipeline releases parsed facts once they are stored. Resolution reloads them into one global index (it needs all of them), which is released after chunking.
 - **One job at a time:** the server's `JobManager` already ran jobs one at a time, in FIFO order. A second import stays `queued` until the first finishes: `GET /jobs/{id}` reports `status: "queued"`, and its event stream sends no `phase` event until the job starts. `test_job_manager_runs_one_job_at_a_time` now pins this down.
-  - **Not covered:** a `codeatlas import` CLI process runs outside the server's queue.
+  - **Update (Step 5):** CLI imports now share that limit (see "One job at a time across processes").
 - **Budget test:** `tests/test_memory_budget.py` (`slow`) imports a generated 2,000-file repository with the real model, in a subprocess. It asserts peak RSS ≤ 1,536 MB for the indexing process and ≤ 2,048 MB including parse workers. Both budgets can be overridden with `CODEATLAS_TEST_RSS_BUDGET_MB` and `CODEATLAS_TEST_RSS_TOTAL_BUDGET_MB`.
   - Measured: 1,077 MB process and 1,095 MB total, 9,310 chunks embedded in 6 min 41 s.
+
+## Step 5: backend fixes and the security suite
+
+### Full clone first, blobless as the fallback
+- **Deviation:** SPEC §5.2 clones with `--filter=blob:none`. Reading history with line counts then fetches every old file version from the remote, one batch at a time, and ran into the 120 s timeout on every URL import.
+- **Decision:** a full clone, watched while it downloads. It stops at the size limit, or after 60% of the clone timeout, and is then retried as a blobless clone.
+- **Measured** on pallets/flask (git 2.53): blobless 3.74 s and 5.2 MB; full 4.39 s and 14 MB. The full history log (3,832 commits) took 0.54 s.
+- **Blobless history:** commits and paths are read from tree objects alone: exact renames only, no line counts. `FileGitStats.line_counts_complete` is then `false`, and the job records a warning.
+- **No network for reads:** every git command except clone and fetch runs with `GIT_NO_LAZY_FETCH=1` and no allowed protocol.
+- **Hard timeout:** git runs in its own process group, and the whole group is killed. Killing only `git` left `git-remote-https` holding the pipes.
+
+### Extra git sandbox flags
+- **Found by `tests/test_security.py`:** `log.showSignature=true` with `gpg.program=<script>` in a repository's own `.git/config` ran that script when `git log` met a signed commit. The SPEC §5.2 flags do not cover it. Only local-path imports were exposed, because a clone does not copy the remote's config.
+- **Decision:** every call also sets `log.showSignature=false`, `gpg.program`, `gpg.ssh.program` and `gpg.x509.program` to `false`, and `core.pager=cat`.
+- **Also:** every HTTP response carries `X-Content-Type-Options: nosniff`.
+
+### Python absolute imports
+- An import root is never itself a package directory, except the repository root. `import typing` inside `flask/` therefore no longer finds `flask/typing.py`.
+- A single standard-library name resolves to the standard library, unless the repository has a package of that name at an import root.
+
+### One job at a time across processes
+- **Decision:** an OS file lock (`$CODEATLAS_HOME/index.lock`) is held while a job runs, by the server and by the CLI. The second one stays `queued`.
+- Each run also holds its own lock file. A run whose lock is free belongs to a dead process and is failed, so a killed CLI import needs no server restart. A live one is never failed by a starting server.
+
+### Context budgets
+- **Lookup:** `ai.context_token_budgets["<provider>/<model>"]`, then `["<provider>"]`, then the general `context_token_budget`. 0 means "no limit of its own".
+- **Groq default:** 5,000. Its free tier allows 8,000 tokens per minute for the offered models, prompt and answer together, and answers 413 above that.
+- **Estimate:** 4 characters per token, which is low for numbered code. Measured live: 2,752 estimated against 3,603 counted by Groq, and 1,275 against 1,600 counted by Gemini. At that ratio a full 5,000-token Groq request is about 6,550 real tokens.
+- **Trimming:** the least relevant excerpts are dropped first. After a 413, the request is sent again with fewer excerpts, at most twice, using the limit in the provider's message. Ask then repeats its `context` event, so the listed context is always what the model saw.
+- **Otherwise:** `413 ai-request-too-large`, naming the limit and what to do.
+
+### Provider errors
+- Each status has its own problem type and advice. The provider's own message is added after removing secrets and the key, on one line of at most 300 characters.
+- **Gemini's 400:** inlining the JSON schema removed the property *named* `title` as if it were the schema keyword, but left it in `required`. Every overview and architecture request was refused.
+- **Groq's `json_validate_failed`** goes to the existing repair step instead of failing.
+
+### Model choices
+- `GET /providers` offers the curated free-tier list (`AppConfig.ai_free_tier_models`) reduced to what the provider's models API lists for the key, plus the models in use.
+- Lookups take at most 5 s and are cached in the process for an hour (failures for a minute). Without a key or an answer, the curated list is returned with `models_source: "static"`.
+
+### Consent per provider
+- **Decision:** one row per repository and provider (`repo_consents`, migration `0003`). Switching back to a provider does not ask again. Existing grants are migrated.
+- `RepoDetail.ai_consent` now means "consent for the active provider", which is what a client needs to know. The details are in `ai_consent_status`.
+- **Revoking** with a provider removes that grant, without one all of them.
+
+### Embedding runs last
+- **Problem:** the embed phase ran before git history and before the repository became `ready`, so a first import was unusable until all embeddings were computed.
+- **Decision:** the order is now chunk, git, embed. The repository is published as `ready` before embedding starts, while the job continues with `embed` progress. If that phase is interrupted, the run fails but the repository stays `ready`.
 
 ## Tooling
 
