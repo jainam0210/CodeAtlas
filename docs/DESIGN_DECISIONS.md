@@ -105,7 +105,7 @@ Rejected: one extra endpoint per AI artefact.
 - **Python:** the deep pass uses the standard-library `ast`. On a syntax error the file falls back to tree-sitter and is marked `partial`, with the error line.
 - **Rust macros:** tree-sitter keeps macro arguments as flat token trees, so calls inside `println!(...)` and `format!(...)` are recovered from the token sequence (`a.b(`, `A::b(`, `b(`).
 - **Kotlin:** the bundled grammar reports a syntax error for bodiless interface functions. Those files are `partial`, but their symbols are still extracted. The language matrix says so.
-- **Parser pool:** a `ProcessPoolExecutor` with the spawn context and at most `2 × workers` jobs in flight. Batches of 24 files or fewer parse in-process. If a worker dies (`BrokenProcessPool`), its files become `error` and a new pool continues, up to 3 restarts.
+- **Parser pool:** a `ProcessPoolExecutor` with the spawn context and at most `2 × workers` jobs in flight. Batches of 24 files or fewer parse in-process. If a worker dies (`BrokenProcessPool`), its files become `error` and a new pool continues, up to 3 restarts. *Replaced in Step 8 by supervised workers.*
 - **Rejected:** language servers and anything that runs build scripts (CLAUDE.md §3).
 
 ### Re-resolution set (SPEC §9.2)
@@ -383,7 +383,7 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
 
 ### Embedding runs last
 - **Problem:** the embed phase ran before git history and before the repository became `ready`, so a first import was unusable until all embeddings were computed.
-- **Decision:** the order is now chunk, git, embed. The repository is published as `ready` before embedding starts, while the job continues with `embed` progress. If that phase is interrupted, the run fails but the repository stays `ready`.
+- **Decision:** the order is now chunk, git, embed. (Since Step 8, git comes before resolve.) The repository is published as `ready` before embedding starts, while the job continues with `embed` progress. If that phase is interrupted, the run fails but the repository stays `ready`.
 
 ## Integration round 3
 
@@ -395,6 +395,62 @@ The local embedding model (`jina-embeddings-v2-base-code`, fp32) takes about 930
 
 ### Evaluation runners and the git sandbox
 - `evals/common.py` keeps its own copy of the sandbox flags, because the runners only use the installed CLI. `tests/test_repo_rules.py` fails if the two lists differ.
+
+## Step 8: core fixes (lane A)
+
+Fixes for the REVIEW.md findings in indexing, ingest, git, graph and vectors. The finding is named in brackets.
+
+### One write transaction per index run (I01)
+- **Problem:** a run committed each step on its own. One that was interrupted could store the new hash of a file without its symbols, and later refreshes then saw the file as unchanged.
+- **Decision:** everything that only reads (discover, parse, `git log`) comes first. Then one `BEGIN IMMEDIATE` transaction invalidates, stores, resolves, chunks and publishes the new revision. A failed or killed run leaves the old index as it was, and readers see either the old or the new index.
+- **Phase order** is now `discover, parse, git, resolve, analyze, chunk, embed`, so that a slow `git log` does not hold the write lock. Embedding still runs after publication, one commit per batch.
+- **Existing indexes** may already have lost symbols, so they have no `meta.index_format` and their next refresh is a full rebuild, once. Embeddings are kept.
+- **Cost:** other writers to the same `index.db` (learning progress, saved answers, the AI cache) wait while the transaction runs. Their busy timeout is now 60 s. On a repository so large that the transaction takes longer, such a write fails with "database is locked".
+
+### Parsing only in supervised processes (I03, R11)
+- **Decision:** repository text is always parsed in a worker process, also for one file. The parent kills a worker 2 s after the file's time limit and starts another, so a parser stuck in native code costs one file. A file whose worker dies is tried twice.
+- One idle worker stays alive for 60 s, so a small refresh has no start-up cost. `parse_inprocess_max_files` keeps its name, but now means "use a single worker up to this many files".
+- If no worker can be started, the run fails and the old index stays.
+- **Retries:** timeouts, crashed workers, I/O errors and files that changed while they were indexed are parsed again at the next refresh, even if the file did not change. A file that always times out therefore costs its time limit at every refresh. Syntax errors are not retried.
+
+### Reading files (F01, F02, I08)
+- **Decision:** all reads during indexing and in the source browser go through `RootReader`, which opens every path component relative to its parent's descriptor with `O_NOFOLLOW`. Replacing a directory by a symlink at any moment makes a read fail; it cannot redirect it.
+- **Replaced root:** if any component of a local import's stored path is now a symlink, the refresh fails and asks for a new import. A different *real* directory at the same path is still accepted, because deleting and cloning a checkout again is normal use.
+- **Files over a limit** are read only as far as classification needs. They have an empty `sha256` and are compared by size. `.gitignore` files are read up to 256 KB and 5,000 rules.
+- Parsers and the chunker refuse content whose hash is not the one that discovery recorded.
+
+### Invalid Unicode (R03)
+- File names that are not UTF-8 are rejected and reported, as unsafe paths are. Lone surrogates in extracted data (`"\ud800"` in JSON) are replaced by U+FFFD and the file becomes `partial`. If SQLite still rejects the facts of a file, a savepoint limits the damage to that file.
+
+### Git (F03, F04, F05, F09, F11)
+- **Output limits:** git's output is read as it arrives. Collected output is limited to 128 MB. History is parsed in pieces and limited to 200,000 changed files or 512 MB of log; beyond that the newest commits are kept, a job error says how many, and `history_truncated` is true.
+- **Window:** history is always the latest `max_commits` commits of `git log`, as in a new import. A refresh compares the stored commits with git's own list, drops older ones and reads everything again if commits are missing.
+- **Failed history read:** the old history stays visible. `git_available` stays true and `git_reason` names the last commit it covers. The UI shows `git_reason` only when git is unavailable, so until it is adapted the notice is visible in the job errors and the API only.
+- **Refreshing a clone:** the clone size limit also covers fetches, and a download over the limit is removed again. The clone always ends on the fetched commit: it is reset if upstream was rewritten *or moved back*, where `merge --ff-only` succeeds without doing anything.
+
+### Chunks of symbols that share a line (I06)
+- Symbols with exactly the same line range are cut to their columns, and the shared lines are stored once more as module-level text. If the symbol chunks of a file exceed three times its size (plus 4 KB), the file is windowed as a whole, without symbols. Chunks of ordinary code are unchanged.
+
+### Caches (I02, I05, G03)
+- Each index database has a random `meta.index_generation`. Graph and vector caches and the `vectors-*.npy` files use it in their key, because paths, revisions and row ids repeat after a delete and reimport.
+- Matrices above 256 MB are streamed into a temporary file and renamed when complete. Concurrent requests wait for one load.
+- **Budgets, least recently used first out:** graphs 512 MB (estimated at 1,500 bytes per node or edge), vectors 512 MB in memory and 16 matrices, two local embedding models.
+
+### Partial semantic coverage (I09)
+- `semantic_reason` can now be set while `semantic_search` is true: the vectors do not cover all chunks, and why. The indexer stores the counts in `meta.embedding_coverage`. `embedded_chunks` counts only vectors of the model that searches use.
+
+### Source that changed after indexing (I10)
+- The file endpoint returns the current text with its own hash, no outline, no commit, `parse_status: partial` and a `parse_error` that asks for a refresh. Definition lookups return no candidates and say why, and references into such a file have no excerpt. This uses existing fields, so the contract did not change.
+
+### Deleting a repository (I07)
+- The check for jobs, the deletion and moving the data directory to `<home>/trash` happen in one transaction. The files are deleted afterwards. If that fails, the answer is `500 cleanup-failed` instead of 204, the repository is gone from the list, and the next deletion tries again.
+
+### Impact and call graphs (G01, G02)
+- The file that contains the target symbol is left out of import cycles that lead back to it. It still counts as impacted if its own module-level code depends on the symbol.
+- `/callgraph` returns a tree: one edge per node, the call that first reached it. Recursive calls and further calls to a node that is already shown are not included.
+
+### Peak memory of a job (I11)
+- `peak_rss_mb` is now the sampled peak (every 0.2 s) of the main process during that job, not over the life of the server. The peak including parse workers is only logged. macOS has no `/proc`, so there the field still is the lifetime peak.
 
 ## Tooling
 
