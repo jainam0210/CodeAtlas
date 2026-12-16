@@ -1,30 +1,57 @@
-"""Parse dispatch and the bounded worker pool (SPEC §6.1).
+"""Parse dispatch and the supervised parse workers (SPEC §6.1).
+
+Repository text is only ever parsed in worker processes, also for a one-file refresh: a
+parser stuck in native code cannot be interrupted from inside its own process, and the
+server indexes on a thread, where the in-process alarm does not work at all.
 
 Workers receive a :class:`ParseJob` (paths and parse context only), read the file
-themselves without following symlinks, and return plain :class:`FileFacts`. A per-file
-timeout is enforced inside the worker with ``SIGALRM`` where available, so one
-pathological file can never stall the pool; it is recorded as a parse error instead.
+themselves without following symlinks, and return plain :class:`FileFacts`. ``SIGALRM``
+inside the worker turns a slow file into a parse error. If that does not help, the parent
+kills the worker :data:`KILL_GRACE_S` after the time limit, records the error and starts a
+new worker, so one pathological file can never stall a job.
 """
 
 from __future__ import annotations
 
+import hashlib
 import multiprocessing
 import os
 import signal
 import threading
-from collections.abc import Iterable, Iterator
-from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
-from concurrent.futures.process import BrokenProcessPool
+import time
+from collections.abc import Callable, Generator, Iterable
 from dataclasses import dataclass
+from multiprocessing.connection import Connection, wait
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 from types import FrameType
 
 from codeatlas.ai.redaction import redact
 from codeatlas.ingest.languages import grammar_for
-from codeatlas.ingest.safety import UnsafePathError, safe_open_bytes
+from codeatlas.ingest.safety import RootId, RootReader, UnsafePathError, printable
 from codeatlas.ingest.sources import redact_credentials
 from codeatlas.parsing.configs import config_kind, extract_config
 from codeatlas.parsing.facts import FileFacts
+
+FILE_CHANGED = "the file changed while it was being indexed"
+CRASHED = "the parser process failed while parsing this file"
+INVALID_UNICODE = "some names or strings are not valid Unicode; those characters were replaced"
+#: Starts of error messages that another attempt may not produce again (a busy machine, an
+#: I/O error, a file being written). The next refresh processes these files again even if
+#: they did not change; other failures are properties of the content.
+TRANSIENT_ERRORS = (
+    "parse: ", "resolve: ", "chunk: ", "store: ",
+    "parsing exceeded ", "could not be read: ", FILE_CHANGED, CRASHED,
+)  # fmt: skip
+
+
+class ParserUnavailableError(OSError):
+    """No parse worker can be started. That says nothing about any file, so the run fails and
+    the previous index stays, instead of publishing one without symbols."""
+
+
+def is_transient(parse_status: str, parse_error: str | None) -> bool:
+    return parse_status in ("partial", "error") and (parse_error or "").startswith(TRANSIENT_ERRORS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +61,11 @@ class ParseJob:
     language: str | None
     context: tuple[tuple[str, str], ...] = ()
     context_key: str = ""
+    #: What discovery saw. A worker refuses another root directory or other content, so
+    #: facts always belong to the recorded hash. Empty values are not checked.
+    root_id: RootId | None = None
+    sha256: str = ""
+    max_bytes: int | None = None
 
 
 class ParseTimeoutError(Exception):
@@ -107,14 +139,18 @@ def parse_one(job: ParseJob, timeout_s: float) -> FileFacts:
     try:
         if use_alarm:
             signal.setitimer(signal.ITIMER_REAL, timeout_s)
-        source = safe_open_bytes(Path(job.root), job.path)
-        return parse_source(job, source)
+        with RootReader(Path(job.root), job.root_id) as reader:
+            limit = None if job.max_bytes is None else job.max_bytes + 1
+            source = reader.read(job.path, limit)
+        if job.sha256 and hashlib.sha256(source).hexdigest() != job.sha256:
+            return _error(job, FILE_CHANGED)
+        return _valid_unicode(parse_source(job, source))
     except ParseTimeoutError:
-        return _error(job, f"parsing exceeded the {timeout_s:g} s per-file timeout")
+        return _error(job, _timeout_message(timeout_s))
     except RecursionError:
         return _error(job, "file is too deeply nested to parse")
     except (OSError, UnsafePathError) as exc:
-        return _error(job, f"{type(exc).__name__}: {str(exc)[:300]}")
+        return _error(job, f"could not be read: {type(exc).__name__}: {str(exc)[:300]}")
     except Exception as exc:  # one bad file must never abort the run
         return _unexpected_error(job, exc)
     finally:
@@ -123,13 +159,30 @@ def parse_one(job: ParseJob, timeout_s: float) -> FileFacts:
             signal.signal(signal.SIGALRM, previous)
 
 
+def _timeout_message(timeout_s: float) -> str:
+    return f"parsing exceeded the {timeout_s:g} s per-file timeout"
+
+
+def _valid_unicode(facts: FileFacts) -> FileFacts:
+    """Facts that SQLite can store. Parsers decode escapes such as ``"\\ud800"`` to lone
+    surrogates, which have no UTF-8 form."""
+    text = facts.to_json()
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        facts = FileFacts.from_json(printable(text))
+        if facts.parse_status == "ok":
+            facts.parse_status, facts.parse_error = "partial", INVALID_UNICODE
+    return facts
+
+
 def _error(job: ParseJob, message: str) -> FileFacts:
     return FileFacts(
         path=job.path,
         language=job.language or "text",
         module=job.path,
         parse_status="error",
-        parse_error=message,
+        parse_error=printable(message),
         context_key=job.context_key,
     )
 
@@ -153,92 +206,189 @@ def default_workers(configured: int) -> int:
     return max(1, min((os.cpu_count() or 2) - 1, MAX_DEFAULT_WORKERS))
 
 
+#: How long after a file's time limit its worker is killed. The worker's own alarm normally
+#: ends the parse first, and keeps the worker.
+KILL_GRACE_S = 2.0
+#: A new worker imports the parsers before it accepts work; files are not timed meanwhile.
+START_TIMEOUT_S = 60.0
+#: One worker stays alive between jobs, so small refreshes have no start-up cost. It exits
+#: by itself after this long without work.
+IDLE_EXIT_S = 60.0
+
+type ParseFn = Callable[[ParseJob, float], FileFacts]
+
+
+def _serve(conn: Connection, parse: ParseFn) -> None:
+    """Worker process: answer jobs until the parent closes the pipe, dies or stops asking."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C is the parent's to handle
+    from codeatlas.parsing import lang_std, lang_ts, python_ast  # noqa: F401 - before timing
+
+    try:
+        conn.send(None)  # ready
+        while conn.poll(IDLE_EXIT_S):
+            job, timeout_s = conn.recv()
+            try:
+                facts = parse(job, timeout_s)
+            except Exception as exc:
+                facts = _unexpected_error(job, exc)
+            conn.send(facts)
+    except (EOFError, OSError):
+        return
+
+
+class _Worker:
+    """One worker process and the file it is working on."""
+
+    def __init__(self) -> None:
+        ctx = multiprocessing.get_context("spawn")  # no state or locks leak from the parent
+        self.parse = parse_one
+        self.conn, child = ctx.Pipe()
+        self.process: BaseProcess = ctx.Process(
+            target=_serve, args=(child, self.parse), name="codeatlas-parser", daemon=True
+        )
+        try:
+            self.process.start()
+        except BaseException:
+            self.conn.close()
+            raise
+        finally:
+            child.close()  # so that the worker's death closes the pipe
+        self.ready = False
+        self.job: ParseJob | None = None
+        self.deadline = time.monotonic() + START_TIMEOUT_S
+
+    def assign(self, job: ParseJob, timeout_s: float) -> bool:
+        """Hand over one file. False if the worker is gone (an idle one may have exited)."""
+        try:
+            self.conn.send((job, timeout_s))
+        except OSError:
+            return False
+        self.job = job
+        self.deadline = time.monotonic() + timeout_s + KILL_GRACE_S
+        return True
+
+    def stop(self) -> None:
+        """Kill the process. It only reads files, so there is nothing to clean up."""
+        self.conn.close()
+        self.process.kill()
+        self.process.join()
+
+
+_idle: list[_Worker] = []
+_idle_lock = threading.Lock()
+
+
+def _take_idle() -> _Worker | None:
+    with _idle_lock:
+        worker = _idle.pop() if _idle else None
+    if worker is None:
+        return None
+    if worker.parse is parse_one and worker.process.is_alive():
+        return worker
+    worker.stop()
+    return None
+
+
+def _retire(worker: _Worker) -> None:
+    """Keep one idle worker for the next job; stop any other."""
+    with _idle_lock:
+        if not _idle and worker.ready and worker.job is None:
+            _idle.append(worker)
+            return
+    worker.stop()
+
+
+def stop_idle_workers() -> None:
+    with _idle_lock:
+        workers, _idle[:] = list(_idle), []
+    for worker in workers:
+        worker.stop()
+
+
+#: Attempts per file when its worker dies: the first death may have had another reason.
+MAX_ATTEMPTS = 2
+#: Workers that may fail to start before the run is given up.
+MAX_FAILED_STARTS = 3
+
+
 def parse_many(
     jobs: Iterable[ParseJob],
     *,
     workers: int,
     timeout_s: float,
-    inprocess_max: int,
-) -> Iterator[tuple[ParseJob, FileFacts]]:
-    """Parse ``jobs``, yielding results as they complete.
+    single_max: int,
+) -> Generator[tuple[ParseJob, FileFacts]]:
+    """Parse ``jobs`` in worker processes, yielding results as they complete.
 
-    Small batches run in-process. Larger ones use a ``ProcessPoolExecutor`` (spawn
-    context, so no state leaks from the parent) with at most ``2 * workers`` jobs in
-    flight: a bounded queue, so memory stays flat on huge repositories.
+    Batches of at most ``single_max`` files use one worker (more would cost more to start
+    than they save). Each worker has one file at a time, so memory stays flat on huge
+    repositories, and a worker that hangs or dies only affects the file it was parsing.
     """
-    job_list = list(jobs)
-    if len(job_list) <= inprocess_max or workers <= 1:
-        for job in job_list:
-            try:
-                facts = parse_one(job, timeout_s)
-            except Exception as exc:
-                facts = _unexpected_error(job, exc)
-            yield job, facts
+    queue = list(jobs)[::-1]
+    if not queue:
         return
-    ctx = multiprocessing.get_context("spawn")
-    pending = iter(job_list)
-    restarts = 0
-    while True:
-        lost: list[ParseJob] = []
-        try:
-            yield from _pool_round(pending, ctx, min(workers, len(job_list)), timeout_s, lost)
-            return
-        except BrokenProcessPool:
-            # A worker died (OOM killer, a crash in a native parser). The jobs it may have
-            # been running are recorded as errors and the remaining work gets a new pool.
-            for job in lost:
-                yield job, _error(job, "parser worker process failed while parsing this file")
-            restarts += 1
-            if restarts > MAX_POOL_RESTARTS:
-                for job in pending:
-                    yield job, _error(job, "parsing aborted: parser workers kept failing")
-                return
-
-
-MAX_POOL_RESTARTS = 3
-
-
-def _pool_round(
-    pending: Iterator[ParseJob],
-    ctx: multiprocessing.context.BaseContext,
-    max_workers: int,
-    timeout_s: float,
-    lost: list[ParseJob],
-) -> Iterator[tuple[ParseJob, FileFacts]]:
-    in_flight: dict[Future[FileFacts], ParseJob] = {}
-    with ProcessPoolExecutor(max_workers=max_workers, mp_context=ctx) as pool:
-
-        def submit_next() -> bool:
-            job = next(pending, None)
-            if job is None:
-                return False
-            try:
-                in_flight[pool.submit(parse_one, job, timeout_s)] = job
-            except BrokenProcessPool:
-                lost.append(job)
-                raise
-            return True
-
-        try:
-            for _ in range(max_workers * 2):
-                if not submit_next():
-                    break
-            while in_flight:
-                done, _ = wait(in_flight, return_when=FIRST_COMPLETED)
-                for fut in done:
-                    job = in_flight.pop(fut)
+    size = 1 if len(queue) <= single_max else max(1, min(workers, len(queue)))
+    attempts: dict[str, int] = {}
+    failed_starts = 0
+    pool: list[_Worker] = []
+    try:
+        while queue or any(w.job is not None for w in pool):
+            waiting = sum(1 for w in pool if w.job is None)
+            while len(pool) < size and waiting < len(queue):
+                pool.append(_take_idle() or _Worker())
+                waiting += 1
+            for worker in list(pool):
+                if not (worker.ready and worker.job is None and queue):
+                    continue
+                if worker.assign(queue[-1], timeout_s):
+                    queue.pop()
+                else:
+                    pool.remove(worker)
+                    worker.stop()
+            busy = [w for w in pool if w.job is not None or not w.ready]
+            if not busy:
+                continue
+            pause = max(0.0, min(w.deadline for w in busy) - time.monotonic())
+            answered = set(wait([w.conn for w in busy], timeout=pause))
+            for worker in busy:
+                job = worker.job
+                if worker.conn in answered:
                     try:
-                        facts = fut.result()
-                    except BrokenProcessPool:
-                        lost.append(job)
-                        raise
-                    except Exception as exc:
-                        facts = _unexpected_error(job, exc)
-                    yield job, facts
-                    submit_next()
-        except BrokenProcessPool:
-            lost.extend(in_flight.values())
-            raise
+                        facts = worker.conn.recv()
+                    except (EOFError, OSError):
+                        pass  # it died: handled below
+                    else:
+                        worker.job = None
+                        if job is None:
+                            worker.ready = True
+                        else:
+                            yield job, facts
+                        continue
+                elif time.monotonic() < worker.deadline or worker.conn.poll():
+                    continue  # still in time, or it answered while a result was consumed
+                elif job is not None:
+                    pool.remove(worker)
+                    worker.stop()
+                    yield job, _error(job, _timeout_message(timeout_s))
+                    continue
+                pool.remove(worker)
+                worker.stop()
+                if job is None:
+                    failed_starts += 1
+                    if failed_starts >= MAX_FAILED_STARTS:
+                        raise ParserUnavailableError(
+                            "The parser processes could not be started, so nothing was changed. "
+                            "The machine may be short of memory or processes; try again."
+                        )
+                    continue
+                attempts[job.path] = attempts.get(job.path, 0) + 1
+                if attempts[job.path] < MAX_ATTEMPTS:
+                    queue.append(job)
+                else:
+                    yield job, _error(job, CRASHED)
+    finally:  # also when the consumer stops early
+        for worker in pool:
+            _retire(worker)
 
 
 # ---------------------------------------------------------------------------------------

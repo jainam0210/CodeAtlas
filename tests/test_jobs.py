@@ -10,13 +10,14 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
 import pytest
-from helpers import git, init_git, read_until
+from helpers import UnloadableParser, git, init_git, parse_or_hang, parse_with_failure, read_until
 
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs, locks, pipeline
@@ -137,21 +138,12 @@ def test_file_exception_leaves_rest_indexed(
     conn = app_store.open_app(config.app_db)
     run_id = _repo_and_run(conn, root)
     repo_id = "demo-00000000"
-    real_resolve, real_parse, real_chunk = (
-        pipeline.resolve_file,
-        worker.parse_source,
-        pipeline.chunk_file,
-    )
+    real_resolve, real_chunk = pipeline.resolve_file, pipeline.chunk_file
 
     def resolve(ctx: Lookup, row: FileRow) -> list[EdgeOut]:
         if row.path == "a_broken.py":
             raise RuntimeError("fixture failure")
         return real_resolve(ctx, row)
-
-    def parse(job: worker.ParseJob, source: bytes) -> FileFacts:
-        if job.path == "a_broken.py":
-            raise RuntimeError("fixture failure")
-        return real_parse(job, source)
 
     def chunk(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
         if path == "a_broken.py":
@@ -161,7 +153,7 @@ def test_file_exception_leaves_rest_indexed(
     with monkeypatch.context() as patch:
         module, name, fake = {
             "resolve": (pipeline, "resolve_file", resolve),
-            "parse": (worker, "parse_source", parse),
+            "parse": (worker, "parse_one", parse_with_failure),
             "chunk": (pipeline, "chunk_file", chunk),
         }[phase]
         patch.setattr(module, name, fake)
@@ -442,3 +434,194 @@ def test_local_plain_directory_has_no_branch(tmp_path: Path) -> None:
     repo = app_store.get_repo(conn, "demo-00000000")
     assert repo is not None
     assert repo.default_branch is None
+
+
+# -- Step 8: the queue, the approved root, sizes and memory -----------------------------------
+def _imported(config: AppConfig, root: Path, files: dict[str, str]) -> tuple[str, int]:
+    """A repository with ``files`` and its queued first run."""
+    root.mkdir(exist_ok=True)
+    for name, text in files.items():
+        (root / name).write_text(text, "utf-8")
+    conn = app_store.open_app(config.app_db)
+    try:
+        repo = jobs.register_repo(conn, config, path=str(root))
+        return repo.id, jobs.queue_run(conn, config, repo.id, "full").id
+    finally:
+        conn.close()
+
+
+def _refresh(config: AppConfig, repo_id: str) -> app_store.RunRow:
+    conn = app_store.open_app(config.app_db)
+    try:
+        run_id = jobs.queue_run(conn, config, repo_id, "incremental").id
+        jobs.run_job(config, run_id)
+        run = app_store.get_run(conn, run_id)
+        assert run is not None
+        return run
+    finally:
+        conn.close()
+
+
+def _paths(config: AppConfig, repo_id: str) -> list[str]:
+    conn = index_store.open_index(config.index_db(repo_id), read_only=True)
+    try:
+        return sorted(index_store.stored_files(conn))
+    finally:
+        conn.close()
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_a_job_that_cannot_start_does_not_strand_the_queue(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I04: the first job fails before its own error handler is in place."""
+    config = AppConfig(home=tmp_path / "home")
+    _, first = _imported(config, tmp_path / "one", {"m.py": "x = 1\n"})
+    _, second = _imported(config, tmp_path / "two", {"m.py": "x = 1\n"})
+    real = app_store.update_run
+    queued = threading.Event()
+
+    def locked_once(conn: sqlite3.Connection, run_id: int, **fields: Any) -> None:
+        if run_id == first and fields.get("status") == "running":
+            assert queued.wait(10)
+            raise sqlite3.OperationalError("database is locked")
+        real(conn, run_id, **fields)
+
+    monkeypatch.setattr(app_store, "update_run", locked_once)
+    manager = jobs.JobManager(config)
+    manager.submit(first)
+    manager.submit(second)
+    queued.set()
+    assert manager.join(timeout=60), "the second job never ran"
+    manager.stop()
+    conn = app_store.open_app(config.app_db)
+    runs = [app_store.get_run(conn, r) for r in (first, second)]
+    conn.close()
+    assert [r.status for r in runs if r] == ["failed", "succeeded"]
+    assert runs[0] is not None
+    assert "OperationalError" in (runs[0].error or "")
+    assert not any(locks.run_is_claimed(config.home, r) for r in (first, second))
+
+
+def test_a_claim_is_released_even_if_its_file_cannot_be_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    locks.claim_run(tmp_path, 7)
+    assert locks.run_is_claimed(tmp_path, 7)
+
+    def refuse(self: Path, missing_ok: bool = False) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", refuse)
+        with suppress(PermissionError):
+            locks.release_run(tmp_path, 7)
+    assert not locks.run_is_claimed(tmp_path, 7)
+
+
+def test_a_stuck_parser_ends_and_the_next_job_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I03: a one-file refresh on the server's job thread, where no alarm can fire."""
+    monkeypatch.setattr(worker, "parse_one", parse_or_hang)
+    monkeypatch.setattr(worker, "KILL_GRACE_S", 0.3, raising=False)
+    config = AppConfig(home=tmp_path / "home", parse_timeout_s=0.5)
+    files = {"stuck.py": "x = 1\n", "ok.py": "def f():\n    return 1\n"}
+    _, first = _imported(config, tmp_path / "one", files)
+    _, second = _imported(config, tmp_path / "two", {"m.py": "x = 1\n"})
+    manager = jobs.JobManager(config)
+    manager.submit(first)
+    manager.submit(second)
+    assert manager.join(timeout=25), "the parser still blocks the queue"
+    manager.stop()
+    conn = app_store.open_app(config.app_db)
+    runs = [app_store.get_run(conn, r) for r in (first, second)]
+    conn.close()
+    assert [r.status for r in runs if r] == ["succeeded", "succeeded"]
+    assert runs[0] is not None
+    assert [(e["path"], e["message"]) for e in runs[0].errors if e["phase"] == "parse"] == [
+        ("stuck.py", "parsing exceeded the 0.5 s per-file timeout")
+    ]
+
+
+@pytest.mark.parametrize("replaced", ["root", "parent"])
+def test_refresh_refuses_a_replaced_import_root(tmp_path: Path, replaced: str) -> None:
+    """F01: the approved path now leads to another directory through a symlink."""
+    config = AppConfig(home=tmp_path / "home")
+    (tmp_path / "work").mkdir()
+    root = tmp_path / "work" / "repo"
+    repo_id, run_id = _imported(config, root, {"mine.py": "x = 1\n"})
+    assert jobs.run_job(config, run_id) is not None
+    other = tmp_path / "other" / "repo"
+    other.mkdir(parents=True)
+    (other / "private.py").write_text("SECRET = 1\n")
+    if replaced == "root":
+        root.rename(tmp_path / "moved")
+        root.symlink_to(other, target_is_directory=True)
+    else:
+        root.parent.rename(tmp_path / "moved")
+        root.parent.symlink_to(other.parent, target_is_directory=True)
+    run = _refresh(config, repo_id)
+    assert run.status == "failed"
+    assert "symbolic link" in (run.error or "")
+    assert _paths(config, repo_id) == ["mine.py"]
+
+
+def test_a_missing_root_is_reported_plainly(tmp_path: Path) -> None:
+    config = AppConfig(home=tmp_path / "home")
+    root = tmp_path / "repo"
+    repo_id, run_id = _imported(config, root, {"m.py": "x = 1\n"})
+    assert jobs.run_job(config, run_id) is not None
+    root.rename(tmp_path / "moved")
+    run = _refresh(config, repo_id)
+    assert (run.status, run.error) == (
+        "failed",
+        "The local directory no longer exists or is not readable.",
+    )
+
+
+def test_peak_memory_is_measured_per_job(tmp_path: Path) -> None:
+    """I11: a small job after a large one does not inherit its peak."""
+    config = AppConfig(home=tmp_path / "home")
+    repo_id, run_id = _imported(config, tmp_path / "repo", {"m.py": "x = 1\n"})
+    ballast = bytearray(os.urandom(1) * (300 * 1024 * 1024))
+    assert jobs.run_job(config, run_id) is not None
+    conn = app_store.open_app(config.app_db)
+    large = app_store.get_run(conn, run_id)
+    conn.close()
+    del ballast
+    small = _refresh(config, repo_id)
+    assert large is not None
+    assert large.peak_rss_mb is not None
+    assert small.peak_rss_mb is not None
+    assert small.peak_rss_mb < large.peak_rss_mb - 200
+
+
+def test_the_memory_sampler_sees_helper_processes() -> None:
+    with jobs.RssSampler() as memory:
+        child = subprocess.Popen(
+            [sys.executable, "-c", "x = bytearray(80 << 20); print('up', flush=True); input()"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        )
+        read_until(child.stdout, "up")
+        time.sleep(3 * jobs.RSS_INTERVAL_S)
+        child.communicate(b"\n", timeout=30)
+    assert memory.total_mb >= memory.main_mb + 80
+
+
+def test_a_run_without_parser_processes_keeps_the_old_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = AppConfig(home=tmp_path / "home")
+    root = tmp_path / "repo"
+    repo_id, run_id = _imported(config, root, {"m.py": "def f():\n    return 1\n"})
+    assert jobs.run_job(config, run_id) is not None
+    (root / "m.py").write_text("def g():\n    return 1\n")
+    monkeypatch.setattr(worker, "parse_one", UnloadableParser())
+    run = _refresh(config, repo_id)
+    assert run.status == "failed"
+    assert "could not be started" in (run.error or "")
+    conn = index_store.open_index(config.index_db(repo_id), read_only=True)
+    assert [r[0] for r in conn.execute("SELECT name FROM symbols")] == ["f"]
+    conn.close()

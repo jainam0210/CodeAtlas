@@ -158,7 +158,10 @@ def _load_fastembed(model_name: str, cache_dir: Path, runtime: LocalRuntime) -> 
     return FastEmbedEmbedder(model, model_name)
 
 
-_LOCAL: dict[tuple[str, str, LocalRuntime], Embedder] = {}
+#: Loaded models take hundreds of megabytes each. Two are enough to index with a new model
+#: while searches still use the old one.
+MAX_LOCAL_MODELS = 2
+_LOCAL: dict[tuple[str, str, LocalRuntime], Embedder] = {}  # least recently used first
 _LOCAL_LOCK = threading.Lock()
 
 
@@ -178,6 +181,7 @@ def load_local_embedder(
             key = (name, str(cache_dir), limits)
             cached = _LOCAL.get(key)
             if cached is not None:
+                _LOCAL[key] = _LOCAL.pop(key)
                 return cached
             try:
                 embedder = _load_fastembed(name, cache_dir, limits)
@@ -186,6 +190,8 @@ def load_local_embedder(
                 errors.append(f"{name}: {type(exc).__name__}: {str(exc)[:200]}")
                 continue
             _LOCAL[key] = embedder
+            while len(_LOCAL) > MAX_LOCAL_MODELS:
+                del _LOCAL[next(iter(_LOCAL))]
             return embedder
     raise EmbeddingUnavailableError(
         "No local embedding model could be loaded (" + "; ".join(errors) + ")."

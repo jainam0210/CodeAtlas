@@ -5,6 +5,10 @@
 * Everything else (module-level code, Basic-tier files) is windowed: 60 lines with a
   10-line overlap.
 * No chunk is longer than 120 lines; longer symbols are split into windows.
+* Symbols that share exactly the same lines (several on one line) are cut to their columns,
+  and the shared lines are windowed once like module-level code, so nothing is lost.
+* A file whose symbol chunks would together be more than :data:`MAX_GROWTH` times its size
+  (deeply nested containers, for example) is windowed as a whole instead.
 
 ``content_hash`` covers the path, qualified name and text: exactly what an embedder will
 see (SPEC §10.2), so unchanged code is never re-embedded (SPEC §10.3).
@@ -14,13 +18,17 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 from dataclasses import dataclass
 
-from codeatlas.parsing.facts import FileFacts
+from codeatlas.parsing.facts import FileFacts, SymbolFact
 
 WINDOW = 60
 OVERLAP = 10
 MAX_LINES = 120
+MAX_GROWTH = 3
+#: Small files may exceed :data:`MAX_GROWTH` by this much.
+GROWTH_ALLOWANCE = 4096
 FUNCTION_KINDS = frozenset({"function", "method"})
 CONTAINER_KINDS = frozenset({"class", "interface", "struct", "enum", "trait"})
 
@@ -77,35 +85,61 @@ def _windows(start: int, end: int, size: int, overlap: int) -> list[tuple[int, i
     return out
 
 
-def chunk_file(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
-    lines = text.splitlines()
-    n = len(lines)
-    if n == 0:
-        return []
-    covered = [False] * (n + 2)
-    pieces: list[tuple[int | None, int, int]] = []
-
-    symbols = facts.symbols if facts is not None else []
+def _symbol_ranges(symbols: list[SymbolFact], n: int) -> list[tuple[int, int, int]]:
+    """``(symbol index, first line, last line)`` of every symbol with chunks of its own."""
+    first_child: dict[int, int] = {}
+    for c in symbols:
+        if c.parent is not None and c.kind in FUNCTION_KINDS:
+            first_child[c.parent] = min(c.start_line, first_child.get(c.parent, c.start_line))
+    out: list[tuple[int, int, int]] = []
     for i, sym in enumerate(symbols):
         start, end = max(1, sym.start_line), min(n, sym.end_line)
         if end < start:
             continue
-        if sym.kind in FUNCTION_KINDS:
-            # Nested functions stay inside their enclosing function's chunk.
-            parent = sym.parent
-            if parent is not None and symbols[parent].kind in FUNCTION_KINDS:
-                continue
-            pieces.append((i, start, end))
-        elif sym.kind in CONTAINER_KINDS and (
-            sym.parent is None or symbols[sym.parent].kind not in FUNCTION_KINDS
-        ):
-            children = [c.start_line for c in symbols if c.parent == i and c.kind in FUNCTION_KINDS]
-            header_end = min(children) - 1 if children else end
-            if header_end >= start:
-                pieces.append((i, start, header_end))
-    for _, start, end in pieces:
-        for line in range(start, end + 1):
-            covered[line] = True
+        # Functions and classes nested in a function stay inside its chunk.
+        if sym.parent is not None and symbols[sym.parent].kind in FUNCTION_KINDS:
+            continue
+        if sym.kind in CONTAINER_KINDS:
+            end = min(end, first_child.get(i, end + 1) - 1)
+        elif sym.kind not in FUNCTION_KINDS:
+            continue
+        if end >= start:
+            out.append((i, start, end))
+    return out
+
+
+def _cut(lines: list[str], sym: SymbolFact, start: int, end: int) -> str:
+    """The symbol's own text. Columns are UTF-8 byte offsets."""
+    rows = [line.encode("utf-8", "replace") for line in lines[start - 1 : end]]
+    if end == sym.end_line:
+        rows[-1] = rows[-1][: sym.end_col]
+    if start == sym.start_line:
+        rows[0] = rows[0][sym.start_col :]
+    return b"\n".join(rows).decode("utf-8", "replace")
+
+
+def chunk_file(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
+    lines = text.splitlines()
+    if not lines:
+        return []
+    if facts is not None and facts.symbols:
+        out = _chunks(path, lines, facts.symbols)
+        if sum(len(c.text) for c in out) <= MAX_GROWTH * len(text) + GROWTH_ALLOWANCE:
+            return out
+    return _chunks(path, lines, [])
+
+
+def _chunks(path: str, lines: list[str], symbols: list[SymbolFact]) -> list[Chunk]:
+    n = len(lines)
+    ranges = _symbol_ranges(symbols, n)
+    sharing = Counter((start, end) for _, start, end in ranges)
+    covered = [False] * (n + 2)
+    pieces: list[tuple[int | None, int, int]] = []
+    for i, start, end in ranges:
+        pieces.append((i, start, end))
+        if sharing[(start, end)] == 1:
+            for line in range(start, end + 1):
+                covered[line] = True
 
     # Uncovered runs (module-level code, Basic-tier files) are windowed.
     run_start: int | None = None
@@ -123,15 +157,19 @@ def chunk_file(path: str, text: str, facts: FileFacts | None) -> list[Chunk]:
 
     out: list[Chunk] = []
     for sym_index, start, end in sorted(pieces, key=lambda p: (p[1], p[2], p[0] or -1)):
-        qn = symbols[sym_index].qualified_name if sym_index is not None else ""
+        sym = symbols[sym_index] if sym_index is not None else None
+        qn = sym.qualified_name if sym is not None else ""
+        own = _cut(lines, sym, start, end) if sym and sharing[(start, end)] > 1 else None
         spans = (
             [(start, end)]
             if end - start + 1 <= MAX_LINES
             else _windows(start, end, MAX_LINES, OVERLAP)
         )
         for s, e in spans:
-            body = "\n".join(lines[s - 1 : e])
-            if not body.strip():
-                continue
-            out.append(Chunk(sym_index, s, e, body, _hash(path, qn, body)))
+            if own is None:
+                body = "\n".join(lines[s - 1 : e])
+            else:
+                body = "\n".join(own.split("\n")[s - start : e - start + 1])
+            if body.strip():
+                out.append(Chunk(sym_index, s, e, body, _hash(path, qn, body)))
     return out

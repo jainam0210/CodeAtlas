@@ -12,6 +12,7 @@ from codeatlas.gitinfo.history import (
     activity,
     cochange_for,
     file_stats,
+    history_limited,
     hotspots,
     line_counts_complete,
 )
@@ -84,7 +85,7 @@ def hotspot_list(
         items=items,
         window_months=config.hotspot_window_months,
         commits_analyzed=commits,
-        history_truncated=commits >= max_commits,
+        history_truncated=commits >= max_commits or history_limited(conn),
     )
 
 

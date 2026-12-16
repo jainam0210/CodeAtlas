@@ -151,20 +151,22 @@ def parse_url(url: str, allowlist: tuple[str, ...] | list[str]) -> UrlSource:
             "settings.",
             slug="host-not-allowed",
         )
-    if parts.port not in (None, 443):
+    try:
+        port = parts.port
+    except ValueError as exc:
+        raise SourceRejectedError("The URL's port is not valid.", slug="invalid-url") from exc
+    if port not in (None, 443):
         raise SourceRejectedError("Custom ports are not supported.", slug="invalid-url")
     segments = [unquote(s) for s in parts.path.split("/") if s]
     branch: str | None = None
-    if "tree" in segments[2:]:
-        idx = segments.index("tree", 2)
-        branch_parts = segments[idx + 1 :]
-        segments = segments[:idx]
-        if branch_parts:
-            branch = "/".join(branch_parts)
-    elif len(segments) > 2 and host == "gitlab.com" and "-" in segments:
-        idx = segments.index("-")
-        rest = segments[idx + 1 :]
-        segments = segments[:idx]
+    # GitLab: /<group>/<subgroups>/<repo>/-/tree/<branch>; elsewhere /<owner>/<repo>/tree/...
+    # A "-" after "tree" belongs to the branch name.
+    marker = next((i for i, s in enumerate(segments) if i >= 2 and s in ("-", "tree")), None)
+    if marker is not None:
+        rest = segments[marker:]
+        segments = segments[:marker]
+        if rest[0] == "-":
+            rest = rest[1:]
         if len(rest) >= 2 and rest[0] == "tree":
             branch = "/".join(rest[1:])
     if len(segments) < 2:
@@ -188,7 +190,12 @@ def resolve_local_path(path: str) -> Path:
     """SPEC §5.1: the path must exist and be a directory; it is resolved with realpath."""
     if not path or "\x00" in path:
         raise SourceRejectedError("The path is empty or invalid.", slug="invalid-path")
-    expanded = Path(path).expanduser()
+    try:
+        expanded = Path(path).expanduser()
+    except RuntimeError as exc:
+        raise SourceRejectedError(
+            "The home directory in the path could not be found.", slug="invalid-path"
+        ) from exc
     if not expanded.is_absolute():
         raise SourceRejectedError("Provide an absolute directory path.", slug="invalid-path")
     real = Path(os.path.realpath(expanded))

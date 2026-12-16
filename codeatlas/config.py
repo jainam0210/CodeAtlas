@@ -65,7 +65,8 @@ class AppConfig(BaseSettings):
     #: Worker processes for parsing; 0 = max(1, min(cpu_count - 1, 6)). Each worker holds
     #: its own parsers (about 60 MB), so the default is capped for 16 GB machines.
     parse_workers: int = Field(default=0, ge=0)
-    #: Batches with at most this many files are parsed in-process (no pool start-up cost).
+    #: Batches with at most this many files are parsed by one worker process, which stays
+    #: alive for the next batch; starting more would cost more time than they save.
     parse_inprocess_max_files: int = Field(default=24, ge=0)
 
     # Local embeddings (SPEC §10.3). Attention memory grows with the square of the sequence

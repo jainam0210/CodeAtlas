@@ -6,6 +6,7 @@ import os
 import re
 import select
 import shutil
+import signal
 import sqlite3
 import subprocess
 import time
@@ -16,6 +17,9 @@ from typing import IO, Any
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo.runner import SANDBOX_FLAGS
 from codeatlas.indexing.pipeline import IndexReport, index_repository
+from codeatlas.parsing import worker
+from codeatlas.parsing.facts import FileFacts
+from codeatlas.parsing.worker import ParseJob
 from codeatlas.store.index_store import open_index
 
 
@@ -206,3 +210,84 @@ class HashEmbedder:
 
     def embed_query(self, text: str) -> Any:
         return self._vector(text)
+
+
+class BadContext(tuple[tuple[str, str], ...]):
+    """A parse context that misbehaves where it is read: in the process that parses the file.
+    Parse workers are spawned, so a patched function would not reach them, but jobs do."""
+
+
+class SlowContext(BadContext):
+    """Takes for ever, but the worker's alarm can interrupt it."""
+
+    def __iter__(self) -> Any:
+        time.sleep(3600)
+
+
+class StuckContext(BadContext):
+    """Takes for ever and cannot be interrupted, like a loop in a native parser."""
+
+    def __iter__(self) -> Any:
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+        time.sleep(3600)
+
+
+class CrashContext(BadContext):
+    """Kills the process, like a crash in a native parser or the OOM killer."""
+
+    def __iter__(self) -> Any:
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
+# Replacements for ``worker.parse_one``. They are module-level functions because a parse
+# worker is a new process that imports them by name.
+def parse_with_failure(job: ParseJob, timeout_s: float) -> FileFacts:
+    """The parser itself raises for ``a_broken.py``."""
+    real = worker.parse_source
+
+    def parse(inner: ParseJob, source: bytes) -> FileFacts:
+        if inner.path == "a_broken.py":
+            raise RuntimeError("fixture failure")
+        return real(inner, source)
+
+    worker.parse_source = parse
+    try:
+        return _REAL_PARSE_ONE(job, timeout_s)
+    finally:
+        worker.parse_source = real
+
+
+def parse_or_hang(job: ParseJob, timeout_s: float) -> FileFacts:
+    """Never returns for ``stuck.py``, and the worker's own alarm cannot end it."""
+    if job.path == "stuck.py":
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+        time.sleep(3600)
+    return _REAL_PARSE_ONE(job, timeout_s)
+
+
+def parse_with_timeout(job: ParseJob, timeout_s: float) -> FileFacts:
+    """``a.py`` takes too long, as on an overloaded machine."""
+    if job.path == "a.py":
+        return FileFacts(
+            path=job.path,
+            language="python",
+            module=job.path,
+            parse_status="error",
+            parse_error=f"parsing exceeded the {timeout_s:g} s per-file timeout",
+            context_key=job.context_key,
+        )
+    return _REAL_PARSE_ONE(job, timeout_s)
+
+
+class UnloadableParser:
+    """A worker process that receives this fails before it is ready, like one that cannot
+    import its libraries or is killed at once."""
+
+    def __call__(self, job: ParseJob, timeout_s: float) -> FileFacts:
+        raise AssertionError("never called")
+
+    def __reduce__(self) -> tuple[Any, tuple[int]]:
+        return os._exit, (1,)
+
+
+_REAL_PARSE_ONE = worker.parse_one

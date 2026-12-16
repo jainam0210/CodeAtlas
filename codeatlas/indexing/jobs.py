@@ -10,6 +10,7 @@ runs the same :func:`run_job` in the foreground.
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import resource
 import sqlite3
@@ -17,15 +18,17 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo import repo as gitrepo
 from codeatlas.gitinfo.runner import GitError
 from codeatlas.graph.model import GRAPHS
 from codeatlas.indexing import locks
-from codeatlas.indexing.pipeline import IndexReport, index_repository
+from codeatlas.indexing.pipeline import PHASES, IndexReport, index_repository
+from codeatlas.ingest.safety import RootChangedError, RootReader
 from codeatlas.ingest.sources import (
     make_repo_id,
     parse_url,
@@ -40,20 +43,82 @@ from codeatlas.store.index_store import open_index
 
 log = logging.getLogger(__name__)
 PROGRESS_INTERVAL_S = 0.25
+RSS_INTERVAL_S = 0.2
 
 type ProgressHook = Callable[[str, int, int], None]
 
 
 def job_phases(source_kind: str) -> list[str]:
     """URL repositories start with ``clone`` (clone, or fetch + fast-forward on refresh)."""
-    phases = ["discover", "parse", "resolve", "analyze", "chunk", "git", "embed"]
-    return ["clone", *phases] if source_kind == "url" else phases
+    return ["clone", *PHASES] if source_kind == "url" else list(PHASES)
 
 
-def peak_rss_mb() -> float:
-    """Peak resident memory of this process (Linux reports KiB, macOS bytes)."""
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
+def _tree_rss() -> tuple[int, int]:
+    """Resident bytes of this process, and with everything it started. Linux only
+    (``OSError`` elsewhere)."""
+
+    def resident(pid: str) -> int:
+        pages = Path(f"/proc/{pid}/statm").read_text().split()[1]
+        return int(pages) * os.sysconf("SC_PAGE_SIZE")
+
+    def children(pid: str) -> list[str]:
+        return [
+            child
+            for task in Path(f"/proc/{pid}/task").iterdir()
+            for child in (task / "children").read_text().split()
+        ]
+
+    main = total = resident("self")
+    waiting = children("self")
+    while waiting:
+        pid = waiting.pop()
+        with suppress(OSError, IndexError):  # it ended meanwhile
+            total += resident(pid)
+            waiting += children(pid)
+    return main, total
+
+
+class RssSampler:
+    """Peak resident memory during one job, sampled every :data:`RSS_INTERVAL_S`.
+
+    ``main_mb`` is this process alone, including whatever else it does meanwhile (in the
+    server: the graphs and vectors it has cached). ``total_mb`` adds the parse workers and git
+    processes. The kernel's own peak (``ru_maxrss``) covers the life of the process, so a
+    small job would inherit the peak of a large one before it; it is only used where
+    ``/proc`` does not exist (macOS), without the helper processes.
+    """
+
+    def __init__(self) -> None:
+        self.main_mb = 0.0
+        self.total_mb = 0.0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="codeatlas-rss", daemon=True)
+
+    def _sample(self) -> None:
+        try:
+            main, total = _tree_rss()
+        except OSError:
+            unit = 1 if sys.platform == "darwin" else 1024
+            main = total = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit
+        self.main_mb = max(self.main_mb, round(main / 2**20, 1))
+        self.total_mb = max(self.total_mb, round(total / 2**20, 1))
+
+    def _run(self) -> None:
+        while not self._stop.wait(RSS_INTERVAL_S):
+            self._sample()
+
+    def __enter__(self) -> Self:
+        self._sample()
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._stop.set()
+        self._thread.join()
+
+    def peak(self) -> float:
+        self._sample()
+        return self.main_mb
 
 
 def repo_stats(conn: sqlite3.Connection) -> dict[str, Any]:
@@ -78,9 +143,11 @@ def repo_stats(conn: sqlite3.Connection) -> dict[str, Any]:
         "edges_unresolved": one("SELECT COUNT(*) FROM edges WHERE confidence = 'unresolved'"),
         "endpoints": one("SELECT COUNT(*) FROM endpoints"),
         "chunks": one("SELECT COUNT(*) FROM chunks"),
+        # Only vectors of the model that searches use count.
         "embedded_chunks": one(
             "SELECT COUNT(*) FROM chunks c WHERE EXISTS "
-            "(SELECT 1 FROM embeddings e WHERE e.content_hash = c.content_hash)"
+            "(SELECT 1 FROM embeddings e WHERE e.content_hash = c.content_hash AND e.model = "
+            "(SELECT value FROM meta WHERE key = 'embedding_model'))"
         ),
         "commits": one("SELECT COUNT(*) FROM git_commits"),
         "languages": languages,
@@ -165,7 +232,8 @@ def run_job(
     echo: ProgressHook | None = None,
     on_wait: Callable[[], None] | None = None,
 ) -> IndexReport | None:
-    """Execute one queued run to completion. Failures are recorded, not raised.
+    """Execute one queued run to completion. Failures are recorded, not raised, also those
+    that happen before or after the indexing itself (a locked database, for example).
 
     Waits (the run stays ``queued``) while another process runs a job for the same home;
     ``on_wait`` is called once when that happens.
@@ -173,12 +241,60 @@ def run_job(
     try:
         with locks.index_slot(config.home, on_wait):
             return _run_job(config, run_id, echo=echo)
+    except Exception as exc:
+        log.exception("index run %s could not be run", run_id)
+        _record_failure(config, run_id, exc)
+        return None
     finally:
         locks.release_run(config.home, run_id)
 
 
+def _record_failure(config: AppConfig, run_id: int, exc: Exception) -> None:
+    """Best effort. If the database still cannot be written, the run is failed as interrupted
+    by the next job or start: its claim is released in any case."""
+    try:
+        app = app_store.open_app(config.app_db)
+        try:
+            run = app_store.get_run(app, run_id)
+            if run is not None and run.status in ("queued", "running"):
+                message = f"The job could not be run ({type(exc).__name__})."
+                _fail(app, run_id, run.repo_id, message, None, usable=False, peak_mb=None)
+        finally:
+            app.close()
+    except Exception as again:
+        log.warning("could not record the failure of run %s: %s", run_id, type(again).__name__)
+
+
+def _approved_root(repo: app_store.RepoRow) -> Path:
+    """The directory to index. A local path was resolved when it was imported, so a symlink
+    in it now means that it leads somewhere else: reading that would extend the import, and
+    the consent given for it, to a directory nobody approved."""
+    root = Path(repo.local_path)
+    if repo.source_kind == "url":
+        return root.resolve()  # CodeAtlas's own clone, wherever its home directory is
+    try:
+        with RootReader(root):
+            return root
+    except RootChangedError:
+        raise
+    except OSError as exc:
+        raise FileNotFoundError("The local directory no longer exists or is not readable.") from exc
+
+
 def _run_job(
     config: AppConfig, run_id: int, *, echo: ProgressHook | None = None
+) -> IndexReport | None:
+    with RssSampler() as memory:
+        report = _run_sampled(config, run_id, memory, echo=echo)
+    log.info(
+        "index run %s: peak memory %.0f MB, with helper processes %.0f MB",
+        run_id, memory.main_mb, memory.total_mb,
+    )  # fmt: skip
+    return report
+
+
+def _run_sampled(
+    config: AppConfig, run_id: int, memory: RssSampler, *, echo: ProgressHook | None
 ) -> IndexReport | None:
     app = app_store.open_app(config.app_db)
     try:
@@ -228,7 +344,7 @@ def _run_job(
             )
 
         try:
-            root = Path(repo.local_path)
+            root = _approved_root(repo)
             if repo.source_kind == "url":
                 progress("clone", 0, 1)
                 if not (root / ".git").exists():
@@ -242,11 +358,12 @@ def _run_job(
                     app_store.update_repo(app, repo.id, default_branch=gitrepo.default_branch(root))
                 elif run.kind == "incremental":
                     gitrepo.fetch_and_fast_forward(
-                        root, branch=repo.branch, timeout=cfg.clone_timeout_s
+                        root,
+                        branch=repo.branch,
+                        timeout=cfg.clone_timeout_s,
+                        max_pack_bytes=cfg.clone_max_pack_bytes,
                     )
                 progress("clone", 1, 1)
-            elif not root.is_dir():
-                raise FileNotFoundError("The local directory no longer exists or is not readable.")
             db = config.index_db(repo.id)
             conn = open_index(db)
 
@@ -301,7 +418,7 @@ def _run_job(
                     "files_deleted": report.deleted,
                     "files_renamed": report.renamed,
                     "duration_ms": int((time.perf_counter() - started) * 1000),
-                    "peak_rss_mb": peak_rss_mb(),
+                    "peak_rss_mb": memory.peak(),
                 },
                 repo=ready_fields(report),
                 errors=[e for e in report.errors if e.get("phase")][:1000],
@@ -312,12 +429,14 @@ def _run_job(
         except (GitError, OSError, sqlite3.DatabaseError, ValueError) as exc:
             message = redact_credentials(str(exc)) or type(exc).__name__
             log.warning("index run %s failed: %s", run_id, message)
-            _fail(app, run_id, repo.id, message, started, usable)
+            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
         except Exception as exc:
             log.exception("index run %s crashed", run_id)
-            _fail(app, run_id, repo.id, f"Unexpected error: {type(exc).__name__}", started, usable)
+            message = f"Unexpected error: {type(exc).__name__}"
+            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
         except BaseException:  # Ctrl+C in the CLI: record it, then stop
-            _fail(app, run_id, repo.id, "Interrupted before the job finished.", started, usable)
+            message = "Interrupted before the job finished."
+            _fail(app, run_id, repo.id, message, started, usable=usable, peak_mb=memory.peak())
             raise
         return None
     finally:
@@ -329,8 +448,10 @@ def _fail(
     run_id: int,
     repo_id: str,
     message: str,
-    started: float,
+    started: float | None,
+    *,
     usable: bool,
+    peak_mb: float | None,
 ) -> None:
     """Record a failed run. A repository whose structure was already published stays
     ``ready``: only its embeddings are incomplete."""
@@ -342,8 +463,8 @@ def _fail(
             "status": "failed",
             "finished_at": app_store.now_iso(),
             "error": message,
-            "duration_ms": int((time.perf_counter() - started) * 1000),
-            "peak_rss_mb": peak_rss_mb(),
+            "duration_ms": None if started is None else int((time.perf_counter() - started) * 1000),
+            "peak_rss_mb": peak_mb,
         },
         repo={} if usable else {"status": "error", "error": message},
     )
@@ -374,6 +495,8 @@ class JobManager:
                 return
             try:
                 run_job(self.config, run_id)
+            except Exception:  # one job must never take the queue down with it
+                log.exception("index run %s crashed outside its handler", run_id)
             finally:
                 self._queue.task_done()
 

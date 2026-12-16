@@ -4,7 +4,9 @@ secret exclusion, the vector index and the real local model (``slow``)."""
 from __future__ import annotations
 
 import time
+import tracemalloc
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -363,3 +365,196 @@ def test_real_local_model_embeds_fixture(tmp_path: Path) -> None:
     ]
     conn.close()
     assert "shop/pricing.py" in paths
+
+
+# -- Step 8: reimport, bounded loading, and honest coverage ------------------------------------
+@pytest.mark.parametrize("mapped", [False, True])
+def test_a_reimported_repository_never_gets_old_vectors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mapped: bool
+) -> None:
+    """I02: path, model and revisions repeat after a delete, perhaps in another process (so
+    nothing was invalidated here)."""
+    from codeatlas.search import vectors
+
+    if mapped:
+        monkeypatch.setattr(vectors, "MMAP_BYTES", 1)
+    root, db = tmp_path / "repo", tmp_path / "data" / "index.db"
+    root.mkdir()
+    embedder = HashEmbedder()
+    cache = VectorCache()
+    query = embedder.embed_query("walrus")
+
+    def imported(text: str) -> float:
+        (root / "m.py").write_text(text)
+        run(root, db, embedder)
+        return cache.get(db, embedder.model_id).top_k(query, 1)[0][1]
+
+    assert imported("def walrus():\n    return walrus\n") > 0.3
+    for path in db.parent.glob("index.db*"):
+        path.unlink()
+    assert imported("def badger():\n    return badger\n") == 0.0
+
+
+def test_a_reimported_repository_never_gets_the_old_graph(tmp_path: Path) -> None:
+    from codeatlas.graph.model import GraphCache
+
+    root, db = tmp_path / "repo", tmp_path / "data" / "index.db"
+    root.mkdir()
+    cache = GraphCache()
+    for name in ("walrus", "badger"):
+        (root / "m.py").write_text(f"def {name}():\n    return 1\n")
+        run(root, db, None)
+        names = {n.label for n in cache.get(db).nodes.values() if n.kind == "symbol"}
+        assert names == {name}
+        for path in db.parent.glob("index.db*"):
+            path.unlink()
+
+
+def _store_vectors(db: Path, rows: int, dim: int) -> None:
+    """An index with ``rows`` chunks and one random vector for each."""
+    conn = open_index(db)
+    rng = np.random.default_rng(7)
+    conn.execute(
+        "INSERT INTO files (id, path, tier, size, sha256, loc, is_test, is_config, is_generated, "
+        "is_secret_like, parse_status) VALUES (1, 'm.py', 'deep', 1, 'x', 1, 0, 0, 0, 0, 'ok')"
+    )
+    for i in range(rows):
+        conn.execute(
+            "INSERT INTO chunks (file_id, start_line, end_line, content_hash, text) "
+            "VALUES (1, 1, 1, ?, 'x')",
+            (f"h{i}",),
+        )
+        conn.execute(
+            "INSERT INTO embeddings (content_hash, model, dim, vector) VALUES (?, 'm', ?, ?)",
+            (f"h{i}", dim, emb.to_blob(rng.random(dim, dtype=np.float32))),
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_a_large_matrix_is_never_complete_in_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I05: rows are streamed into the file; opening an existing one reads no vectors."""
+    from codeatlas.search import vectors
+
+    db = tmp_path / "index.db"
+    _store_vectors(db, rows=12_000, dim=384)
+    size = 12_000 * 384 * 4
+    monkeypatch.setattr(vectors, "MMAP_BYTES", 1024)
+    for attempt in ("written", "reopened"):
+        tracemalloc.start()
+        index = load_vectors(db, "m")
+        _, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        assert len(index) == 12_000
+        assert isinstance(index.matrix, np.memmap)
+        assert peak < size / 2, f"{attempt}: {peak} of {size} bytes"
+    assert np.allclose(np.linalg.norm(index.matrix, axis=1), 1.0, atol=1e-5)
+    assert [p.suffix for p in tmp_path.glob("vectors-*")] == [".npy"]
+
+
+def test_a_partly_written_matrix_is_never_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from codeatlas.search import vectors
+
+    db = tmp_path / "index.db"
+    _store_vectors(db, rows=50, dim=8)
+    monkeypatch.setattr(vectors, "MMAP_BYTES", 1)
+    real = vectors._fill
+
+    def die(conn: Any, model: str, out: Any) -> None:
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(vectors, "_fill", die)
+    with pytest.raises(OSError, match="No space"):
+        load_vectors(db, "m")
+    assert not list(tmp_path.glob("vectors-*"))
+    monkeypatch.setattr(vectors, "_fill", real)
+    assert len(load_vectors(db, "m")) == 50
+
+
+def test_vector_cache_loads_once_and_is_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from codeatlas.search import vectors
+
+    dbs = [tmp_path / name / "index.db" for name in ("one", "two", "three")]
+    for db in dbs:
+        _store_vectors(db, rows=20, dim=8)
+    loads: list[Path] = []
+    real = vectors.load_vectors
+
+    def slow_load(db_path: Path, model: str) -> Any:
+        loads.append(db_path)
+        time.sleep(0.1)
+        return real(db_path, model)
+
+    monkeypatch.setattr(vectors, "load_vectors", slow_load)
+    cache = VectorCache()
+    with ThreadPoolExecutor(8) as pool:
+        found = list(pool.map(lambda _: cache.get(dbs[0], "m"), range(8)))
+    assert loads == [dbs[0]]
+    assert all(i is found[0] for i in found)
+    monkeypatch.setattr(vectors, "CACHE_BYTES", 2 * found[0].memory_bytes)
+    cache.get(dbs[1], "m")
+    assert cache.get(dbs[0], "m") is found[0]
+    cache.get(dbs[2], "m")  # the second was used least recently
+    assert cache.get(dbs[0], "m") is found[0]
+    assert loads == dbs
+    cache.get(dbs[1], "m")
+    assert loads == [*dbs, dbs[1]]
+
+
+def test_few_local_models_stay_loaded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(emb, "_LOCAL", {})
+    for name in ("a", "b", "a", "c"):
+        emb.load_local_embedder(name, name, tmp_path)
+    assert [key[0] for key in emb._LOCAL] == ["a", "c"]
+
+
+def test_failed_embedding_refresh_reports_partial_coverage(shop: tuple[Path, Path]) -> None:
+    """I09: the old vectors still work, but a new file is not covered and nobody said so."""
+    from codeatlas.indexing.jobs import repo_stats
+
+    root, db = shop
+    run(root, db, HashEmbedder())
+    conn = connect(db)
+    complete = repo_stats(conn)
+    assert semantic_status(conn).reason is None
+    conn.close()
+    (root / "new.py").write_text("\n\n".join(f"def new{i}():\n    return {i}\n" for i in range(6)))
+    cache = VectorCache()
+    before = cache.get(db, "test-hash-256")
+
+    class Failing(HashEmbedder):
+        def embed_documents(self, texts: Any) -> Any:
+            if self.calls:
+                raise RuntimeError("provider went away")
+            return super().embed_documents(texts)
+
+    config = AppConfig(home=db.parent, embed_batch_size=2)
+    conn = open_index(db)
+    index_repository(conn, root, config, use_git=False, embedder=Failing)
+    status, stats = semantic_status(conn), repo_stats(conn)
+    assert status.available
+    missing = (
+        stats["chunks"]
+        - stats["embedded_chunks"]
+        - (complete["chunks"] - complete["embedded_chunks"])
+    )
+    assert missing == 4  # six functions, one batch of two was stored
+    assert status.reason is not None
+    assert "covers" in status.reason
+    assert "provider went away" in status.reason
+    assert len(cache.get(db, "test-hash-256")) == len(before) + 2
+    # Vectors of another model do not count.
+    conn.execute("UPDATE embeddings SET model = 'other'")
+    assert repo_stats(conn)["embedded_chunks"] == 0
+    conn.rollback()
+    conn.close()
+    run(root, db, HashEmbedder())
+    conn = connect(db)
+    assert semantic_status(conn).reason is None
+    conn.close()

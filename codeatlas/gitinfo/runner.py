@@ -21,12 +21,16 @@ downloads missing objects, whatever remote the repository's own config names.
 A timeout kills git's whole process group. git starts helpers (``git-remote-https``,
 ``index-pack``) that would otherwise outlive it and hold its output pipes open, so the
 caller would keep waiting after the deadline.
+
+Output is read as it arrives and never without a bound: a command's output is collected up
+to a limit or handed piecewise to ``sink``, and only the end of its diagnostics is kept.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import selectors
 import signal
 import subprocess
 import time
@@ -74,6 +78,12 @@ _PASSTHROUGH_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "U
 
 #: How often ``run_git`` calls its ``watch`` callback.
 WATCH_INTERVAL_S = 0.5
+READ_BYTES = 64 * 1024
+#: Output kept in memory for one command. The largest legitimate one is the file list of a
+#: repository (about a million paths fit); history is streamed instead.
+MAX_OUTPUT_BYTES = 128 * 1024 * 1024
+#: The end of stderr is kept for the error message.
+MAX_STDERR_BYTES = 64 * 1024
 
 
 class GitError(RuntimeError):
@@ -90,6 +100,10 @@ class GitTimeoutError(GitError):
 
 class GitSizeLimitError(GitError):
     """The repository is larger than the clone limit."""
+
+
+class GitOutputLimitError(GitError):
+    """The command printed more than CodeAtlas is prepared to hold in memory."""
 
 
 def git_env(*, clone: bool = False) -> dict[str, str]:
@@ -121,23 +135,56 @@ def _kill_group(proc: subprocess.Popen[bytes]) -> None:
         os.killpg(proc.pid, signal.SIGKILL)  # start_new_session makes pid the group id
     except (ProcessLookupError, PermissionError):
         proc.kill()
-    proc.communicate()
+    proc.wait()
 
 
-def _communicate(
-    proc: subprocess.Popen[bytes], timeout: float, watch: Callable[[], None] | None
-) -> tuple[bytes, bytes]:
+def _pump(
+    proc: subprocess.Popen[bytes],
+    timeout: float,
+    watch: Callable[[], None] | None,
+    sink: Callable[[bytes], None],
+) -> bytes:
+    """Pass stdout to ``sink`` as it arrives until git exits; return the end of stderr."""
+    assert proc.stdout is not None  # noqa: S101 - both are PIPE
+    assert proc.stderr is not None  # noqa: S101
     deadline = time.monotonic() + timeout
-    while True:
-        remaining = deadline - time.monotonic()
-        step = max(0.0, remaining if watch is None else min(remaining, WATCH_INTERVAL_S))
-        try:
-            return proc.communicate(timeout=step)
-        except subprocess.TimeoutExpired:
-            if time.monotonic() >= deadline:
-                raise
-            if watch is not None:
+    next_watch = time.monotonic() + WATCH_INTERVAL_S
+    errors = b""
+    with selectors.DefaultSelector() as ready:
+        ready.register(proc.stdout, selectors.EVENT_READ)
+        ready.register(proc.stderr, selectors.EVENT_READ)
+        while ready.get_map():
+            now = time.monotonic()
+            if now >= deadline:
+                raise subprocess.TimeoutExpired(proc.args, timeout)
+            if watch is not None and now >= next_watch:
                 watch()
+                next_watch = time.monotonic() + WATCH_INTERVAL_S
+            until = deadline if watch is None else min(deadline, next_watch)
+            for key, _ in ready.select(max(0.0, until - time.monotonic())):
+                data = os.read(key.fd, READ_BYTES)
+                if not data:
+                    ready.unregister(key.fileobj)
+                elif key.fileobj is proc.stdout:
+                    sink(data)
+                else:
+                    errors = (errors + data)[-MAX_STDERR_BYTES:]
+    proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+    return errors
+
+
+class _Collector:
+    def __init__(self, command: str, limit: int) -> None:
+        self.command = command
+        self.limit = limit
+        self.data = bytearray()
+
+    def __call__(self, data: bytes) -> None:
+        if len(self.data) + len(data) > self.limit:
+            raise GitOutputLimitError(
+                f"git {self.command} printed more than {self.limit // (1024 * 1024)} MB"
+            )
+        self.data += data
 
 
 def run_git(
@@ -148,8 +195,14 @@ def run_git(
     clone: bool = False,
     check: bool = True,
     watch: Callable[[], None] | None = None,
+    sink: Callable[[bytes], None] | None = None,
+    max_output: int | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Run ``git <sandbox flags> <args>`` and return the completed process (bytes output).
+
+    Output over ``max_output`` (:data:`MAX_OUTPUT_BYTES`) raises
+    :class:`GitOutputLimitError`. With ``sink``, output is not collected (``stdout`` of the
+    result is empty) but passed on as it arrives; if ``sink`` raises, git is killed.
 
     ``watch`` is called about twice a second while git runs; if it raises, git is killed and
     the exception propagates (used to enforce the clone size limit during the download).
@@ -172,8 +225,9 @@ def run_git(
         )
     except FileNotFoundError as exc:
         raise GitError("git is not installed or not on PATH") from exc
+    collected = _Collector(args[0], MAX_OUTPUT_BYTES if max_output is None else max_output)
     try:
-        stdout, stderr = _communicate(process, timeout, watch)
+        stderr = _pump(process, timeout, watch, sink or collected)
     except subprocess.TimeoutExpired as exc:
         _kill_group(process)
         log.warning("git %s timed out after %ss", safe_cmd, timeout)
@@ -181,7 +235,11 @@ def run_git(
     except BaseException:
         _kill_group(process)
         raise
-    proc = subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
+    finally:
+        for pipe in (process.stdout, process.stderr):
+            if pipe is not None:
+                pipe.close()
+    proc = subprocess.CompletedProcess(argv, process.returncode, bytes(collected.data), stderr)
     if check and proc.returncode != 0:
         lines = stderr.decode("utf-8", "replace").strip().splitlines()
         message = redact_credentials(lines[-1]) if lines else f"exit status {proc.returncode}"

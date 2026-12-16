@@ -3,14 +3,15 @@ the bounded parser pool."""
 
 from __future__ import annotations
 
+import hashlib
 import multiprocessing
 import time
 from collections.abc import Iterator
-from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from helpers import BadContext, CrashContext, SlowContext, StuckContext
 
 from codeatlas.parsing import worker
 from codeatlas.parsing.facts import FileFacts, SymbolFact
@@ -304,14 +305,14 @@ def _fixture_jobs() -> list[ParseJob]:
     ]
 
 
-def test_parse_many_uses_a_process_pool() -> None:
+def test_parse_many_gives_the_same_facts_for_any_pool_size() -> None:
     jobs = _fixture_jobs()
-    results = {j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, inprocess_max=0)}
+    results = {j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, single_max=0)}
     assert set(results) == {j.path for j in jobs}
     assert all(f.parse_status == "ok" for f in results.values())
-    inproc = {j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, inprocess_max=100)}
+    single = {j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, single_max=100)}
     assert {p: f.to_json() for p, f in results.items()} == {
-        p: f.to_json() for p, f in inproc.items()
+        p: f.to_json() for p, f in single.items()
     }
 
 
@@ -323,42 +324,100 @@ class FailingContext(tuple[tuple[str, str], ...]):
         raise RuntimeError(f"fixture failure in {multiprocessing.current_process().name}")
 
 
-@pytest.mark.parametrize("inprocess_max", [0, 100])
-def test_one_failing_file_leaves_the_rest_parsed(inprocess_max: int) -> None:
+@pytest.mark.parametrize("single_max", [0, 100])
+def test_one_failing_file_leaves_the_rest_parsed(single_max: int) -> None:
     jobs = _fixture_jobs()
     bad = jobs[1]
     jobs[1] = replace(bad, context=FailingContext())
     results = {
-        j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, inprocess_max=inprocess_max)
+        j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=10, single_max=single_max)
     }
     assert set(results) == {j.path for j in jobs}
     failed = results.pop(bad.path)
     assert failed.parse_status == "partial"
-    process = "MainProcess" if inprocess_max else "SpawnProcess-"
+    # Never in this process, whatever the batch size (I03).
     assert (failed.parse_error or "").startswith(
-        f"parse: RuntimeError: fixture failure in {process}"
+        "parse: RuntimeError: fixture failure in codeatlas-parser"
     )
     assert {f.parse_status for f in results.values()} == {"ok"}
 
 
-def test_parse_many_recovers_from_a_dead_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("single_max", [0, 100])
+@pytest.mark.parametrize(
+    ("context", "message"),
+    [
+        (SlowContext(), "parsing exceeded the 0.3 s per-file timeout"),
+        (StuckContext(), "parsing exceeded the 0.3 s per-file timeout"),
+        (CrashContext(), worker.CRASHED),
+    ],
+    ids=["slow", "stuck in native code", "crash"],
+)
+def test_a_stuck_or_crashing_parser_costs_one_file(
+    monkeypatch: pytest.MonkeyPatch, context: BadContext, message: str, single_max: int
+) -> None:
+    """I03: the parent ends what the worker's own alarm cannot."""
+    monkeypatch.setattr(worker, "KILL_GRACE_S", 0.3)
     jobs = _fixture_jobs()
-    calls = {"n": 0}
-    real_round = worker._pool_round
+    bad = jobs[1]
+    jobs[1] = replace(bad, context=context)
+    started = time.monotonic()
+    results = {
+        j.path: f for j, f in parse_many(jobs, workers=2, timeout_s=0.3, single_max=single_max)
+    }
+    assert time.monotonic() - started < 30
+    assert set(results) == {j.path for j in jobs}
+    failed = results.pop(bad.path)
+    assert (failed.parse_status, failed.parse_error) == ("error", message)
+    assert worker.is_transient(failed.parse_status, failed.parse_error)
+    assert {f.parse_status for f in results.values()} == {"ok"}
 
-    def flaky_round(pending, ctx, max_workers, timeout_s, lost):  # type: ignore[no-untyped-def]
-        calls["n"] += 1
-        if calls["n"] == 1:
-            lost.append(next(pending))  # the job that was running when the worker died
-            raise BrokenProcessPool("worker killed")
-        yield from real_round(pending, ctx, max_workers, timeout_s, lost)
 
-    monkeypatch.setattr(worker, "_pool_round", flaky_round)
-    results = list(parse_many(jobs, workers=2, timeout_s=10, inprocess_max=0))
-    assert len(results) == len(jobs)
-    failed = [f for _, f in results if f.parse_status == "error"]
-    assert len(failed) == 1
-    assert "worker process failed" in (failed[0].parse_error or "")
+def test_workers_do_not_outlive_their_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One idle worker is reused; a busy one is killed when the consumer stops early."""
+    worker.stop_idle_workers()
+    jobs = _fixture_jobs()
+    assert list(parse_many(jobs, workers=3, timeout_s=10, single_max=0))
+    (idle,) = worker._idle
+    assert list(parse_many(jobs[:1], workers=3, timeout_s=10, single_max=100))
+    assert worker._idle == [idle]
+    stuck = [replace(jobs[0], context=StuckContext()), *jobs[1:]]
+    stream = parse_many(stuck, workers=2, timeout_s=10, single_max=0)
+    next(stream)
+    stream.close()  # e.g. the job was interrupted
+    alive = [p for p in multiprocessing.active_children() if p.name == "codeatlas-parser"]
+    assert alive == [w.process for w in worker._idle]
+    worker.stop_idle_workers()
+    assert not [p for p in multiprocessing.active_children() if p.name == "codeatlas-parser"]
+
+
+def test_facts_are_refused_for_content_discovery_did_not_see(tmp_path: Path) -> None:
+    """I08: a file that changed or grew after discovery is not stored under the old hash."""
+    (tmp_path / "m.py").write_text("x = 1\n")
+    seen = hashlib.sha256(b"x = 1\n").hexdigest()
+    job = ParseJob(str(tmp_path), "m.py", "python", sha256=seen, max_bytes=100)
+    assert parse_one(job, 5).parse_status == "ok"
+    (tmp_path / "m.py").write_text("y = 1\n" * 1000)
+    facts = parse_one(job, 5)
+    assert (facts.parse_status, facts.parse_error) == ("error", worker.FILE_CHANGED)
+
+
+@pytest.mark.parametrize(
+    ("name", "language", "source"),
+    [
+        ("package.json", "json", '{"name": "\\ud800", "main": "i.js"}'),
+        ("m.py", "python", 'def f():\n    "\\ud800 doc"\n'),
+    ],
+)
+def test_lone_surrogates_are_replaced_and_reported(
+    tmp_path: Path, name: str, language: str, source: str
+) -> None:
+    """R03: decoded escapes that have no UTF-8 form never leave the worker."""
+    (tmp_path / name).write_text(source)
+    facts = parse_one(ParseJob(str(tmp_path), name, language), 5)
+    assert (facts.parse_status, facts.parse_error) == ("partial", worker.INVALID_UNICODE)
+    assert not worker.is_transient(facts.parse_status, facts.parse_error)
+    assert "\ufffd" in facts.to_json()
+    facts.to_json().encode("utf-8")
 
 
 def test_parse_timeout_and_unsafe_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

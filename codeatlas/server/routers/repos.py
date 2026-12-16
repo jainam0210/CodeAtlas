@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
+import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path as FilePath
 from typing import Annotated, Any
 
 from fastapi import Path, Request, Response, status
@@ -16,6 +19,7 @@ from codeatlas.graph.model import GRAPHS
 from codeatlas.indexing.jobs import fail_interrupted_runs, queue_run, register_repo
 from codeatlas.ingest.sources import Route, SourceRejectedError
 from codeatlas.search.semantic import SemanticStatus, semantic_status
+from codeatlas.search.vectors import VECTORS
 from codeatlas.server.models.common import Problem
 from codeatlas.server.models.events import JobEvent
 from codeatlas.server.models.repos import (
@@ -126,9 +130,9 @@ def get_repo(repo_id: RepoIdPath, request: Request) -> RepoDetail:
         else None,
         capabilities=RepoCapabilities(
             git=git_ok,
-            git_reason=None
-            if git_ok
-            else (stats.get("git_reason") or "The repository has not been indexed yet."),
+            # With git available: why the stored history is out of date.
+            git_reason=stats.get("git_reason")
+            or (None if git_ok else "The repository has not been indexed yet."),
             semantic_search=semantic.available,
             semantic_reason=semantic.reason,
         ),
@@ -178,17 +182,58 @@ def delete_repo(repo_id: RepoIdPath, request: Request) -> Response:
     with app_db(request) as conn:
         repo = require_repo(conn, repo_id)
         fail_interrupted_runs(conn, svc.config)
-        if app_store.active_run(conn, repo.id) is not None:
+        # Only CodeAtlas's own directory (index + clone) is removed; a local source directory
+        # lives elsewhere and is never touched.
+        data_dir = svc.config.repo_dir(repo.id)
+        trash = svc.config.home / "trash"
+        retired = trash / f"{repo.id}-{uuid.uuid4().hex}"
+
+        def retire() -> None:
+            if data_dir.exists():
+                trash.mkdir(exist_ok=True)
+                data_dir.rename(retired)
+
+        try:
+            app_store.delete_repo(conn, repo.id, retire=retire)
+        except app_store.JobActiveError as exc:
             raise ProblemError(
                 409, "An indexing job is running for this repository.", slug="job-active"
-            )
-        app_store.delete_repo(conn, repo.id)
-    # Only CodeAtlas's own directory (index + clone) is removed; a local source directory
-    # lives elsewhere and is never touched.
-    data_dir = svc.config.repo_dir(repo.id)
+            ) from exc
+        except OSError as exc:
+            raise ProblemError(
+                500,
+                f"The repository was not deleted: its data could not be moved ({exc.strerror}).",
+                slug="delete-failed",
+            ) from exc
+        except BaseException:
+            if retired.exists():  # moved, but the deletion was not committed
+                retired.rename(data_dir)
+            raise
     GRAPHS.invalidate(svc.config.index_db(repo.id))
-    shutil.rmtree(data_dir, ignore_errors=True)
+    VECTORS.invalidate(svc.config.index_db(repo.id))
+    _empty_trash(trash)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _empty_trash(trash: FilePath) -> None:
+    """Delete the data of removed repositories, also what an earlier attempt left behind."""
+    if not trash.exists():
+        return
+    failed: list[str] = []
+
+    def note(_function: object, path: str, _exc: BaseException) -> None:
+        failed.append(path)
+
+    for entry in trash.iterdir():
+        shutil.rmtree(entry, onexc=note)
+    remaining = [p for p in failed if os.path.lexists(p)]  # another request may have been faster
+    if remaining:
+        raise ProblemError(
+            500,
+            "The repository was removed from CodeAtlas, but some of its data could not be "
+            f"deleted from {trash}. Deleting another repository tries again.",
+            slug="cleanup-failed",
+        )
 
 
 @router.post(

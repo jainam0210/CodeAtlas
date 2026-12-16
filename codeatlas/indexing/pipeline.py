@@ -3,10 +3,16 @@
 Order of work::
 
     discover -> classify changes (hash diff, renames) -> parse changed manifests
-    -> parse contexts (go.mod / Cargo.toml) -> invalidate -> parse code
-    -> resolve the re-resolution set R -> analyze (tests edges, endpoints, entry points)
-    -> chunk + FTS -> embedding GC -> git history -> meta (structure is usable from here)
+    -> parse contexts (go.mod / Cargo.toml) -> parse code -> read git history
+    -> BEGIN -> invalidate -> store facts -> resolve the re-resolution set R
+    -> analyze (tests edges, endpoints, entry points) -> chunk + FTS -> embedding GC
+    -> git history -> meta -> COMMIT (structure is usable from here)
     -> embed missing chunks
+
+Everything between BEGIN and COMMIT is one write transaction. A run that fails, is cancelled
+or is killed therefore leaves the previous index untouched, readers see either the old or
+the new index, and the hashes of changed files are never stored without what was derived
+from them. The slow work that needs no writes happens before it.
 
 Re-resolution set: every lookup a resolver makes is recorded as a dependency key (see
 :mod:`codeatlas.resolve.context`). R is the changed files, plus every file whose recorded
@@ -18,12 +24,14 @@ names). That makes an incremental refresh produce the same index as a full rebui
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 import sqlite3
 import time
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -31,18 +39,31 @@ from typing import Any
 from codeatlas.ai.redaction import redact
 from codeatlas.config import AppConfig
 from codeatlas.gitinfo import repo as gitrepo
-from codeatlas.gitinfo.history import line_counts_complete, update_history
+from codeatlas.gitinfo.history import (
+    StagedHistory,
+    clear_history,
+    line_counts_complete,
+    publish_history,
+    stage_history,
+)
 from codeatlas.gitinfo.runner import GitError
 from codeatlas.indexing.chunking import chunk_file, identifier_terms
-from codeatlas.ingest.discovery import DiscoveredFile, Limits, discover
-from codeatlas.ingest.safety import safe_open_bytes
+from codeatlas.ingest.discovery import (
+    DiscoveredFile,
+    DiscoveryResult,
+    Limits,
+    discover_with,
+)
+from codeatlas.ingest.safety import RootReader
 from codeatlas.ingest.sources import redact_credentials
 from codeatlas.parsing.configs import config_kind
 from codeatlas.parsing.facts import FileFacts
 from codeatlas.parsing.worker import (
+    FILE_CHANGED,
     ContextIndex,
     ParseJob,
     default_workers,
+    is_transient,
     needs_parse,
     parse_many,
 )
@@ -50,14 +71,20 @@ from codeatlas.resolve.common import RANK
 from codeatlas.resolve.context import FileRow, GlobalIndex, Lookup, file_keys
 from codeatlas.resolve.registry import resolve_file
 from codeatlas.search.embeddings import EmbedderFactory, EmbeddingUnavailableError, embed_missing
+from codeatlas.search.semantic import store_coverage
 from codeatlas.store import index_store as st
 
 log = logging.getLogger(__name__)
 _HANDLER_NAME = re.compile(r"[A-Za-z_$][\w$]*(?:(?:\.|::)[A-Za-z_$][\w$]*)*")
 
 type ProgressFn = Callable[[str, int, int], None]
-PHASES = ("discover", "parse", "resolve", "analyze", "chunk", "git", "embed")
+PHASES = ("discover", "parse", "git", "resolve", "analyze", "chunk", "embed")
+#: Raised when stored data of older versions cannot be brought up to date incrementally; the
+#: next refresh is then a full one. "2": indexes written before the single transaction may
+#: have lost symbols in an interrupted refresh (REVIEW.md I01).
+INDEX_FORMAT = "2"
 CONTEXT_LANGUAGES = frozenset({"go", "rust"})
+NOT_REQUESTED = "Embedding was not requested."
 EMBEDDING_PENDING = (
     "Embeddings are still being computed; every other feature works already. If no indexing "
     "job is running, refresh the repository to finish them."
@@ -65,6 +92,12 @@ EMBEDDING_PENDING = (
 NO_LINE_COUNTS = (
     "Lines added and deleted are not available for every commit: the clone does not contain "
     "the old file versions, or reading them took too long. Commit counts are complete."
+)
+
+
+HISTORY_LIMITED = (
+    "The Git history has too many changes to read completely; only the newest {} commits were "
+    "analyzed."
 )
 
 
@@ -88,6 +121,7 @@ class IndexReport:
     #: Current branch of a git work tree (None for non-git directories or a detached HEAD).
     branch: str | None = None
     git_available: bool = False
+    #: Why git insights are unavailable, or (with ``git_available``) out of date.
     git_reason: str | None = None
     #: Chunks embedded in this run (only missing ``(content_hash, model)`` pairs).
     embedded: int = 0
@@ -106,8 +140,17 @@ class _Changes:
     unchanged: list[tuple[int, DiscoveredFile]] = field(default_factory=list)
 
 
-def _skip_state(f: DiscoveredFile) -> tuple[str, str | None]:
-    return ("skipped", f.skip_reason) if f.skip_reason else ("ok", None)
+@dataclass(slots=True)
+class _Plan:
+    """Everything a run has read before it starts to write."""
+
+    full: bool
+    status: gitrepo.GitStatus
+    found: DiscoveryResult
+    changes: _Changes
+    parsed: list[tuple[str, FileFacts]]  # by path
+    history: StagedHistory | None
+    history_error: str | None
 
 
 def _classify(discovered: list[DiscoveredFile], stored: dict[str, st.StoredFile]) -> _Changes:
@@ -124,10 +167,14 @@ def _classify(discovered: list[DiscoveredFile], stored: dict[str, st.StoredFile]
             old.parse_error if old.parse_status == "skipped" else None,
         )
         new_skip = (f.skip_reason is not None, f.skip_reason)
-        retry = old.parse_status == "partial" and (old.parse_error or "").startswith(
-            ("parse: ", "resolve: ", "chunk: ")
+        changed = (
+            # Skipped files have no hash, so their size stands in for it.
+            (old.sha256, old.size) != (f.sha256, f.size)
+            or old_skip != new_skip
+            or old.language != f.language
+            or is_transient(old.parse_status, old.parse_error)
         )
-        if old.sha256 != f.sha256 or old_skip != new_skip or old.language != f.language or retry:
+        if changed:
             ch.modified.append((old.id, f))
         else:
             ch.unchanged.append((old.id, f))
@@ -135,7 +182,8 @@ def _classify(discovered: list[DiscoveredFile], stored: dict[str, st.StoredFile]
     # Renames: a deleted file and an added file with identical content (SPEC §9.1).
     by_hash: dict[str, list[st.StoredFile]] = {}
     for s in gone:
-        by_hash.setdefault(s.sha256, []).append(s)
+        if s.sha256:
+            by_hash.setdefault(s.sha256, []).append(s)
     matched: set[int] = set()
     for f in new_files:
         pool = by_hash.get(f.sha256)
@@ -179,7 +227,7 @@ class Indexer:
         self.embedder = embedder
         self.on_structure_ready = on_structure_ready or (lambda report: None)
         self.conn = conn
-        self.root = root.resolve()
+        self.root = root
         self.config = config
         self.progress = progress or (lambda phase, done, total: None)
         self.run_id = run_id
@@ -192,18 +240,45 @@ class Indexer:
 
     def run(self, *, full: bool = False) -> IndexReport:
         started = time.perf_counter()
-        has_index = st.get_meta(self.conn, "index_revision") is not None
-        full = full or not has_index
+        up_to_date = (
+            st.get_meta(self.conn, "index_revision") is not None
+            and st.get_meta(self.conn, "index_format") == INDEX_FORMAT
+        )
+        full = full or not up_to_date
         report = IndexReport(kind="full" if full else "incremental")
-        tick = time.perf_counter()
+        self._tick = time.perf_counter()
+        with RootReader(self.root) as reader:
+            plan = self._read(reader, full, report)
+            # git and the parse workers opened the directory by name.
+            reader.verify()
+            self._check()
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                self._write(reader, plan, report)
+                self.conn.execute("COMMIT")
+            except BaseException:
+                self.conn.rollback()
+                raise
+        report.symbols = self.conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]
+        report.edges = self.conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0]
+        self._tick = time.perf_counter()
+        # -- embed -----------------------------------------------------------------------
+        # Last, because it is by far the slowest phase and only semantic search needs it.
+        # Everything above is committed and published first.
+        self.on_structure_ready(report)
+        self._embed(report)
+        self._lap(report, "embed")
+        report.duration_ms = int((time.perf_counter() - started) * 1000)
+        return report
 
-        def lap(name: str) -> None:
-            nonlocal tick
-            now = time.perf_counter()
-            report.timings_ms[name] = report.timings_ms.get(name, 0) + int((now - tick) * 1000)
-            tick = now
+    def _lap(self, report: IndexReport, name: str) -> None:
+        now = time.perf_counter()
+        report.timings_ms[name] = report.timings_ms.get(name, 0) + int((now - self._tick) * 1000)
+        self._tick = now
 
-        # -- discover ------------------------------------------------------------------
+    # -- reading ---------------------------------------------------------------------------
+    def _read(self, reader: RootReader, full: bool, report: IndexReport) -> _Plan:
+        """Discover, parse and read git history. Changes nothing in the index."""
         self.progress("discover", 0, 0)
         status = (
             gitrepo.probe(self.root)
@@ -225,23 +300,63 @@ class Indexer:
         limits = Limits(
             self.config.max_file_size_bytes, self.config.max_files, self.config.max_total_text_bytes
         )
-        found = discover(self.root, limits, git_files=git_files)
+        found = discover_with(reader, limits, git_files=git_files)
         for path in found.rejected:
             report.errors.append(
                 {"path": path, "phase": "discover", "message": "unsafe path rejected"}
             )
         report.files_total = len(found.files)
         self.progress("discover", len(found.files), len(found.files))
-        lap("discover")
+        self._lap(report, "discover")
         self._check()
 
-        with self.conn:
-            if full:
-                st.wipe_index(self.conn)
-            changes = _classify(found.files, st.stored_files(self.conn))
+        changes = _classify(found.files, {} if full else st.stored_files(self.conn))
+        parsed = self._parse(reader, found, changes)
+        report.added, report.modified = len(changes.added), len(changes.modified)
+        report.deleted, report.renamed = len(changes.deleted), len(changes.renamed)
+        report.parsed = len(parsed)
+        self._lap(report, "parse")
+        self._check()
 
-        # -- parse ---------------------------------------------------------------------
+        history: StagedHistory | None = None
+        history_error: str | None = None
+        if status.is_git:
+            self.progress("git", 0, 1)
+            try:
+                with self.conn:  # temporary tables only
+                    history = stage_history(
+                        self.conn,
+                        self.root,
+                        max_commits=self.config.git_max_commits,
+                        timeout=self.config.git_command_timeout_s,
+                    )
+            except GitError as exc:
+                history_error = str(exc)
+            self.progress("git", 1, 1)
+        self._lap(report, "git")
+        return _Plan(full, status, found, changes, parsed, history, history_error)
+
+    def _parse(
+        self, reader: RootReader, found: DiscoveryResult, changes: _Changes
+    ) -> list[tuple[str, FileFacts]]:
+        """Parse the changed files, manifests first: they decide the parse context of others
+        (``changes`` gains the unchanged files whose context changed)."""
         self.progress("parse", 0, 0)
+
+        def job(
+            f: DiscoveredFile, context: tuple[tuple[str, str], ...] = (), key: str = ""
+        ) -> ParseJob:
+            return ParseJob(
+                str(self.root),
+                f.path,
+                f.language,
+                context,
+                key,
+                root_id=reader.id,
+                sha256=f.sha256,
+                max_bytes=self.config.max_file_size_bytes,
+            )
+
         changed_paths = (
             {f.path for f in changes.added}
             | {f.path for _, f in changes.modified}
@@ -254,14 +369,15 @@ class Indexer:
         ]
         changed_manifests = [f for f in manifest_files if f.path in changed_paths]
         changed_manifest_paths = {f.path for f in changed_manifests}
-        manifest_facts: dict[str, FileFacts] = {}
-        for job, facts in parse_many(
-            [ParseJob(str(self.root), f.path, f.language) for f in changed_manifests],
-            workers=1,
-            timeout_s=self.config.parse_timeout_s,
-            inprocess_max=len(changed_manifests),
-        ):
-            manifest_facts[job.path] = facts
+        manifest_facts: dict[str, FileFacts] = {
+            done.path: facts
+            for done, facts in parse_many(
+                [job(f) for f in changed_manifests],
+                workers=1,
+                timeout_s=self.config.parse_timeout_s,
+                single_max=len(changed_manifests),
+            )
+        }
         unchanged_ids = {f.path: fid for fid, f in changes.unchanged}
         stored_manifest = _load_facts(
             self.conn, [unchanged_ids[f.path] for f in manifest_files if f.path in unchanged_ids]
@@ -290,44 +406,8 @@ class Indexer:
                     keep.append((fid, f))
             changes.unchanged = keep
 
-        report.added, report.modified = len(changes.added), len(changes.modified)
-        report.deleted, report.renamed = len(changes.deleted), len(changes.renamed)
-
-        touched_ids = [fid for fid, _ in changes.modified] + [fid for fid, _, _ in changes.renamed]
-        deleted_ids = [fid for fid, _ in changes.deleted]
-        with self.conn:
-            # Keys and inbound-edge origins of the old content, before it is removed.
-            old_facts = _load_facts(self.conn, touched_ids + deleted_ids)
-            old_paths = dict(changes.deleted) | {fid: p for fid, p, _ in changes.renamed}
-            old_paths.update({fid: f.path for fid, f in changes.modified})
-            affected_keys: set[str] = set()
-            for fid in touched_ids + deleted_ids:
-                affected_keys |= file_keys(fid, old_paths[fid], old_facts.get(fid))
-            inbound = (
-                st.files_with_edges_into(self.conn, touched_ids + deleted_ids)
-                if not full
-                else set()
-            )
-
-            st.clear_file_content(self.conn, touched_ids)
-            st.delete_files(self.conn, deleted_ids)
-            id_of: dict[str, int] = {}
-            for fid, f in changes.modified:
-                st.update_file(self.conn, fid, f, self.run_id)
-                id_of[f.path] = fid
-            # Renamed rows move in two steps so a path swap (a->b, b->a) cannot collide.
-            for fid, _, _ in changes.renamed:
-                self.conn.execute(
-                    "UPDATE files SET path = ? WHERE id = ?", (f"\0rename:{fid}", fid)
-                )
-            for fid, _, f in changes.renamed:
-                st.update_file(self.conn, fid, f, self.run_id)
-                id_of[f.path] = fid
-            for f in changes.added:
-                id_of[f.path] = st.insert_file(self.conn, f, self.run_id)
-
-        to_parse: list[DiscoveredFile] = [
-            f
+        jobs = [
+            job(f, *contexts.for_file(f.path, f.language))
             for f in [
                 *changes.added,
                 *(f for _, f in changes.modified),
@@ -335,47 +415,41 @@ class Indexer:
             ]
             if not f.skip_reason and not f.metadata_only and needs_parse(f.path, f.language, f.tier)
         ]
-        jobs = []
-        for f in to_parse:
-            context, key = contexts.for_file(f.path, f.language)
-            jobs.append(ParseJob(str(self.root), f.path, f.language, context, key))
         total = len(jobs)
-        workers = default_workers(self.config.parse_workers)
-        results = []
+        results = [
+            (j.path, manifest_facts[j.path]) for j in jobs if j.path in changed_manifest_paths
+        ]
         stream = parse_many(
             [j for j in jobs if j.path not in changed_manifest_paths],
-            workers=workers,
+            workers=default_workers(self.config.parse_workers),
             timeout_s=self.config.parse_timeout_s,
-            inprocess_max=self.config.parse_inprocess_max_files,
+            single_max=self.config.parse_inprocess_max_files,
         )
-        for done, (job, facts) in enumerate(stream, 1):
-            results.append((job, facts))
-            if done % 50 == 0 or done == total:
-                self.progress("parse", done, total)
-                self._check()
-        results.extend(
-            (j, manifest_facts[j.path]) for j in jobs if j.path in changed_manifest_paths
-        )
-        with self.conn:
-            for job, facts in sorted(results, key=lambda r: r[0].path):
-                fid = id_of[job.path]
-                st.write_facts(self.conn, fid, facts)
-                st.set_parse_status(self.conn, fid, facts.parse_status, facts.parse_error)
-                if facts.parse_status in ("error", "partial") and facts.parse_error:
-                    report.errors.append(
-                        {"path": job.path, "phase": "parse", "message": facts.parse_error}
-                    )
-        report.parsed = len(results)
-        # The facts are stored now; resolution reloads them into one global index.
-        del results, manifest_facts, stored_manifest, old_facts
+        with closing(stream):  # ends the workers at once if the run is cancelled
+            for done, facts in stream:
+                results.append((done.path, facts))
+                if len(results) % 50 == 0:
+                    self.progress("parse", len(results), total)
+                    self._check()
         self.progress("parse", total, total)
-        lap("parse")
-        self._check()
+        return sorted(results, key=lambda r: r[0])
 
-        # -- resolve ---------------------------------------------------------------------
-        index = st.load_global_index(self.conn)
+    # -- writing ---------------------------------------------------------------------------
+    def _write(self, reader: RootReader, plan: _Plan, report: IndexReport) -> None:
+        """Bring every table up to date. Runs inside one transaction and never commits."""
+        conn, changes = self.conn, plan.changes
+        st.ensure_generation(conn)
+        if plan.full:
+            st.wipe_index(conn)
+        id_of, affected_keys, inbound = self._invalidate(changes)
+        for path, facts in plan.parsed:
+            self._store_facts(id_of[path], path, facts, report)
+        # The facts are stored now; resolution reloads them into one global index.
+        plan.parsed.clear()
+
+        index = st.load_global_index(conn)
         changed_ids = set(id_of.values())
-        if full:
+        if plan.full:
             resolve_ids = set(index.files)
         else:
             new_names: set[str] = set()
@@ -389,87 +463,121 @@ class Indexer:
                     new_names.add(row.facts.module)
             resolve_ids = (
                 changed_ids
-                | st.dependents(self.conn, affected_keys)
+                | st.dependents(conn, affected_keys)
                 | inbound
-                | st.files_with_unresolved_names(self.conn, new_names)
+                | st.files_with_unresolved_names(conn, new_names)
             )
             resolve_ids &= set(index.files)
         order = sorted((index.files[i].path, i) for i in resolve_ids)
         report.resolved = self._resolve(index, [i for _, i in order], report)
-        lap("resolve")
+        self._lap(report, "resolve")
         self._check()
 
-        # -- analyze ---------------------------------------------------------------------
         self.progress("analyze", 0, 1)
-        with self.conn:
-            self._analyze(index)
-            st.set_meta_json(
-                self.conn,
-                "symlinks",
-                [{"path": s.path, "target": s.target} for s in found.symlinks],
-            )
+        self._analyze(index)
+        st.set_meta_json(
+            conn, "symlinks", [{"path": s.path, "target": s.target} for s in plan.found.symlinks]
+        )
         self.progress("analyze", 1, 1)
-        lap("analyze")
+        self._lap(report, "analyze")
 
-        # -- chunk -----------------------------------------------------------------------
-        chunk_ids = set(index.files) if full else changed_ids
-        self._chunk(index, found.files, chunk_ids, report)
+        chunk_ids = set(index.files) if plan.full else changed_ids
+        self._chunk(reader, index, plan.found.files, chunk_ids, report)
         del index  # every remaining phase reads SQLite
-        lap("chunk")
-        with self.conn:
-            st.gc_embeddings(self.conn)
+        st.gc_embeddings(conn)
+        self._publish_git(plan, report)
+        revision = int(st.get_meta(conn, "index_revision") or "0") + 1
+        st.set_meta(conn, "index_revision", str(revision))
+        st.set_meta(conn, "index_format", INDEX_FORMAT)
+        st.set_meta(conn, "indexed_commit", plan.status.head or "")
+        st.set_meta(conn, "git_reason", report.git_reason or "")
+        st.set_meta(conn, "indexed_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        # Replaced when the embed phase ends; until then it explains the missing vectors.
+        st.set_meta(conn, "embedding_error", EMBEDDING_PENDING if self.embedder else NOT_REQUESTED)
+        store_coverage(conn)
+        self._lap(report, "chunk")
         self._check()
 
-        # -- git -------------------------------------------------------------------------
-        self.progress("git", 0, 1)
-        if status.is_git:
-            try:
-                with self.conn:
-                    update_history(
-                        self.conn,
-                        self.root,
-                        max_commits=self.config.git_max_commits,
-                        timeout=self.config.git_command_timeout_s,
-                        cochange_max_files=self.config.cochange_max_files_per_commit,
-                        cochange_min_support=self.config.cochange_min_support,
-                    )
-                if not line_counts_complete(self.conn):
-                    report.errors.append({"path": "", "phase": "git", "message": NO_LINE_COUNTS})
-            except GitError as exc:
-                message = f"Git history could not be read ({exc})."
-                report.errors.append({"path": "", "phase": "git", "message": message})
-                has_history = self.conn.execute("SELECT 1 FROM git_commits LIMIT 1").fetchone()
-                if not has_history:
-                    # Say why instead of showing a repository without commits.
-                    report.git_available, report.git_reason = False, message
-                    with self.conn:
-                        st.set_meta(self.conn, "git_available", "0")
-        else:
-            with self.conn:
-                self.conn.execute("DELETE FROM cochange")
-                self.conn.execute("DELETE FROM git_file_changes")
-                self.conn.execute("DELETE FROM git_commits")
-                st.set_meta(self.conn, "git_available", "0")
-                self.conn.execute("DELETE FROM meta WHERE key = 'git_last_commit'")
-        self.progress("git", 1, 1)
-        lap("git")
+    def _invalidate(self, changes: _Changes) -> tuple[dict[str, int], set[str], set[int]]:
+        """Remove what was derived from changed and deleted files and bring the file rows up
+        to date. Returns the ids of the changed files by path, the dependency keys their old
+        content provided, and the files with edges into them."""
+        conn = self.conn
+        touched_ids = [fid for fid, _ in changes.modified] + [fid for fid, _, _ in changes.renamed]
+        deleted_ids = [fid for fid, _ in changes.deleted]
+        # Keys and inbound-edge origins of the old content, before it is removed.
+        old_facts = _load_facts(conn, touched_ids + deleted_ids)
+        old_paths = dict(changes.deleted) | {fid: p for fid, p, _ in changes.renamed}
+        old_paths.update({fid: f.path for fid, f in changes.modified})
+        affected_keys: set[str] = set()
+        for fid in touched_ids + deleted_ids:
+            affected_keys |= file_keys(fid, old_paths[fid], old_facts.get(fid))
+        inbound = st.files_with_edges_into(conn, touched_ids + deleted_ids)
 
-        with self.conn:
-            revision = int(st.get_meta(self.conn, "index_revision") or "0") + 1
-            st.set_meta(self.conn, "index_revision", str(revision))
-            st.set_meta(self.conn, "indexed_commit", status.head or "")
-            st.set_meta(self.conn, "git_reason", report.git_reason or "")
-            st.set_meta(self.conn, "indexed_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-        report.symbols = self.conn.execute("SELECT COUNT(*) FROM symbols").fetchone()[0]
-        report.edges = self.conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0]
-        # -- embed -----------------------------------------------------------------------
-        # Last, because it is by far the slowest phase and only semantic search needs it.
-        # Everything above is committed and published first.
-        self.on_structure_ready(report)
-        self._embed(report)
-        lap("embed")
-        report.duration_ms = int((time.perf_counter() - started) * 1000)
-        return report
+        st.clear_file_content(conn, touched_ids)
+        st.delete_files(conn, deleted_ids)
+        id_of: dict[str, int] = {}
+        for fid, f in changes.modified:
+            st.update_file(conn, fid, f, self.run_id)
+            id_of[f.path] = fid
+        # Renamed rows move in two steps so a path swap (a->b, b->a) cannot collide.
+        for fid, _, _ in changes.renamed:
+            conn.execute("UPDATE files SET path = ? WHERE id = ?", (f"\0rename:{fid}", fid))
+        for fid, _, f in changes.renamed:
+            st.update_file(conn, fid, f, self.run_id)
+            id_of[f.path] = fid
+        for f in changes.added:
+            id_of[f.path] = st.insert_file(conn, f, self.run_id)
+        return id_of, affected_keys, inbound
+
+    def _store_facts(self, fid: int, path: str, facts: FileFacts, report: IndexReport) -> None:
+        """Store one file's facts. If SQLite rejects them, only this file is affected."""
+        status, error = facts.parse_status, facts.parse_error
+        self.conn.execute("SAVEPOINT facts")
+        try:
+            st.write_facts(self.conn, fid, facts)
+        except (ValueError, OverflowError, sqlite3.DataError, sqlite3.IntegrityError) as exc:
+            self.conn.execute("ROLLBACK TO facts")
+            status = "error"
+            error = f"store: the parsed data could not be stored ({type(exc).__name__})"
+        self.conn.execute("RELEASE facts")
+        st.set_parse_status(self.conn, fid, status, error)
+        if status in ("error", "partial") and error:
+            report.errors.append({"path": path, "phase": "parse", "message": error})
+
+    def _publish_git(self, plan: _Plan, report: IndexReport) -> None:
+        def problem(message: str) -> None:
+            report.errors.append({"path": "", "phase": "git", "message": message})
+
+        if not plan.status.is_git:
+            clear_history(self.conn)
+            return
+        if plan.history is not None:
+            publish_history(
+                self.conn,
+                plan.history,
+                cochange_max_files=self.config.cochange_max_files_per_commit,
+                cochange_min_support=self.config.cochange_min_support,
+            )
+            if plan.history.limited:
+                (kept,) = self.conn.execute("SELECT COUNT(*) FROM git_commits").fetchone()
+                problem(HISTORY_LIMITED.format(kept))
+            if not line_counts_complete(self.conn):
+                problem(NO_LINE_COUNTS)
+            return
+        last = st.get_meta(self.conn, "git_last_commit")
+        if last and self.conn.execute("SELECT 1 FROM git_commits LIMIT 1").fetchone():
+            # The old history is still worth showing, but never as if it were current.
+            report.git_reason = (
+                f"Git history could not be updated ({plan.history_error}). Git insights end at "
+                f"commit {last[:12]} and leave out later changes."
+            )
+        else:
+            # Say why instead of showing a repository without commits.
+            report.git_available = False
+            report.git_reason = f"Git history could not be read ({plan.history_error})."
+            st.set_meta(self.conn, "git_available", "0")
+        problem(report.git_reason)
 
     # -- phases ----------------------------------------------------------------------------
     def _embed(self, report: IndexReport) -> None:
@@ -480,12 +588,7 @@ class Indexer:
         """
         self.progress("embed", 0, 0)
         if self.embedder is None:
-            with self.conn:
-                st.set_meta(self.conn, "embedding_error", "Embedding was not requested.")
             return
-        with self.conn:
-            # Replaced when the phase ends; until then it explains why there are no vectors.
-            st.set_meta(self.conn, "embedding_error", EMBEDDING_PENDING)
         try:
             embedder = self.embedder()
             report.embedded = embed_missing(
@@ -509,13 +612,17 @@ class Indexer:
                     self.conn, "embedding_provider", "gemini" if embedder.external else "local"
                 )
                 st.set_meta(self.conn, "embedding_error", "")
-                # Vector matrices are cached per revision; new vectors need a new one.
+            return
+        finally:
+            # Vector matrices are cached per revision; new vectors need a new one. Finished
+            # batches are kept when the phase fails or is interrupted.
+            with self.conn:
                 st.set_meta(
                     self.conn,
                     "embedding_revision",
                     str(int(st.get_meta(self.conn, "embedding_revision") or "0") + 1),
                 )
-            return
+                store_coverage(self.conn)
         report.errors.append({"path": "", "phase": "embed", "message": reason})
         with self.conn:
             st.set_meta(self.conn, "embedding_error", reason)
@@ -535,22 +642,19 @@ class Indexer:
         ext_cache: dict[tuple[str, str], int] = {}
         total = len(ids)
         self.progress("resolve", 0, total)
-        with self.conn:
-            for n, fid in enumerate(ids, 1):
-                row = index.files[fid]
-                with ctx.tracking() as tracker:
-                    try:
-                        edges = resolve_file(ctx, row)
-                    except IndexCancelledError:
-                        raise
-                    except Exception as exc:
-                        self._file_failure(row, "resolve", exc, report)
-                        edges = []
-                st.replace_edges(self.conn, fid, edges, ext_cache)
-                st.replace_deps(self.conn, fid, tracker.keys)
-                if n % 200 == 0:
-                    self.progress("resolve", n, total)
-                    self._check()
+        for n, fid in enumerate(ids, 1):
+            row = index.files[fid]
+            with ctx.tracking() as tracker:
+                try:
+                    edges = resolve_file(ctx, row)
+                except Exception as exc:
+                    self._file_failure(row, "resolve", exc, report)
+                    edges = []
+            st.replace_edges(self.conn, fid, edges, ext_cache)
+            st.replace_deps(self.conn, fid, tracker.keys)
+            if n % 200 == 0:
+                self.progress("resolve", n, total)
+                self._check()
         self.progress("resolve", total, total)
         return total
 
@@ -684,61 +788,58 @@ class Indexer:
         )
 
     def _chunk(
-        self, index: GlobalIndex, files: list[DiscoveredFile], ids: set[int], report: IndexReport
+        self,
+        reader: RootReader,
+        index: GlobalIndex,
+        files: list[DiscoveredFile],
+        ids: set[int],
+        report: IndexReport,
     ) -> None:
         by_path = {f.path: f for f in files}
         targets = sorted((index.files[i] for i in ids if i in index.files), key=lambda r: r.path)
         total = len(targets)
         self.progress("chunk", 0, total)
-        with self.conn:
-            for n, row in enumerate(targets, 1):
-                self.conn.execute(
-                    "DELETE FROM chunks_fts WHERE rowid IN "
-                    "(SELECT id FROM chunks WHERE file_id = ?)",
-                    (row.id,),
+        for n, row in enumerate(targets, 1):
+            f = by_path.get(row.path)
+            if f is None or f.skip_reason or f.metadata_only:
+                continue
+            try:
+                data = reader.read(row.path, f.size + 1)
+                if hashlib.sha256(data).hexdigest() != f.sha256:
+                    raise ValueError(FILE_CHANGED)
+                chunks = [
+                    (chunk, identifier_terms(chunk.text))
+                    for chunk in chunk_file(row.path, data.decode("utf-8", "replace"), row.facts)
+                ]
+            except Exception as exc:
+                self._file_failure(row, "chunk", exc, report)
+                continue
+            syms = index.syms_by_file.get(row.id, [])
+            for chunk, terms in chunks:
+                sym_id = (
+                    syms[chunk.symbol_index].id
+                    if chunk.symbol_index is not None and chunk.symbol_index < len(syms)
+                    else None
                 )
-                self.conn.execute("DELETE FROM chunks WHERE file_id = ?", (row.id,))
-                f = by_path.get(row.path)
-                if f is None or f.skip_reason or f.metadata_only:
-                    continue
-                try:
-                    source = safe_open_bytes(self.root, row.path).decode("utf-8", "replace")
-                    chunks = [
-                        (chunk, identifier_terms(chunk.text))
-                        for chunk in chunk_file(row.path, source, row.facts)
-                    ]
-                except IndexCancelledError:
-                    raise
-                except Exception as exc:
-                    self._file_failure(row, "chunk", exc, report)
-                    continue
-                syms = index.syms_by_file.get(row.id, [])
-                for chunk, terms in chunks:
-                    sym_id = (
-                        syms[chunk.symbol_index].id
-                        if chunk.symbol_index is not None and chunk.symbol_index < len(syms)
-                        else None
-                    )
-                    cur = self.conn.execute(
-                        "INSERT INTO chunks (file_id, symbol_id, start_line, end_line, "
-                        "content_hash, text) VALUES (?, ?, ?, ?, ?, ?)",
-                        (
-                            row.id,
-                            sym_id,
-                            chunk.start_line,
-                            chunk.end_line,
-                            chunk.content_hash,
-                            chunk.text,
-                        ),
-                    )
-                    self.conn.execute(
-                        "INSERT INTO chunks_fts (rowid, text, path, identifiers) "
-                        "VALUES (?, ?, ?, ?)",
-                        (cur.lastrowid, chunk.text, row.path, terms),
-                    )
-                if n % 200 == 0:
-                    self.progress("chunk", n, total)
-                    self._check()
+                cur = self.conn.execute(
+                    "INSERT INTO chunks (file_id, symbol_id, start_line, end_line, "
+                    "content_hash, text) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        row.id,
+                        sym_id,
+                        chunk.start_line,
+                        chunk.end_line,
+                        chunk.content_hash,
+                        chunk.text,
+                    ),
+                )
+                self.conn.execute(
+                    "INSERT INTO chunks_fts (rowid, text, path, identifiers) VALUES (?, ?, ?, ?)",
+                    (cur.lastrowid, chunk.text, row.path, terms),
+                )
+            if n % 200 == 0:
+                self.progress("chunk", n, total)
+                self._check()
         self.progress("chunk", total, total)
 
 
@@ -790,8 +891,10 @@ def index_repository(
     embedder: EmbedderFactory | None = None,
     on_structure_ready: Callable[[IndexReport], None] | None = None,
 ) -> IndexReport:
-    """Index ``root``. ``on_structure_ready`` is called when everything except embeddings is
-    committed: from then on every feature but semantic search can be used."""
+    """Index ``root``, the resolved path of a directory (a path through a symlink is refused).
+
+    Changes are published in one transaction. ``on_structure_ready`` is called after it: from
+    then on every feature but semantic search can be used."""
     return Indexer(
         conn,
         root,

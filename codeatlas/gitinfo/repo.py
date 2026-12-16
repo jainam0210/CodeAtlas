@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from codeatlas.gitinfo.runner import GitError, GitSizeLimitError, GitTimeoutError, run_git
-from codeatlas.ingest.sources import redact_credentials, validate_branch
+from codeatlas.ingest.sources import validate_branch
 
 log = logging.getLogger(__name__)
 
@@ -189,24 +189,69 @@ def default_branch(path: Path, *, timeout: float = READ_TIMEOUT_S) -> str | None
     return current if current and current != "HEAD" else None
 
 
-def fetch_and_fast_forward(path: Path, *, branch: str | None, timeout: float) -> str:
+def _object_files(path: Path) -> set[Path]:
+    root = path / ".git" / "objects"
+    return {Path(d) / name for d, _, names in os.walk(root) for name in names}
+
+
+def fetch_and_fast_forward(
+    path: Path, *, branch: str | None, timeout: float, max_pack_bytes: int
+) -> str:
     """Refresh a CodeAtlas-owned clone: fetch, then fast-forward (SPEC §9.1).
 
-    If upstream history was rewritten so a fast-forward is impossible, the private clone
-    is reset to the fetched commit (it never holds user changes). Returns the new HEAD.
+    The private clone always ends on the fetched commit: it never holds user changes, so it
+    is reset when upstream history was rewritten or moved back. The clone size limit covers
+    the whole clone, as for the first import. An update over the limit is removed again and
+    the checkout stays as it was. Returns the new HEAD.
     """
+    git_dir = path / ".git"
     ref = branch or default_branch(path, timeout=timeout) or "HEAD"
-    run_git(["fetch", "--no-tags", "origin", ref], cwd=path, timeout=timeout, clone=True)
+    # Only a killed update leaves this lock (one job runs at a time); the files may be mixed.
+    interrupted = (git_dir / "index.lock").exists()
+    (git_dir / "index.lock").unlink(missing_ok=True)
+    before = _object_files(path)
+
+    def watch() -> None:
+        size = _dir_size(git_dir)
+        if size > max_pack_bytes:
+            raise _size_error(size, max_pack_bytes)
+
+    try:
+        # --refmap= moves no branch and --no-auto-gc repacks nothing, so that the new object
+        # files can be removed again.
+        run_git(
+            ["fetch", "--no-tags", "--no-auto-gc", "--refmap=", "origin", ref],
+            cwd=path,
+            timeout=timeout,
+            clone=True,
+            watch=watch,
+        )
+        size = pack_size_bytes(path)
+        if size > max_pack_bytes:
+            raise _size_error(size, max_pack_bytes)
+    except GitSizeLimitError:
+        (git_dir / "FETCH_HEAD").unlink(missing_ok=True)
+        for added in _object_files(path) - before:
+            added.unlink(missing_ok=True)
+        raise
+    fetched = (
+        run_git(["rev-parse", "--verify", "FETCH_HEAD^{commit}"], cwd=path, timeout=timeout)
+        .stdout.decode()
+        .strip()
+    )
+    # A blobless clone downloads the new file versions here, so the limit applies again.
     merged = run_git(
-        ["merge", "--ff-only", "--no-edit", "FETCH_HEAD"],
+        ["merge", "--ff-only", "--no-edit", fetched],
         cwd=path,
         timeout=timeout,
         clone=True,
         check=False,
+        watch=watch,
     )
-    if merged.returncode != 0:
-        run_git(["reset", "--hard", "FETCH_HEAD"], cwd=path, timeout=timeout, clone=True)
+    # "Already up to date" also succeeds when the branch moved back to an older commit.
+    if interrupted or merged.returncode != 0 or head_commit(path, timeout=timeout) != fetched:
+        run_git(["reset", "--hard", fetched], cwd=path, timeout=timeout, clone=True, watch=watch)
     head = head_commit(path, timeout=timeout)
-    if head is None:  # pragma: no cover - a successful fetch always leaves a HEAD
-        raise GitError(redact_credentials("fetch left no HEAD commit"))
-    return head
+    if head != fetched:  # pragma: no cover - reset succeeded, so HEAD is the fetched commit
+        raise GitError("the clone could not be moved to the fetched commit")
+    return fetched

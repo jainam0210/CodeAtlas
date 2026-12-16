@@ -208,14 +208,29 @@ def update_repo(
         conn.execute(sql, values)
 
 
-def delete_repo(conn: sqlite3.Connection, repo_id: str) -> None:
+class JobActiveError(Exception):
+    """The repository already has a queued or running job."""
+
+
+def delete_repo(
+    conn: sqlite3.Connection, repo_id: str, *, retire: Callable[[], None] | None = None
+) -> None:
+    """Delete a repository without an active run (else :class:`JobActiveError`).
+
+    ``retire`` moves its files away before the deletion becomes visible to others. No job can
+    be queued and no import can reuse the directory in between, because both need the same
+    write lock.
+    """
     with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if active_run(conn, repo_id) is not None:
+            raise JobActiveError(repo_id)
         conn.execute("DELETE FROM repos WHERE id = ?", (repo_id,))
+        if retire is not None:
+            retire()
 
 
 # -- runs ------------------------------------------------------------------------------------
-class JobActiveError(Exception):
-    """The repository already has a queued or running job."""
 
 
 def create_run(

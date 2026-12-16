@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import random
 import shutil
 import sqlite3
@@ -9,9 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from helpers import connect, copy_fixture, edge_set, index
+from helpers import connect, copy_fixture, edge_set, index, parse_with_timeout
 
 from codeatlas.config import AppConfig
+from codeatlas.indexing.pipeline import index_repository
+from codeatlas.parsing import worker
 from codeatlas.store.index_store import normalized_dump, open_index
 
 
@@ -58,20 +61,47 @@ def full_dump(conn: sqlite3.Connection) -> dict[str, Any]:
         )
     )
     dump["externals"] = sorted(tuple(r) for r in q("SELECT name, ecosystem FROM externals"))
-    # Full-text rows must follow their sources exactly (no stale rows after deletes).
+    # What the full-text tables themselves store and index, without a join that would hide
+    # a row whose source is gone.
     dump["chunks_fts"] = sorted(
-        tuple(r)
-        for r in q(
-            "SELECT c.content_hash, t.path FROM chunks_fts t JOIN chunks c ON c.id = t.rowid"
-        )
+        tuple(r) for r in q("SELECT path, text, identifiers FROM chunks_fts")
     )
-    dump["fts_counts"] = (
-        q("SELECT COUNT(*) FROM chunks_fts").fetchone()[0],
-        q("SELECT COUNT(*) FROM chunks").fetchone()[0],
-        q("SELECT COUNT(*) FROM symbols_fts").fetchone()[0],
-        q("SELECT COUNT(*) FROM symbols").fetchone()[0],
+    dump["symbols_fts"] = sorted(
+        tuple(r) for r in q("SELECT qualified_name, name, docstring FROM symbols_fts")
     )
+    dump["fts_terms"] = {
+        table: _indexed_terms(conn, table) for table in ("chunks_fts", "symbols_fts")
+    }
+    assert_fts_follows_its_sources(conn)
     return dump
+
+
+def _indexed_terms(conn: sqlite3.Connection, table: str) -> list[tuple[str, int, int]]:
+    """``(term, rows, occurrences)`` of the inverted index, which ``MATCH`` searches. The
+    stored columns can be right while this still has the terms of an earlier text."""
+    memory = sqlite3.connect(":memory:")
+    try:
+        conn.backup(memory)
+        memory.execute(f"CREATE VIRTUAL TABLE temp.terms USING fts5vocab('main', '{table}', 'row')")
+        return memory.execute("SELECT term, doc, cnt FROM temp.terms ORDER BY term").fetchall()
+    finally:
+        memory.close()
+
+
+def assert_fts_follows_its_sources(conn: sqlite3.Connection) -> None:
+    for fts, source, columns in (
+        ("chunks_fts", "SELECT c.id, c.text, f.path FROM chunks c JOIN files f ON f.id = c.file_id",
+         "rowid, text, path"),
+        ("symbols_fts", "SELECT id, name, qualified_name, COALESCE(docstring, '') FROM symbols",
+         "rowid, name, qualified_name, docstring"),
+    ):  # fmt: skip
+        stored = sorted(tuple(r) for r in conn.execute(f"SELECT {columns} FROM {fts}"))
+        assert stored == sorted(tuple(r) for r in conn.execute(source)), fts
+
+
+def matches(conn: sqlite3.Connection, table: str, term: str) -> int:
+    sql = f"SELECT COUNT(*) FROM {table} WHERE {table} MATCH ?"
+    return int(conn.execute(sql, (term,)).fetchone()[0])
 
 
 def assert_matches_full_rebuild(root: Path, inc_db: Path, scratch: Path) -> None:
@@ -395,3 +425,209 @@ def test_copying_tree_does_not_affect_invariant(tmp_path: Path) -> None:
     assert report.added == 2
     assert report.renamed == 0
     assert_matches_full_rebuild(root, db, tmp_path)
+
+
+# -- Step 8: search contents, interruption, bad Unicode and transient failures ----------------
+def test_search_terms_follow_an_edit_that_keeps_every_count(tmp_path: Path) -> None:
+    """T04: same path, same number of symbols and chunks; only the words change."""
+    root, db = tmp_path / "repo", tmp_path / "inc.db"
+    root.mkdir()
+    (root / "m.py").write_text('def walrus():\n    """Feeds penguins."""\n    return aardvark\n')
+    index(root, db, full=True)
+    (root / "m.py").write_text('def badger():\n    """Feeds ocelots."""\n    return wombat\n')
+    index(root, db)
+    conn = connect(db)
+    for table, new, old in (
+        ("chunks_fts", ["badger", "ocelots", "wombat"], ["walrus", "penguins", "aardvark"]),
+        ("symbols_fts", ["badger", "ocelots"], ["walrus", "penguins"]),
+    ):
+        assert [matches(conn, table, t) for t in new] == [1] * len(new)
+        assert [matches(conn, table, t) for t in old] == [0] * len(old)
+    assert_matches_full_rebuild(root, db, tmp_path)
+
+
+def test_go_package_and_manifest_changes_match_a_full_rebuild(tmp_path: Path) -> None:
+    """T04: Standard-language files whose meaning depends on go.mod and on their package."""
+    root = copy_fixture("goapi", tmp_path / "src")
+    db = tmp_path / "inc.db"
+    index(root, db, full=True)
+    manifest = root / "go.mod"
+    module = manifest.read_text().splitlines()[0].split()[1]
+
+    def rename_module(old: str, new: str) -> None:
+        for path in [manifest, *sorted(root.rglob("*.go"))]:
+            path.write_text(path.read_text().replace(old, new))
+
+    manifest.write_text(manifest.read_text().replace(module, "example.invalid/renamed"))
+    index(root, db)  # imports still name the old module
+    assert_matches_full_rebuild(root, db, tmp_path)
+    rename_module(module, "example.invalid/renamed")
+    index(root, db)
+    assert_matches_full_rebuild(root, db, tmp_path)
+    package = next(p.parent for p in sorted(root.rglob("*.go")) if p.parent != root)
+    (package / "extra.go").write_text(
+        f"package {package.name}\n\nfunc Extra() int {{ return 1 }}\n"
+    )
+    index(root, db)
+    assert_matches_full_rebuild(root, db, tmp_path)
+    (package / "extra.go").unlink()
+    index(root, db)
+    assert_matches_full_rebuild(root, db, tmp_path)
+
+
+class InterruptedRunError(Exception):
+    pass
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_an_interrupted_refresh_changes_nothing(tmp_path: Path, full: bool) -> None:
+    """I01: stop at every progress report. The old index stays complete (also for readers
+    while the run goes on), and the next refresh equals a fresh index."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "gone.py").write_text("X = 1\n")
+    (root / "b.py").write_text("from a import old\n\n\ndef use():\n    return old()\n")
+    before_files = {"a.py": "def old():\n    return 1\n"}
+    after_files = {"a.py": "def new():\n    return 1\n", "c.py": "import a\n"}
+    for name, text in before_files.items():
+        (root / name).write_text(text)
+    base = tmp_path / "base.db"
+    index(root, base, full=True)
+    for name, text in after_files.items():
+        (root / name).write_text(text)
+    (root / "gone.py").unlink()
+
+    def attempt(db: Path, stop_at: int | None) -> list[str]:
+        """Run on a copy of the old index; ``progress`` call ``stop_at`` raises."""
+        source, conn = connect(base), open_index(db)
+        source.backup(conn)
+        source.close()
+        before = full_dump(conn)
+        calls: list[str] = []
+
+        def progress(phase: str, done: int, total: int) -> None:
+            calls.append(phase)
+            reader = connect(db)
+            if phase != "embed":  # the last phase runs after publication
+                assert full_dump(reader) == before, f"partial index visible during {phase}"
+            reader.close()
+            if len(calls) == stop_at:
+                raise InterruptedRunError
+
+        config = AppConfig(home=tmp_path)
+        try:
+            index_repository(conn, root, config, full=full, progress=progress, use_git=False)
+        except InterruptedRunError:
+            if calls[-1] != "embed":
+                conn.rollback()
+                assert full_dump(conn) == before
+        finally:
+            conn.close()
+        return calls
+
+    phases = attempt(tmp_path / "complete.db", None)
+    assert {"discover", "parse", "resolve", "analyze", "chunk", "embed"} <= set(phases)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    for stop_at in range(1, len(phases) + 1):
+        db = tmp_path / f"stopped{stop_at}.db"
+        attempt(db, stop_at)
+        index(root, db)
+        assert_matches_full_rebuild(root, db, scratch)
+
+
+def test_an_index_from_before_the_single_transaction_is_rebuilt_once(tmp_path: Path) -> None:
+    """Older versions may have stored new hashes without the symbols that belong to them."""
+    root, db = tmp_path / "repo", tmp_path / "old.db"
+    root.mkdir()
+    (root / "a.py").write_text("def f():\n    return 1\n")
+    index(root, db, full=True)
+    conn = open_index(db)
+    conn.execute("DELETE FROM symbols_fts")
+    conn.execute("DELETE FROM symbols")
+    conn.execute("DELETE FROM meta WHERE key = 'index_format'")
+    conn.commit()
+    conn.close()
+    assert index(root, db).kind == "full"
+    assert_matches_full_rebuild(root, db, tmp_path)
+    assert index(root, db).kind == "incremental"
+
+
+def test_invalid_unicode_costs_one_file_at_most(tmp_path: Path) -> None:
+    """R03: a lone surrogate in a manifest and a file name that is not UTF-8."""
+    root, db = tmp_path / "repo", tmp_path / "inc.db"
+    root.mkdir()
+    (root / "package.json").write_text('{"name": "\\ud800", "main": "i.js"}')
+    (root / "ok.py").write_text("def fine():\n    return 1\n")
+    with open(os.fsencode(str(root)) + b"/bad\xff.py", "wb") as fh:  # noqa: PTH123
+        fh.write(b"x = 1\n")
+    report = index(root, db, full=True)
+    conn = connect(db)
+    assert [r[0] for r in conn.execute("SELECT name FROM symbols")] == ["fine"]
+    files = {
+        r[0]: tuple(r)[1:]
+        for r in conn.execute("SELECT path, parse_status, parse_error FROM files")
+    }
+    assert files["ok.py"] == ("ok", None)
+    assert files["package.json"][0] == "partial"
+    assert "Unicode" in files["package.json"][1]
+    assert set(files) == {"ok.py", "package.json"}
+    assert [e["path"] for e in report.errors if e["phase"] == "discover"] == ["bad\ufffd.py"]
+    (root / "ok.py").write_text("def finer():\n    return 1\n")
+    index(root, db)
+    assert_matches_full_rebuild(root, db, tmp_path)
+
+
+def test_facts_sqlite_rejects_cost_one_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R03: the savepoint behind the worker's own check."""
+    from codeatlas.store import index_store
+
+    root, db = tmp_path / "repo", tmp_path / "inc.db"
+    root.mkdir()
+    (root / "a.py").write_text("def a():\n    return 1\n")
+    (root / "b.py").write_text("def b():\n    return 1\n")
+    real = index_store.write_facts
+
+    def write(conn: sqlite3.Connection, file_id: int, facts: Any) -> list[int]:
+        ids = real(conn, file_id, facts)
+        if facts.path == "a.py":
+            conn.execute("INSERT INTO meta (key, value) VALUES ('x', ?)", ("\ud800",))
+        return ids
+
+    with monkeypatch.context() as patch:
+        patch.setattr(index_store, "write_facts", write)
+        report = index(root, db, full=True)
+    assert [(e["path"], e["phase"]) for e in report.errors] == [("a.py", "parse")]
+    conn = connect(db)
+    assert [r[0] for r in conn.execute("SELECT name FROM symbols")] == ["b"]
+    index(root, db)  # tried again although the file is unchanged
+    assert_matches_full_rebuild(root, db, tmp_path)
+
+
+def test_a_transient_parse_failure_is_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R11: the file did not change, but a timeout says nothing about its content."""
+    root, db = tmp_path / "repo", tmp_path / "inc.db"
+    root.mkdir()
+    (root / "a.py").write_text("def foo():\n    return 1\n")
+    (root / "b.py").write_text("from a import foo\n\n\ndef use():\n    return foo()\n")
+    with monkeypatch.context() as patch:
+        patch.setattr(worker, "parse_one", parse_with_timeout)
+        report = index(root, db, full=True)
+    assert [e["path"] for e in report.errors] == ["a.py"]
+    assert not connect(db).execute("SELECT 1 FROM symbols WHERE name = 'foo'").fetchone()
+    assert index(root, db).parsed == 1
+    assert_matches_full_rebuild(root, db, tmp_path)
+    assert index(root, db).parsed == 0
+
+
+def test_a_failure_caused_by_the_content_is_not_retried(tmp_path: Path) -> None:
+    root, db = tmp_path / "repo", tmp_path / "inc.db"
+    root.mkdir()
+    (root / "broken.py").write_text("def f(:\n")
+    index(root, db, full=True)
+    assert connect(db).execute("SELECT parse_status FROM files").fetchone()[0] != "ok"
+    assert index(root, db).parsed == 0

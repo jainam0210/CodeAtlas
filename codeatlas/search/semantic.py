@@ -20,12 +20,11 @@ from codeatlas.search.embeddings import (
     EmbedderFactory,
     EmbeddingUnavailableError,
     LocalRuntime,
-    embedding_count,
     embeddings_disabled,
     load_local_embedder,
 )
 from codeatlas.store.app_store import RepoRow
-from codeatlas.store.index_store import get_meta
+from codeatlas.store.index_store import get_meta, get_meta_json, set_meta_json
 
 
 def models_dir(config: AppConfig) -> Path:
@@ -58,10 +57,41 @@ def embedder_factory(config: AppConfig, settings: dict[str, Any], repo: RepoRow)
 
 @dataclass(frozen=True, slots=True)
 class SemanticStatus:
+    """``available`` with a ``reason``: searching works, but not over all of the code."""
+
     available: bool
     model: str | None
     reason: str | None
     external: bool = False
+
+
+def embedding_coverage(conn: sqlite3.Connection, model: str) -> tuple[int, int]:
+    """``(chunks with a vector of this model, chunks that should have one)``."""
+    row = conn.execute(
+        "SELECT COUNT(e.content_hash), COUNT(*) FROM chunks c JOIN files f ON f.id = c.file_id "
+        "LEFT JOIN embeddings e ON e.content_hash = c.content_hash AND e.model = ? "
+        "WHERE f.is_secret_like = 0",
+        (model,),
+    ).fetchone()
+    return int(row[0]), int(row[1])
+
+
+def store_coverage(conn: sqlite3.Connection) -> None:
+    """Keep the coverage of the active model in ``meta``: every search asks for it, and
+    counting takes time in proportion to the repository. Called by the indexer, the only
+    writer of chunks and embeddings, whenever they changed."""
+    model = get_meta(conn, "embedding_model")
+    if model:
+        covered, eligible = embedding_coverage(conn, model)
+        value = {"model": model, "covered": covered, "eligible": eligible}
+        set_meta_json(conn, "embedding_coverage", value)
+
+
+def _stored_coverage(conn: sqlite3.Connection, model: str) -> tuple[int, int]:
+    stored = get_meta_json(conn, "embedding_coverage", {})
+    if stored.get("model") == model:
+        return int(stored["covered"]), int(stored["eligible"])
+    return embedding_coverage(conn, model)  # an index of an older version
 
 
 def semantic_status(conn: sqlite3.Connection) -> SemanticStatus:
@@ -77,8 +107,15 @@ def semantic_status(conn: sqlite3.Connection) -> SemanticStatus:
             error or "The repository has no embeddings yet; refresh it to compute them.",
         )
     external = get_meta(conn, "embedding_provider") == "gemini"
-    if embedding_count(conn, model) == 0:
+    covered, eligible = _stored_coverage(conn, model)
+    if covered == 0:
         return SemanticStatus(False, model, error or "No chunk has been embedded yet.", external)
+    if covered < eligible:
+        reason = (
+            f"Semantic search covers {covered} of {eligible} code chunks; the others have no "
+            f"embedding from {model}. {error or 'Refresh the repository to embed them.'}"
+        )
+        return SemanticStatus(True, model, reason, external)
     return SemanticStatus(True, model, None, external)
 
 

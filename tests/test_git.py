@@ -7,12 +7,14 @@ import os
 import stat
 import subprocess
 import time
+import tracemalloc
 from pathlib import Path
 from typing import Any
 
 import pytest
 from helpers import commit_all, connect, git, index, init_git
 
+from codeatlas.config import AppConfig
 from codeatlas.gitinfo import history, runner
 from codeatlas.gitinfo import repo as gitrepo
 from codeatlas.gitinfo.history import (
@@ -27,13 +29,14 @@ from codeatlas.gitinfo.history import (
 )
 from codeatlas.gitinfo.runner import (
     SANDBOX_FLAGS,
+    GitError,
     GitSizeLimitError,
     GitTimeoutError,
     build_argv,
     git_env,
 )
 from codeatlas.indexing.pipeline import NO_LINE_COUNTS
-from codeatlas.server.git_service import history_page
+from codeatlas.server.git_service import history_page, hotspot_list
 from codeatlas.server.problems import ProblemError
 from codeatlas.store.index_store import get_meta, open_index
 
@@ -123,21 +126,17 @@ def test_clone_processes_get_the_sandbox_and_only_https(
     started: list[tuple[list[str], dict[str, Any]]] = []
     sizes = iter([5000, 10])  # KiB: the full clone is too large, the blobless one fits
 
-    class FakePopen:
-        pid, returncode = 0, 0
+    real_popen = subprocess.Popen
 
-        def __init__(self, argv: list[str], **kwargs: Any) -> None:
-            started.append((argv, kwargs))
-            self.out = b""
-            if "clone" in argv:
-                Path(argv[-1]).mkdir()
-            else:
-                self.out = b"size-pack: %d\n" % next(sizes)
+    def fake_popen(argv: list[str], **kwargs: Any) -> subprocess.Popen[bytes]:
+        """Record what git would get; run a harmless child with the expected output."""
+        started.append((argv, kwargs))
+        if "clone" in argv:
+            Path(argv[-1]).mkdir()
+            return real_popen(["true"], **kwargs)
+        return real_popen(["printf", "size-pack: %s\\n", str(next(sizes))], **kwargs)
 
-        def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
-            return self.out, b""
-
-    monkeypatch.setattr(runner.subprocess, "Popen", FakePopen)
+    monkeypatch.setattr(runner.subprocess, "Popen", fake_popen)
     monkeypatch.setenv("GIT_SSH_COMMAND", "evil")
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     url, dest = "https://github.com/a/b", tmp_path / "data" / "src"
@@ -452,3 +451,251 @@ def test_non_git_directory_reports_reason(tmp_path: Path) -> None:
     conn = connect(db)
     assert get_meta(conn, "git_available") != "1"
     assert conn.execute("SELECT COUNT(*) FROM git_commits").fetchone()[0] == 0
+
+
+# -- Step 8: bounded output, the history window, stale history and refreshed clones ------------
+def _scripted_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> None:
+    bin_dir = tmp_path / "fake-bin"
+    bin_dir.mkdir()
+    script = bin_dir / "git"
+    script.write_text(f"#!/bin/sh\n{body}\n")
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+
+
+def test_output_over_the_limit_stops_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """F03: the command is ended when it has printed too much, not when its time is up."""
+    _scripted_git(tmp_path, monkeypatch, "head -c 1000000 /dev/zero\nsleep 60")
+    monkeypatch.setattr(runner, "MAX_OUTPUT_BYTES", 100_000, raising=False)
+    started = time.monotonic()
+    with pytest.raises(GitError, match="printed more than"):
+        runner.run_git(["ls-files"], cwd=tmp_path, timeout=8)
+    assert time.monotonic() - started < 5
+
+
+def test_only_the_end_of_the_diagnostics_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    noise = "head -c 3000000 /dev/zero | tr '\\0' 'x' >&2"
+    _scripted_git(tmp_path, monkeypatch, f"{noise}\necho >&2\necho 'fatal: the reason' >&2\nexit 3")
+    with pytest.raises(GitError, match="fatal: the reason") as caught:
+        runner.run_git(["log"], cwd=tmp_path, timeout=20)
+    assert caught.value.returncode == 3
+    proc = runner.run_git(["log"], cwd=tmp_path, timeout=20, check=False)
+    assert len(proc.stderr) <= 64 * 1024
+
+
+def _log_record(n: int, files: int) -> bytes:
+    raw = b"".join(b":100644 100644 a b M\0dir/file%d.py\0" % i for i in range(files))
+    numstat = b"".join(b"1\t2\tdir/file%d.py\0" % i for i in range(files))
+    return b"\0\x01%040x\0a@example.invalid\x001700000000\0subject %d\0\n%s%s" % (
+        n, n, raw, numstat,
+    )  # fmt: skip
+
+
+def test_history_is_parsed_in_bounded_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F03: 100,000 changed files arrive in small pieces and go to SQLite in batches."""
+    conn = open_index(tmp_path / "index.db")
+    commits, files = 500, 200
+
+    def fake_run_git(args: list[str], *, sink: Any = None, **kw: object) -> Any:
+        if sink is None:
+            return subprocess.CompletedProcess(args, 0, b"".join(
+                _log_record(n, files) for n in range(commits)
+            ))  # fmt: skip
+        for n in range(commits):
+            record = _log_record(n, files)
+            for at in range(0, len(record), 1000):
+                sink(record[at : at + 1000])
+        return subprocess.CompletedProcess(args, 0, b"")
+
+    monkeypatch.setattr(history, "run_git", fake_run_git)
+    history._create_staging(conn)
+    tracemalloc.start()
+    result = history.read_log(conn, tmp_path, "HEAD", max_commits=commits, timeout=30)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert result == (commits, False, False)
+    staged = conn.execute(
+        "SELECT COUNT(*), SUM(added), SUM(deleted) FROM staged_changes"
+    ).fetchone()
+    assert tuple(staged) == (commits * files, commits * files, 2 * commits * files)
+    assert peak < 12 * 1024 * 1024  # all records together would take more than twice that
+
+
+def test_a_field_without_end_is_cut(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(history, "MAX_FIELD_BYTES", 100)
+    commits: list[history.Commit] = []
+    parser = history.LogParser(commits.append)
+    parser.feed(b"\0\x01" + b"a" * 40 + b"\0x\x001700000000\0")
+    for _ in range(50):
+        parser.feed(b"s" * 90)
+    assert len(parser._rest) <= 100
+    parser.feed(b"\0:1 1 a b M\0m.py\0")
+    parser.finish()
+    assert [(c.subject, [ch.path for ch in c.changes]) for c in commits] == [("s" * 100, ["m.py"])]
+
+
+def _history_dump(db: Path) -> dict[str, list[tuple[Any, ...]]]:
+    conn = connect(db)
+    try:
+        return {
+            table: sorted(tuple(r) for r in conn.execute(f"SELECT * FROM {table}"))
+            for table in ("git_commits", "git_file_changes", "cochange")
+        }
+    finally:
+        conn.close()
+
+
+def _assert_like_a_new_import(repo: Path, db: Path, config: AppConfig, tmp_path: Path) -> None:
+    fresh = tmp_path / "fresh.db"
+    for p in tmp_path.glob("fresh.db*"):
+        p.unlink()
+    index(repo, fresh, full=True, config=config)
+    assert _history_dump(db) == _history_dump(fresh)
+
+
+def test_too_much_history_is_cut_to_the_newest_commits_and_reported(
+    history_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F03: an explicit partial history instead of an unbounded one."""
+    monkeypatch.setattr(history, "MAX_FILE_CHANGES", 3, raising=False)
+    config = AppConfig(home=tmp_path / "home")
+    db = tmp_path / "index.db"
+    report = index(history_repo, db, full=True, config=config)
+    subjects = [r[0] for r in connect(db).execute(
+        "SELECT message_subject FROM git_commits ORDER BY committed_at DESC"
+    )]  # fmt: skip
+    assert subjects == ["only a", "touch a and b #2"]
+    messages = [e["message"] for e in report.errors if e["phase"] == "git"]
+    assert len(messages) == 1
+    assert "only the newest 2 commits" in messages[0]
+    assert hotspot_list(connect(db), config, config.git_max_commits, 10).history_truncated
+    (history_repo / "c.py").write_text("c = 1\n")
+    commit_all(history_repo, "touch c", "2025-08-04T10:00:00Z")
+    index(history_repo, db, config=config)
+    _assert_like_a_new_import(history_repo, db, config, tmp_path)
+
+
+def test_the_history_window_moves_with_each_refresh(history_repo: Path, tmp_path: Path) -> None:
+    """F05: a refresh keeps the same latest commits that a new import reads."""
+    db = tmp_path / "index.db"
+
+    def refresh(limit: int) -> None:
+        config = AppConfig(home=tmp_path / "home", git_max_commits=limit, cochange_min_support=1)
+        index(history_repo, db, config=config)
+        _assert_like_a_new_import(history_repo, db, config, tmp_path)
+        assert len(_history_dump(db)["git_commits"]) == limit
+
+    refresh(2)
+    for i in range(5):  # one commit, then more than the window holds
+        (history_repo / "b.py").write_text(f"b = {i}00\n")
+        (history_repo / "c.py").write_text(f"c = {i}00\n")
+        commit_all(history_repo, f"later {i}", f"2025-09-0{i + 1}T10:00:00Z")
+        if i in (0, 4):
+            refresh(2)
+    refresh(4)  # a larger window needs older commits
+    refresh(3)
+
+
+def test_a_failed_history_update_is_not_shown_as_current(
+    history_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F11: the index moves on to the new commit, its history does not."""
+    db = tmp_path / "index.db"
+    index(history_repo, db, full=True)
+    old_head = get_meta(connect(db), "git_last_commit")
+    assert old_head
+    (history_repo / "c.py").write_text("c = 1\n")
+    commit_all(history_repo, "touch c", "2025-08-04T10:00:00Z")
+
+    def fail(*args: object, **kw: object) -> None:
+        raise GitTimeoutError("git log timed out after 120 s")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(history, "read_log", fail)
+        for _ in range(2):  # it stays marked until a refresh succeeds
+            report = index(history_repo, db)
+            assert report.git_available
+            assert report.git_reason is not None
+            assert old_head[:12] in report.git_reason
+            assert "timed out" in report.git_reason
+            conn = connect(db)
+            assert get_meta(conn, "git_reason") == report.git_reason
+            assert get_meta(conn, "git_last_commit") == old_head
+            assert history_page(conn, None, 1, 50).total == 4
+    report = index(history_repo, db)
+    assert (report.git_available, report.git_reason) == (True, None)
+    _assert_like_a_new_import(history_repo, db, AppConfig(home=tmp_path / "home"), tmp_path)
+
+
+def test_line_counts_of_names_with_tabs(tmp_path: Path) -> None:
+    """F15: a later change to the file, not only its rename."""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    (repo / "a\tb\tc.py").write_text("x = 1\n")
+    init_git(repo, "first", "2026-01-01T00:00:00Z")
+    (repo / "a\tb\tc.py").write_text("x = 2\ny = 3\nz = 4\n")
+    commit_all(repo, "second", "2026-01-02T00:00:00Z")
+    db = tmp_path / "index.db"
+    index(repo, db, full=True)
+    rows = connect(db).execute("SELECT added, deleted FROM git_file_changes ORDER BY added")
+    assert [tuple(r) for r in rows] == [(1, 0), (3, 1)]
+
+
+@pytest.fixture
+def upstream(history_repo: Path, tmp_path: Path, file_protocol: None) -> tuple[Path, Path]:
+    """``(remote repository, CodeAtlas's clone of it)``."""
+    clone = tmp_path / "clone"
+    gitrepo.clone(f"file://{history_repo}", clone, branch=None, timeout=30, max_pack_bytes=10**9)
+    return history_repo, clone
+
+
+def _update(clone: Path, limit: int = 10**9) -> str:
+    return gitrepo.fetch_and_fast_forward(clone, branch=None, timeout=30, max_pack_bytes=limit)
+
+
+def test_the_clone_follows_every_move_of_the_branch(upstream: tuple[Path, Path]) -> None:
+    """F09: forward, back to an ancestor, and to a diverged commit."""
+    remote, clone = upstream
+    old = git(remote, "rev-parse", "HEAD").strip()
+    (remote / "c.py").write_text("c = 'removed later'\n")
+    commit_all(remote, "to be removed", "2025-08-04T10:00:00Z")
+    assert _update(clone) == git(remote, "rev-parse", "HEAD").strip()
+    assert "removed later" in (clone / "c.py").read_text()
+    git(remote, "reset", "-q", "--hard", old)
+    assert _update(clone) == old
+    assert gitrepo.head_commit(clone) == old
+    assert (clone / "c.py").read_text() == "c = 0\n"
+    git(remote, "commit", "-q", "--amend", "-m", "rewritten", date="2025-08-05T10:00:00Z")
+    assert _update(clone) == git(remote, "rev-parse", "HEAD").strip() != old
+
+
+def test_an_update_over_the_size_limit_is_undone(upstream: tuple[Path, Path]) -> None:
+    """F04: the limit covers refreshes, and what was downloaded does not stay."""
+    remote, clone = upstream
+    head = gitrepo.head_commit(clone)
+    limit = gitrepo._dir_size(clone / ".git") + 200_000
+    (remote / "big.bin").write_bytes(os.urandom(2_000_000))
+    commit_all(remote, "big", "2025-08-04T10:00:00Z")
+    for _ in range(2):
+        with pytest.raises(GitSizeLimitError, match="clone limit"):
+            _update(clone, limit)
+        assert gitrepo._dir_size(clone / ".git") < limit
+        assert gitrepo.head_commit(clone) == head
+        assert not (clone / "big.bin").exists()
+        assert gitrepo.probe(clone).is_git
+        git(clone, "fsck", "--connectivity-only")
+    assert _update(clone) == git(remote, "rev-parse", "HEAD").strip()
+    assert (clone / "big.bin").stat().st_size == 2_000_000
+
+
+def test_an_interrupted_update_is_repaired(upstream: tuple[Path, Path]) -> None:
+    """A killed update leaves git's lock file and perhaps half-written files behind."""
+    _, clone = upstream
+    (clone / ".git" / "index.lock").write_text("")
+    (clone / "a.py").write_text("half written")
+    _update(clone)
+    assert (clone / "a.py").read_text() == "a = 9\n" * 40

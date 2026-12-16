@@ -6,6 +6,7 @@ no-symlink, stay-under-root rules as indexing (SPEC §5.3).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -13,6 +14,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from codeatlas.ingest.discovery import count_loc
 from codeatlas.ingest.safety import UnsafePathError, safe_open_bytes
 from codeatlas.search.refs import SYMBOL_COLS, ref, symbol_ref
 from codeatlas.server.models.source import (
@@ -30,7 +32,7 @@ from codeatlas.server.problems import ProblemError
 from codeatlas.server.services import check_relpath, commit_of, graph_for
 from codeatlas.store.app_store import RepoRow
 from codeatlas.store.fts import symbol_search
-from codeatlas.store.index_store import get_meta_json
+from codeatlas.store.index_store import get_meta_json, snapshot
 
 _IDENT = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 _ref = ref
@@ -40,12 +42,33 @@ _ref = ref
 MAX_SOURCE_BYTES = 4 * 1024 * 1024
 
 
-def read_text(repo: RepoRow, path: str) -> str | None:
+CHANGED = (
+    "This file has changed since it was indexed, so its outline, references and commit are not "
+    "shown. Refresh the repository to update them."
+)
+
+
+def _read(repo: RepoRow, path: str) -> bytes | None:
+    root = Path(repo.local_path)
     try:
-        data = safe_open_bytes(Path(repo.local_path), path, max_bytes=MAX_SOURCE_BYTES + 1)
+        if repo.source_kind == "url":
+            root = root.resolve()  # CodeAtlas's own clone; its home may be behind a symlink
+        data = safe_open_bytes(root, path, max_bytes=MAX_SOURCE_BYTES + 1)
     except (OSError, UnsafePathError):
         return None
-    if len(data) > MAX_SOURCE_BYTES:
+    return data if len(data) <= MAX_SOURCE_BYTES else None
+
+
+def read_text(repo: RepoRow, path: str) -> str | None:
+    data = _read(repo, path)
+    return None if data is None else data.decode("utf-8", "replace")
+
+
+def _read_indexed(repo: RepoRow, path: str, sha256: str) -> str | None:
+    """The text of a file, only if it is still the version that was indexed: stored line
+    numbers mean nothing in any other."""
+    data = _read(repo, path)
+    if data is None or hashlib.sha256(data).hexdigest() != sha256:
         return None
     return data.decode("utf-8", "replace")
 
@@ -146,7 +169,13 @@ def _outline(rows: list[sqlite3.Row]) -> list[SymbolOutline]:
 
 
 def file_content(conn: sqlite3.Connection, repo: RepoRow, path: str) -> FileContent:
+    """The current text. Stored metadata is only added if it belongs to the same version."""
     path = check_relpath(path)
+    with snapshot(conn):
+        return _file_content(conn, repo, path)
+
+
+def _file_content(conn: sqlite3.Connection, repo: RepoRow, path: str) -> FileContent:
     row = conn.execute(
         "SELECT id, language, tier, size, loc, sha256, parse_status, parse_error, is_test, "
         "is_config, is_generated, is_secret_like FROM files WHERE path = ?",
@@ -154,7 +183,31 @@ def file_content(conn: sqlite3.Connection, repo: RepoRow, path: str) -> FileCont
     ).fetchone()
     if row is None:
         raise ProblemError(404, "That file is not in the index.", slug="file-not-found")
-    text = None if row[6] == "skipped" else read_text(repo, path)
+    data = None if row[6] == "skipped" else _read(repo, path)
+    text = None if data is None else data.decode("utf-8", "replace")
+    digest = row[5] if data is None else hashlib.sha256(data).hexdigest()
+    flags = FileFlags(
+        is_test=bool(row[8]),
+        is_config=bool(row[9]),
+        is_generated=bool(row[10]),
+        is_secret_like=bool(row[11]),
+    )
+    if data is not None and text is not None and digest != row[5]:
+        return FileContent(
+            path=path,
+            language=row[1],
+            tier=row[2],
+            size=len(data),
+            loc=count_loc(data),
+            line_count=len(text.splitlines()),
+            sha256=digest,
+            text=text,
+            parse_status="partial",
+            parse_error=CHANGED,
+            flags=flags,
+            outline=[],
+            commit=None,
+        )
     symbols = conn.execute(
         "SELECT id, name, qualified_name, kind, start_line, end_line, exported, parent_id "
         "FROM symbols WHERE file_id = ? ORDER BY start_line, id",
@@ -171,12 +224,7 @@ def file_content(conn: sqlite3.Connection, repo: RepoRow, path: str) -> FileCont
         text=text,
         parse_status=row[6],
         parse_error=row[7],
-        flags=FileFlags(
-            is_test=bool(row[8]),
-            is_config=bool(row[9]),
-            is_generated=bool(row[10]),
-            is_secret_like=bool(row[11]),
-        ),
+        flags=flags,
         outline=_outline(symbols),
         commit=commit_of(conn),
     )
@@ -197,13 +245,23 @@ def definition(
     conn: sqlite3.Connection, repo: RepoRow, path: str, line: int, col: int
 ) -> DefinitionResponse:
     path = check_relpath(path)
-    frow = conn.execute("SELECT id FROM files WHERE path = ?", (path,)).fetchone()
+    with snapshot(conn):
+        return _definition(conn, repo, path, line, col)
+
+
+def _definition(
+    conn: sqlite3.Connection, repo: RepoRow, path: str, line: int, col: int
+) -> DefinitionResponse:
+    frow = conn.execute("SELECT id, sha256 FROM files WHERE path = ?", (path,)).fetchone()
     if frow is None:
         raise ProblemError(404, "That file is not in the index.", slug="file-not-found")
-    text = read_text(repo, path) or ""
-    token, _, _ = _token_at(text, line, col)
+    data = _read(repo, path)
+    token, _, _ = _token_at((data or b"").decode("utf-8", "replace"), line, col)
     out = DefinitionResponse(path=path, line=line, col=col, token=token, candidates=[])
-    if token is None:
+    if token is None or data is None:
+        return out
+    if hashlib.sha256(data).hexdigest() != frow[1]:
+        out.unresolved_reason = CHANGED
         return out
     # The cursor is on a definition itself.
     own = conn.execute(
@@ -270,6 +328,13 @@ def definition(
 def references(
     conn: sqlite3.Connection, repo: RepoRow, symbol_id: int, page: int, page_size: int
 ) -> ReferencePage:
+    with snapshot(conn):
+        return _references(conn, repo, symbol_id, page, page_size)
+
+
+def _references(
+    conn: sqlite3.Connection, repo: RepoRow, symbol_id: int, page: int, page_size: int
+) -> ReferencePage:
     target = symbol_ref(conn, symbol_id)
     if target is None:
         raise ProblemError(404, f"Symbol {symbol_id} was not found.", slug="symbol-not-found")
@@ -278,7 +343,8 @@ def references(
         (symbol_id,),
     ).fetchone()[0]
     rows = conn.execute(
-        "SELECT e.id, e.type, e.confidence, f.path, e.line, e.src_kind, e.src_id FROM edges e "
+        "SELECT e.id, e.type, e.confidence, f.path, e.line, e.src_kind, e.src_id, f.sha256 "
+        "FROM edges e "
         "JOIN files f ON f.id = e.origin_file_id WHERE e.dst_kind = 'symbol' AND e.dst_id = ? "
         "AND e.type != 'defines' ORDER BY f.path, e.line, e.id LIMIT ? OFFSET ?",
         (symbol_id, page_size, (page - 1) * page_size),
@@ -287,7 +353,7 @@ def references(
     items = []
     for r in rows:
         if r[3] not in texts:
-            texts[r[3]] = (read_text(repo, r[3]) or "").splitlines()
+            texts[r[3]] = (_read_indexed(repo, r[3], r[7]) or "").splitlines()
         lines = texts[r[3]]
         excerpt = lines[r[4] - 1].strip()[:300] if r[4] and 0 < r[4] <= len(lines) else None
         items.append(

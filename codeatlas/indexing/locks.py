@@ -14,6 +14,7 @@ however it dies, so there is nothing stale to clean up:
 from __future__ import annotations
 
 import fcntl
+import logging
 import os
 import threading
 import time
@@ -21,6 +22,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+log = logging.getLogger(__name__)
 POLL_S = 0.2
 
 _claims: dict[tuple[str, int], int] = {}
@@ -73,8 +75,13 @@ def claim_run(home: Path, run_id: int) -> None:
 def release_run(home: Path, run_id: int) -> None:
     with _claims_lock:
         fd = _claims.pop((str(home), run_id), None)
-    if fd is not None:
+    if fd is None:
+        return
+    try:
         _claim_path(home, run_id).unlink(missing_ok=True)
+    except OSError as exc:  # the file alone claims nothing; the next check removes it
+        log.warning("could not remove the lock file of job %s: %s", run_id, exc.strerror)
+    finally:
         os.close(fd)
 
 

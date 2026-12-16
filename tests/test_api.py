@@ -7,6 +7,7 @@ import json
 import os
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -18,7 +19,7 @@ import pytest
 from conftest import TEST_TOKEN
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from helpers import HashEmbedder, copy_fixture, init_git, read_until
+from helpers import HashEmbedder, commit_all, copy_fixture, init_git, read_until
 
 from codeatlas.config import AppConfig
 from codeatlas.indexing import jobs as jobs_mod
@@ -105,7 +106,7 @@ def test_job_and_events(env: tuple[TestClient, FastAPI, str, Path]) -> None:
     done = client.get(f"/api/jobs/{job['id']}").json()
     assert done["status"] == "succeeded"
     assert done["files_modified"] == 0
-    assert done["phases"] == ["discover", "parse", "resolve", "analyze", "chunk", "git", "embed"]
+    assert done["phases"] == ["discover", "parse", "git", "resolve", "analyze", "chunk", "embed"]
     with client.stream("GET", f"/api/jobs/{job['id']}/events") as resp:
         assert resp.headers["content-type"].startswith("text/event-stream")
         text = "".join(resp.iter_text())
@@ -609,3 +610,108 @@ def test_file_route_bounds_and_symlinks(tmp_path: Path, monkeypatch: pytest.Monk
         monkeypatch.setattr(source_service, "MAX_SOURCE_BYTES", 10)
         big = client.get(f"/api/repos/{repo}/file", params={"path": "shop/models.py"}).json()
         assert big["text"] is None
+
+
+def test_delete_is_serialized_with_refresh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """I07: a refresh admitted while the deletion checks for jobs must win or lose as a whole."""
+    from codeatlas.store import app_store
+
+    root = copy_fixture("goapi", tmp_path / "src")
+    app = create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.cookies.set(SESSION_COOKIE, TEST_TOKEN)
+        repo = import_path(client, app, root)["repo"]["id"]
+        config = app.state.services.config
+        real = app_store.active_run
+        outcome: list[str] = []
+
+        def racing(conn: sqlite3.Connection, repo_id: str) -> Any:
+            found = real(conn, repo_id)
+            if found is None and not outcome:
+                outcome.append("started")
+                other = sqlite3.connect(config.app_db, timeout=0.2)
+                try:
+                    other.execute(
+                        "INSERT INTO index_runs (repo_id, kind, started_at, status) "
+                        "VALUES (?, 'incremental', '2026-01-01T00:00:00Z', 'queued')",
+                        (repo_id,),
+                    )
+                    other.commit()
+                    outcome.append("admitted")
+                except sqlite3.OperationalError:
+                    outcome.append("had to wait")
+                finally:
+                    other.close()
+            return found
+
+        monkeypatch.setattr(app_store, "active_run", racing)
+        assert client.delete(f"/api/repos/{repo}").status_code == 204
+        assert outcome == ["started", "had to wait"]
+        assert not config.repo_dir(repo).exists()
+        assert list((config.home / "trash").iterdir()) == []
+
+
+def test_delete_reports_data_it_could_not_remove(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from codeatlas.server.routers import repos
+
+    root = copy_fixture("goapi", tmp_path / "src")
+    app = create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.cookies.set(SESSION_COOKIE, TEST_TOKEN)
+        repo = import_path(client, app, root)["repo"]["id"]
+        config = app.state.services.config
+
+        def refuse(path: Any, *args: Any, **kwargs: Any) -> None:
+            report = kwargs.get("onexc")
+            if report is not None:
+                report(None, str(path), PermissionError(13, "Permission denied"))
+
+        with monkeypatch.context() as patch:
+            patch.setattr(repos.shutil, "rmtree", refuse)
+            resp = client.delete(f"/api/repos/{repo}")
+        assert resp.status_code == 500
+        assert resp.json()["type"].endswith("cleanup-failed")
+        assert client.get(f"/api/repos/{repo}").status_code == 404
+        # The directory is free for a new import, and the next deletion cleans up both.
+        assert not config.repo_dir(repo).exists()
+        again = import_path(client, app, root)["repo"]["id"]
+        assert again == repo
+        assert client.delete(f"/api/repos/{repo}").status_code == 204
+        assert list((config.home / "trash").iterdir()) == []
+
+
+def test_stale_git_history_has_a_reason(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """F11: the capability stays available but says that it is out of date."""
+    from codeatlas.gitinfo import history
+    from codeatlas.gitinfo.runner import GitTimeoutError
+
+    root = copy_fixture("goapi", tmp_path / "src")
+    init_git(root)
+    app = create_app(AppConfig(home=tmp_path / "home"), session_token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        client.cookies.set(SESSION_COOKIE, TEST_TOKEN)
+        repo = import_path(client, app, root)["repo"]["id"]
+        (root / "new.go").write_text("package main\n")
+        commit_all(root, "later", "2026-02-05T12:00:00Z")
+
+        def fail(*args: object, **kw: object) -> None:
+            raise GitTimeoutError("git log timed out after 120 s")
+
+        monkeypatch.setattr(history, "read_log", fail)
+        client.post(f"/api/repos/{repo}/refresh")
+        assert app.state.services.jobs.join(timeout=60)
+        capabilities = client.get(f"/api/repos/{repo}").json()["capabilities"]
+        assert capabilities["git"] is True
+        assert "could not be updated" in capabilities["git_reason"]
+
+
+@pytest.mark.parametrize(
+    "body", [{"url": "https://github.com:abc/org/repo"}, {"path": "~no-such-account-here/repo"}]
+)
+def test_invalid_sources_are_422_problems(client: TestClient, body: dict[str, str]) -> None:
+    """F14"""
+    resp = client.post("/api/repos", json=body)
+    assert resp.status_code == 422
+    assert resp.json()["detail"]

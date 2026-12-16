@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import textwrap
 import threading
+import time
+from contextlib import suppress
 from pathlib import Path
 
 import psutil
@@ -110,34 +113,135 @@ def generate_repo(root: Path) -> int:
 
 
 class TreeSampler:
-    """Peak RSS of a process and of its children, sampled every 50 ms."""
+    """Peak RSS of a process and of its children, sampled every 50 ms until it ends.
 
-    def __init__(self, pid: int) -> None:
-        self.proc = psutil.Process(pid)
+    ``samples`` counts the readings, ``with_children`` those that saw a child process. Any
+    failure but the normal end of the process is kept in ``error``: a sampler that stopped
+    early has measured nothing that a budget could be compared with.
+    """
+
+    def __init__(self, proc: subprocess.Popen[str]) -> None:
+        self.proc = psutil.Process(proc.pid)
         self.main = 0
         self.total = 0
+        self.samples = 0
+        self.with_children = 0
+        self.error: BaseException | None = None
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
+    def _sample(self) -> None:
+        main = self.proc.memory_info().rss
+        if main == 0:  # a zombie: it has ended and waits to be reaped
+            raise psutil.NoSuchProcess(self.proc.pid)
+        children = [0]
+        for child in self.proc.children(recursive=True):
+            with suppress(psutil.NoSuchProcess):  # it ended since it was listed
+                children.append(child.memory_info().rss)
+        self.main = max(self.main, main)
+        self.total = max(self.total, main + sum(children))
+        self.samples += 1
+        self.with_children += len(children) > 1
+
     def _loop(self) -> None:
-        while not self._stop.wait(0.05):
-            try:
-                main = self.proc.memory_info().rss
-                children = 0
-                for child in self.proc.children(recursive=True):
-                    try:
-                        children += child.memory_info().rss
-                    except psutil.Error:
-                        continue
-            except psutil.Error:
-                return
-            self.main = max(self.main, main)
-            self.total = max(self.total, main + children)
+        try:
+            while not self._stop.wait(0.05):
+                self._sample()
+        except psutil.NoSuchProcess:
+            return  # the end of the job; check() notices if it came too early
+        except BaseException as exc:
+            self.error = exc
 
     def stop(self) -> None:
         self._stop.set()
         self._thread.join()
+
+    def check(self) -> None:
+        """Fail unless the peaks come from a working sampler."""
+        if self.error is not None:
+            raise AssertionError("memory could not be sampled") from self.error
+        assert self.samples > 0, "no memory sample was taken"
+        assert self.with_children > 0, "the parse workers were never sampled"
+        assert 0 < self.main <= self.total
+
+
+def run_sampled(args: list[str], env: dict[str, str], timeout: float) -> tuple[str, TreeSampler]:
+    """Run ``args`` to the end and return its output and memory peaks. The process and all it
+    started are gone afterwards, whatever happens."""
+    proc = subprocess.Popen(
+        args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,  # its own process group, which is killed below
+    )
+    sampler: TreeSampler | None = None
+    try:
+        sampler = TreeSampler(proc)
+        out, err = proc.communicate(timeout=timeout)
+    finally:
+        if sampler is not None:
+            sampler.stop()
+        with suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+    assert proc.returncode == 0, err[-2000:]
+    sampler.check()
+    return out, sampler
+
+
+PARENT = textwrap.dedent(
+    """
+    import subprocess, sys
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    print(child.pid, flush=True)
+    import time
+    time.sleep(float(sys.argv[1]))
+    child.kill()
+    """
+)
+
+
+def _ended(pid: int) -> bool:
+    try:
+        return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return True
+
+
+def test_the_sampler_measures_the_whole_tree() -> None:
+    out, sampler = run_sampled([sys.executable, "-c", PARENT, "0.8"], dict(os.environ), 30)
+    assert sampler.samples >= 3
+    assert sampler.total > sampler.main > 0
+    assert _ended(int(out))
+
+
+def test_a_sampler_that_fails_fails_the_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """REVIEW.md T05: the peaks stay zero then, which every upper bound accepts."""
+
+    def denied(self: psutil.Process) -> None:
+        raise psutil.AccessDenied(self.pid)
+
+    monkeypatch.setattr(psutil.Process, "memory_info", denied)
+    with pytest.raises(AssertionError, match="could not be sampled"):
+        run_sampled([sys.executable, "-c", PARENT, "0.3"], dict(os.environ), 30)
+
+
+def test_a_job_that_takes_too_long_is_stopped_with_its_children(tmp_path: Path) -> None:
+    script = PARENT.replace(
+        "print(child.pid, flush=True)", "open(sys.argv[2], 'w').write(str(child.pid))"
+    )
+    pid_file = tmp_path / "pid"
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_sampled([sys.executable, "-c", script, "60", str(pid_file)], dict(os.environ), 2)
+    child = int(pid_file.read_text())
+    for _ in range(100):
+        if _ended(child):
+            break
+        time.sleep(0.02)
+    assert _ended(child)
 
 
 @pytest.mark.slow
@@ -151,23 +255,13 @@ def test_indexing_a_2000_file_repo_stays_within_the_rss_budget(tmp_path: Path) -
     MODELS.mkdir(parents=True, exist_ok=True)
     (home / "models").symlink_to(MODELS, target_is_directory=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith("CODEATLAS_")}
-    proc = subprocess.Popen(
-        [sys.executable, "-c", DRIVER, str(home), str(root)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=env,
-    )
-    sampler = TreeSampler(proc.pid)
-    out, err = proc.communicate(timeout=1800)
-    sampler.stop()
-    assert proc.returncode == 0, err[-2000:]
+    out, sampler = run_sampled([sys.executable, "-c", DRIVER, str(home), str(root)], env, 1800)
     result = json.loads(out.strip().splitlines()[-1])
     main_mb, total_mb = sampler.main / MIB, sampler.total / MIB
     print(
         f"files={result['files']} embedded={result['embedded']} model={result['embedding_model']}"
         f" peak_rss_mb={result['peak_rss_mb']} sampled_main_mb={main_mb:.0f}"
-        f" sampled_total_mb={total_mb:.0f}"
+        f" sampled_total_mb={total_mb:.0f} samples={sampler.samples}"
     )
     assert result["status"] == "succeeded", result["error"]
     assert result["files"] == 2000
