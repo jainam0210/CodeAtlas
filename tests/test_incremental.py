@@ -553,6 +553,27 @@ def test_an_index_from_before_the_single_transaction_is_rebuilt_once(tmp_path: P
     assert index(root, db).kind == "incremental"
 
 
+@pytest.mark.parametrize("older", ["2", "3"])
+def test_an_index_of_an_older_format_is_rebuilt_once(tmp_path: Path, older: str) -> None:
+    """Format 3 had two meanings (Step 8 lanes B and C), so neither one is up to date."""
+    root, db = tmp_path / "repo", tmp_path / "old.db"
+    root.mkdir()
+    (root / "a.py").write_text('PASSWORD = "correct horse battery"\n\ndef f():\n    return 1\n')
+    index(root, db, full=True)
+    conn = open_index(db)
+    conn.execute("UPDATE chunks SET provider_text = NULL")
+    conn.execute("UPDATE meta SET value = ? WHERE key = 'index_format'", (older,))
+    conn.commit()
+    conn.close()
+    assert index(root, db).kind == "full"
+    assert_matches_full_rebuild(root, db, tmp_path)
+    conn = open_index(db)
+    missing = conn.execute("SELECT count(*) FROM chunks WHERE provider_text IS NULL").fetchone()[0]
+    conn.close()
+    assert missing == 0
+    assert index(root, db).kind == "incremental"
+
+
 def test_invalid_unicode_costs_one_file_at_most(tmp_path: Path) -> None:
     """R03: a lone surrogate in a manifest and a file name that is not UTF-8."""
     root, db = tmp_path / "repo", tmp_path / "inc.db"

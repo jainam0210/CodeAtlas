@@ -81,9 +81,10 @@ type ProgressFn = Callable[[str, int, int], None]
 PHASES = ("discover", "parse", "git", "resolve", "analyze", "chunk", "embed")
 #: Raised when stored data of older versions cannot be brought up to date incrementally; the
 #: next refresh is then a full one. "2": indexes written before the single transaction may
-#: have lost symbols in an interrupted refresh (REVIEW.md I01). "3": chunks without the redacted
-#: provider text (A04), and facts and edges of the resolvers before the scope fixes (R01-R10).
-INDEX_FORMAT = "3"
+#: have lost symbols in an interrupted refresh (REVIEW.md I01). "3": used by two review branches
+#: at once, for chunks with redacted provider text (A04) and for the facts and edges of the
+#: scope fixes (R01-R10). "4": both together, so an index of either branch is rebuilt too.
+INDEX_FORMAT = "4"
 CONTEXT_LANGUAGES = frozenset({"go", "rust"})
 NOT_REQUESTED = "Embedding was not requested."
 EMBEDDING_PENDING = (
