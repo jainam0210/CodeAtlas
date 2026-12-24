@@ -1,6 +1,7 @@
 """Repository-level rules from SPEC §2 (D7) and §22."""
 
 import runpy
+import tomllib
 from pathlib import Path
 
 from codeatlas.gitinfo.runner import SANDBOX_FLAGS
@@ -14,9 +15,12 @@ def test_agent_rule_files_identical() -> None:
     assert claude == agents, "CLAUDE.md and AGENTS.md must stay identical"
 
 
-def test_no_licence_file() -> None:
-    names = {p.name.upper() for p in ROOT.iterdir()}
-    assert not names & {"LICENSE", "LICENSE.MD", "LICENSE.TXT", "LICENCE", "COPYING"}
+def test_licence_is_mit_everywhere() -> None:
+    assert (ROOT / "LICENSE").read_text("utf-8").startswith("MIT License\n")
+    assert "[MIT License](LICENSE)" in (ROOT / "README.md").read_text("utf-8")
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
 
 
 def test_evaluation_runners_use_the_same_git_sandbox() -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import signal
 import socket
 import sqlite3
@@ -523,7 +524,7 @@ def test_dev_script_prints_the_sign_in_url_after_both_servers(tmp_path: Path) ->
         ports = [sock.getsockname()[1] for sock in sockets]
         fds = [sock.fileno() for sock in sockets]
         listen = (
-            f"exec {sys.executable} -c 'import socket, sys, time; time.sleep(0.3); "
+            f"exec {shlex.quote(sys.executable)} -c 'import socket, sys, time; time.sleep(0.3); "
             "s = socket.socket(fileno=int(sys.argv[1])); s.listen(); "
             "print(sys.argv[2], flush=True); time.sleep(60)'"
         )

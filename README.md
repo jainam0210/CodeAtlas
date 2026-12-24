@@ -205,3 +205,4 @@ uv run codeatlas eval static                            # also: impact, retrieva
 
 ## License
 
+CodeAtlas is released under the [MIT License](LICENSE).
