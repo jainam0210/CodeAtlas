@@ -3,6 +3,8 @@ name = "codeatlas"
 version = "0.1.0"
 description = "Local-first, read-only codebase understanding platform"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",

@@ -554,6 +554,10 @@ The rule behind this chapter is SPEC §6.4: what the code does not settle is `un
 - **Decision:** `CLAUDE.md` and `AGENTS.md` are identical, and a test compares them.
 - **Rejected:** a symlink, which some tools and Windows checkouts do not follow.
 
+### Licence
+- **Decision:** MIT, chosen by the owner before publishing. SPEC D7 first said that there was no licence yet, and a test enforced it; both now describe the MIT licence. The test checks that `LICENSE`, the README and `pyproject.toml` agree.
+- **Rejected:** licence headers in every source file, because one `LICENSE` file covers the repository.
+
 ## Evaluation
 
 ### Held-out split

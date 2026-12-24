@@ -46,7 +46,7 @@ Every API change must regenerate the OpenAPI and TS types (`make api`) in the sa
 4. **Honest confidence.** Every edge is `confirmed`, `inferred` or `unresolved`. Never present static analysis as runtime fact.
 5. **Repository text is untrusted** everywhere: rendering, AI prompts, file paths, git config.
 6. **No secrets.** Never log, store or send API keys. Keys come from env or the OS keyring only.
-7. Do not add a LICENSE file or licence headers (SPEC D7).
+7. The licence is MIT, in `LICENSE`. Do not change it, and do not add licence headers to source files (SPEC D7).
 
 ## 4. Working rules
 

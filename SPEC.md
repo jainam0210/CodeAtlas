@@ -27,7 +27,7 @@ Non-negotiables:
 | D4 | LLM providers: Gemini (primary, free tier Flash models), Groq (secondary, OpenAI-compatible), Mock (tests). Model IDs live in settings, never hard-coded in logic. |
 | D5 | Private repos only via existing local clones or the user's own git credential helper. CodeAtlas never stores or requests tokens. |
 | D6 | Codespace/`*.github.dev`/`*.app.github.dev` URLs are detected and explained; supported paths are (a) import the underlying repo URL/branch, (b) run CodeAtlas inside the Codespace and import the local path. |
-| D7 | No licence file for now (owner's choice). Do not add LICENSE or licence headers. The README states "License: not yet chosen". The owner may add one before publishing. |
+| D7 | MIT licence (owner's choice), in `LICENSE` and stated in the README and `pyproject.toml`. No licence headers in source files. Only the owner changes the licence. |
 
 ## §3 Repository layout
 
