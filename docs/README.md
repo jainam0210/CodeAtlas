@@ -5,7 +5,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the parts fit together: pipeline, graph, search, AI, database, security boundaries |
 | [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md) | Why it is this way, what was rejected, deviations from the specification, known limitations |
 | [LEARNING_GUIDE.md](LEARNING_GUIDE.md) | The ideas from first principles, and an order in which to read the source |
-| [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) | Questions and answers about the project, including what went wrong |
+| [TECHNICAL_QA.md](TECHNICAL_QA.md) | Questions and answers about the project, including what went wrong |
 | [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md) | Every measured number, with its conditions and raw output |
 
 **Records of earlier steps**

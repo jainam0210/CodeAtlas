@@ -1,4 +1,4 @@
-# Interview guide
+# Technical Q&A
 
 Questions someone might ask about CodeAtlas, with answers that cite the code and measured numbers. Every number is from [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md), measured on one laptop with the conditions given there, unless it is marked *unverified*, which means no raw output was kept.
 

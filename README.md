@@ -201,7 +201,7 @@ uv run codeatlas eval static                            # also: impact, retrieva
 
 ## Documentation
 
-[docs/](docs/README.md) has the architecture, the design decisions, a [learning guide](docs/LEARNING_GUIDE.md) to the ideas and the source, and an [interview guide](docs/INTERVIEW_GUIDE.md). Contributors and coding agents start with [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md), which is identical to [AGENTS.md](AGENTS.md).
+[docs/](docs/README.md) has the architecture, the design decisions, a [learning guide](docs/LEARNING_GUIDE.md) to the ideas and the source, and a [technical Q&A](docs/TECHNICAL_QA.md). Contributors and coding agents start with [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md), which is identical to [AGENTS.md](AGENTS.md).
 
 ## License
 
